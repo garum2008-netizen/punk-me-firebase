@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RigFactory = require(script.Parent.RigFactory)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local WorldTheme = require(script.Parent.WorldTheme)
+local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 
 local WorldBuilder = {}
 
@@ -217,6 +218,7 @@ function WorldBuilder.build(parent: Folder)
 	spawn.Position = Vector3.new(-5, 3, -5)
 	spawn.Anchored = true
 	spawn.Neutral = true
+	spawn.Enabled = true
 	spawn.BrickColor = BrickColor.new("Hot pink")
 	spawn.Parent = house
 	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(14, 0, -10), "Talk")
@@ -469,6 +471,8 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(70, 90, 60),
 		Parent = castle,
 	}):SetAttribute("ZoneId", "zone_zombie_house")
+
+	WorldDiagnostics.publish(parent)
 end
 
 return WorldBuilder

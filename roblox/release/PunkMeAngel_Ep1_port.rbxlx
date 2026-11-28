@@ -3229,6 +3229,34 @@ local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
 local SceneTriggers = require(ReplicatedStorage.Shared.SceneTriggers)
 local GameServer = {}
 
+local function teleportToHouse13(player: Player, worldFolder: Folder)
+	local house = worldFolder:FindFirstChild("House13")
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	if not spawn then
+		warn("[PunkMeServer] No SpawnLocation in House13")
+		return
+	end
+	local char = player.Character
+	if not char then
+		return
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return
+	end
+	hrp.CFrame = spawn.CFrame * CFrame.new(0, 3, 0)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = false
+	end
+	print(
+		"[PunkMeServer] Spawned",
+		player.Name,
+		"at",
+		string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+	)
+end
+
 local GUARDED_ACTIONS: { [string]: boolean } = {
 	duel_start = true,
 	duel_action = true,
@@ -3539,6 +3567,15 @@ function GameServer.onPlayerAdded(player: Player)
 	end
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
+	local world = workspace:FindFirstChild("World") :: Folder?
+	if world and workspace:GetAttribute("PunkMeWorldBuilt") == true then
+		task.defer(function()
+			if not player.Character then
+				player.CharacterAdded:Wait()
+			end
+			teleportToHouse13(player, world)
+		end)
+	end
 end
 
 function GameServer.onPlayerRemoving(player: Player)
@@ -3782,6 +3819,11 @@ function ProfileService.startSession(userId: number): (Session?, string?)
 	local profile, err = ProfileService.load(userId)
 	if not profile then
 		return nil, err
+	end
+	if RunService:IsStudio() and workspace:GetAttribute("PunkMeResetStory") == true then
+		local lang = profile.language
+		profile = ProfileSchema.defaultProfile()
+		profile.language = lang
 	end
 	local session: Session = {
 		profile = profile,
@@ -4303,6 +4345,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RigFactory = require(script.Parent.RigFactory)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local WorldTheme = require(script.Parent.WorldTheme)
+local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 
 local WorldBuilder = {}
 
@@ -4516,6 +4559,7 @@ function WorldBuilder.build(parent: Folder)
 	spawn.Position = Vector3.new(-5, 3, -5)
 	spawn.Anchored = true
 	spawn.Neutral = true
+	spawn.Enabled = true
 	spawn.BrickColor = BrickColor.new("Hot pink")
 	spawn.Parent = house
 	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(14, 0, -10), "Talk")
@@ -4768,6 +4812,8 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(70, 90, 60),
 		Parent = castle,
 	}):SetAttribute("ZoneId", "zone_zombie_house")
+
+	WorldDiagnostics.publish(parent)
 end
 
 return WorldBuilder
@@ -4775,6 +4821,70 @@ return WorldBuilder
       </Properties>
     </Item>
     <Item class="ModuleScript" referent="54">
+      <Properties>
+        <string name="Name">WorldDiagnostics</string>
+        <string name="Source">--!strict
+local WorldDiagnostics = {}
+
+local function corners(part: BasePart): (Vector3, Vector3)
+	local c = part.Position
+	local h = part.Size * 0.5
+	return c - h, c + h
+end
+
+function WorldDiagnostics.summarize(world: Folder): string
+	local house = world:FindFirstChild("House13")
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	local houseChildCount = if house then #house:GetChildren() else 0
+	local worldParts = 0
+	local minV = Vector3.new(math.huge, math.huge, math.huge)
+	local maxV = Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, inst in world:GetDescendants() do
+		if inst:IsA("BasePart") then
+			worldParts += 1
+			local a, b = corners(inst)
+			minV = Vector3.new(math.min(minV.X, a.X), math.min(minV.Y, a.Y), math.min(minV.Z, a.Z))
+			maxV = Vector3.new(math.max(maxV.X, b.X), math.max(maxV.Y, b.Y), math.max(maxV.Z, b.Z))
+		end
+	end
+	local spawnPos = if spawn then spawn.Position else Vector3.zero
+	local lines = {
+		"[PunkMeDiag] World parent=" .. world:GetFullName(),
+		"PunkMeDiag House13 children=" .. tostring(houseChildCount),
+		"PunkMeDiag World BasePart count=" .. tostring(worldParts),
+		"PunkMeDiag World AABB min="
+			.. string.format("(%.1f, %.1f, %.1f)", minV.X, minV.Y, minV.Z),
+		"PunkMeDiag World AABB max="
+			.. string.format("(%.1f, %.1f, %.1f)", maxV.X, maxV.Y, maxV.Z),
+		"PunkMeDiag SpawnLocation="
+			.. string.format("(%.1f, %.1f, %.1f)", spawnPos.X, spawnPos.Y, spawnPos.Z),
+	}
+	return table.concat(lines, "\n")
+end
+
+function WorldDiagnostics.publish(world: Folder)
+	local report = WorldDiagnostics.summarize(world)
+	for line in string.gmatch(report, "[^\n]+") do
+		print(line)
+	end
+	workspace:SetAttribute("PunkMeDiagReport", report)
+	workspace:SetAttribute("PunkMeDiagAt", os.time())
+	local house = world:FindFirstChild("House13")
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	if spawn then
+		workspace:SetAttribute("PunkMeSpawnX", spawn.Position.X)
+		workspace:SetAttribute("PunkMeSpawnY", spawn.Position.Y)
+		workspace:SetAttribute("PunkMeSpawnZ", spawn.Position.Z)
+	end
+	if house then
+		workspace:SetAttribute("PunkMeHouse13ChildCount", #house:GetChildren())
+	end
+end
+
+return WorldDiagnostics</string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">WorldState</string>
         <string name="Source"><![CDATA[--!strict
@@ -4805,7 +4915,7 @@ return WorldState
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="55">
+    <Item class="ModuleScript" referent="56">
       <Properties>
         <string name="Name">WorldTheme</string>
         <string name="Source">--!strict
@@ -4850,31 +4960,31 @@ return WorldTheme</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="56">
+  <Item class="ServerStorage" referent="57">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
   </Item>
-  <Item class="SoundService" referent="57">
+  <Item class="SoundService" referent="58">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="58">
+  <Item class="StarterGui" referent="59">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="59">
+  <Item class="StarterPlayer" referent="60">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="60">
+    <Item class="StarterPlayerScripts" referent="61">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="61">
+      <Item class="LocalScript" referent="62">
         <Properties>
           <string name="Name">ClientBootstrap</string>
           <string name="Source"><![CDATA[--!strict
@@ -4935,6 +5045,7 @@ questLabel.TextColor3 = Color3.new(1, 1, 1)
 questLabel.TextWrapped = true
 questLabel.Font = Enum.Font.GothamBold
 questLabel.TextSize = 15
+questLabel.Text = ""
 questLabel.Parent = screen
 
 local coinsLabel = Instance.new("TextLabel")
@@ -4981,6 +5092,7 @@ angelinaText.TextWrapped = true
 angelinaText.TextXAlignment = Enum.TextXAlignment.Left
 angelinaText.Font = Enum.Font.Gotham
 angelinaText.TextSize = 14
+angelinaText.Text = ""
 angelinaText.Parent = angelinaFrame
 
 local helpBtn = Instance.new("TextButton")
@@ -5155,6 +5267,31 @@ task.delay(7, function()
 	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
 end)
 
+local function seedHudFromQuestDefaults()
+	local langCode: AngelinaLines.Lang = "ru"
+	local ms = QuestTable.get(QuestTable.MS_CH1)
+	local step = if ms and ms.steps[1] then ms.steps[1] else nil
+	if step then
+		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+		if step.angelina then
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+		else
+			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+		end
+	end
+end
+seedHudFromQuestDefaults()
+
+workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
+	local report = workspace:GetAttribute("PunkMeDiagReport")
+	if type(report) == "string" and report ~= "" then
+		print("[PunkMeClient]\n" .. report)
+	end
+end)
+if workspace:GetAttribute("PunkMeDiagReport") then
+	print("[PunkMeClient]\n" .. workspace:GetAttribute("PunkMeDiagReport"))
+end
+
 coldBtn.MouseButton1Click:Connect(function()
 	if coldBtn.AutoButtonColor == false then
 		return
@@ -5268,9 +5405,12 @@ local function refreshQuest()
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
 	if step then
-		questLabel.Text = step.objective[lang()] or step.objective.en or st.activeStepId
+		local langCode = lang()
+		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
 		if step.angelina then
-			say(step.angelina :: AngelinaLines.Context)
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
+			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
 		end
 		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
@@ -5514,7 +5654,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="62">
+      <Item class="LocalScript" referent="63">
         <Properties>
           <string name="Name">ClientMechanics</string>
           <string name="Source"><![CDATA[--!strict
@@ -5718,7 +5858,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="63">
+      <Item class="LocalScript" referent="64">
         <Properties>
           <string name="Name">ClientMinigames</string>
           <string name="Source"><![CDATA[--!strict
@@ -5922,7 +6062,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="64">
+      <Item class="LocalScript" referent="65">
         <Properties>
           <string name="Name">SceneDirector</string>
           <string name="Source"><![CDATA[--!strict
@@ -6062,18 +6202,18 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="65">
+  <Item class="Workspace" referent="66">
     <Properties>
       <string name="Name">Workspace</string>
-      <BinaryString name="AttributesSerialize">AQAAABIAAABQdW5rTWVBdXRvUGxheXRlc3QDAQ==</BinaryString>
+      <BinaryString name="AttributesSerialize">AgAAABIAAABQdW5rTWVBdXRvUGxheXRlc3QDABAAAABQdW5rTWVSZXNldFN0b3J5AwE=</BinaryString>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Folder" referent="66">
+    <Item class="Folder" referent="67">
       <Properties>
         <string name="Name">EditPreview</string>
       </Properties>
-      <Item class="Part" referent="67">
+      <Item class="Part" referent="68">
         <Properties>
           <string name="Name">DomSign</string>
           <bool name="Anchored">true</bool>
@@ -6091,7 +6231,7 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="68">
+      <Item class="Part" referent="69">
         <Properties>
           <string name="Name">Floor</string>
           <bool name="Anchored">true</bool>
@@ -6109,7 +6249,7 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="69">
+      <Item class="Part" referent="70">
         <Properties>
           <string name="Name">Rug</string>
           <bool name="Anchored">true</bool>
@@ -6128,7 +6268,7 @@ end)
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="70">
+    <Item class="Folder" referent="71">
       <Properties>
         <string name="Name">World</string>
       </Properties>

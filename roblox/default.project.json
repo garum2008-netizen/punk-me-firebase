@@ -38,7 +38,8 @@
         "StreamingEnabled": false
       },
       "$attributes": {
-        "PunkMeAutoPlaytest": true
+        "PunkMeAutoPlaytest": false,
+        "PunkMeResetStory": true
       },
       "EditPreview": {
         "$className": "Folder",

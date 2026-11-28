@@ -56,6 +56,7 @@ questLabel.TextColor3 = Color3.new(1, 1, 1)
 questLabel.TextWrapped = true
 questLabel.Font = Enum.Font.GothamBold
 questLabel.TextSize = 15
+questLabel.Text = ""
 questLabel.Parent = screen
 
 local coinsLabel = Instance.new("TextLabel")
@@ -102,6 +103,7 @@ angelinaText.TextWrapped = true
 angelinaText.TextXAlignment = Enum.TextXAlignment.Left
 angelinaText.Font = Enum.Font.Gotham
 angelinaText.TextSize = 14
+angelinaText.Text = ""
 angelinaText.Parent = angelinaFrame
 
 local helpBtn = Instance.new("TextButton")
@@ -276,6 +278,32 @@ task.delay(7, function()
 	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
 end)
 
+local function seedHudFromQuestDefaults()
+	local langCode: AngelinaLines.Lang = "ru"
+	local ms = QuestTable.get(QuestTable.MS_CH1)
+	local step = if ms and ms.steps[1] then ms.steps[1] else nil
+	if step then
+		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+		if step.angelina then
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+		else
+			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+		end
+		coldFrame.Visible = step.id == "ms_cold_open"
+	end
+end
+seedHudFromQuestDefaults()
+
+workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
+	local report = workspace:GetAttribute("PunkMeDiagReport")
+	if type(report) == "string" and report ~= "" then
+		print("[PunkMeClient]\n" .. report)
+	end
+end)
+if workspace:GetAttribute("PunkMeDiagReport") then
+	print("[PunkMeClient]\n" .. workspace:GetAttribute("PunkMeDiagReport"))
+end
+
 coldBtn.MouseButton1Click:Connect(function()
 	if coldBtn.AutoButtonColor == false then
 		return
@@ -389,9 +417,12 @@ local function refreshQuest()
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
 	if step then
-		questLabel.Text = step.objective[lang()] or step.objective.en or st.activeStepId
+		local langCode = lang()
+		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
 		if step.angelina then
-			say(step.angelina :: AngelinaLines.Context)
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
+			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
 		end
 		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled

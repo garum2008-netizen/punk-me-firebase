@@ -21,6 +21,34 @@ local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
 local SceneTriggers = require(ReplicatedStorage.Shared.SceneTriggers)
 local GameServer = {}
 
+local function teleportToHouse13(player: Player, worldFolder: Folder)
+	local house = worldFolder:FindFirstChild("House13")
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	if not spawn then
+		warn("[PunkMeServer] No SpawnLocation in House13")
+		return
+	end
+	local char = player.Character
+	if not char then
+		return
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return
+	end
+	hrp.CFrame = spawn.CFrame * CFrame.new(0, 3, 0)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = false
+	end
+	print(
+		"[PunkMeServer] Spawned",
+		player.Name,
+		"at",
+		string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+	)
+end
+
 local GUARDED_ACTIONS: { [string]: boolean } = {
 	duel_start = true,
 	duel_action = true,
@@ -331,6 +359,15 @@ function GameServer.onPlayerAdded(player: Player)
 	end
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
+	local world = workspace:FindFirstChild("World") :: Folder?
+	if world and workspace:GetAttribute("PunkMeWorldBuilt") == true then
+		task.defer(function()
+			if not player.Character then
+				player.CharacterAdded:Wait()
+			end
+			teleportToHouse13(player, world)
+		end)
+	end
 end
 
 function GameServer.onPlayerRemoving(player: Player)
