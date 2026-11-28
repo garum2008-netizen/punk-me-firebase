@@ -422,7 +422,8 @@ export type Visual = {
 return {
 	npc_mom = { bodyColor = Color3.fromRGB(180, 120, 140), accentColor = Color3.fromRGB(240, 200, 210), height = 1.05 },
 	npc_shnurok = { bodyColor = Color3.fromRGB(140, 100, 60), accentColor = Color3.fromRGB(90, 60, 40), height = 0.55 },
-	npc_razor = { bodyColor = Color3.fromRGB(40, 40, 45), accentColor = Color3.fromRGB(180, 180, 190), height = 1.08 },
+	npc_razor = { bodyColor = Color3.fromRGB(25, 25, 30), accentColor = Color3.fromRGB(200, 200, 210), height = 1.1 },
+	npc_spark = { bodyColor = Color3.fromRGB(35, 25, 50), accentColor = Color3.fromRGB(0, 210, 255), height = 1.02 },
 	npc_gravedigger = {
 		bodyColor = Color3.fromRGB(60, 55, 45),
 		accentColor = Color3.fromRGB(100, 90, 70),
@@ -2817,8 +2818,12 @@ return TowerPuzzle
       <string name="Name">ServerScriptService</string>
       <token name="RunContext">0</token>
       <string name="Source"><![CDATA[--!strict
+local RunService = game:GetService("RunService")
 local GameServer = require(script.GameServer)
 GameServer.start()
+if RunService:IsStudio() and workspace:GetAttribute("PunkMeAutoPlaytest") == true then
+	task.spawn(require(script.DevPlaytest).run)
+end
 ]]></string>
     </Properties>
     <Item class="ModuleScript" referent="40">
@@ -2886,6 +2891,257 @@ return AvatarService
     </Item>
     <Item class="ModuleScript" referent="41">
       <Properties>
+        <string name="Name">CharacterDresser</string>
+        <string name="Source">--!strict
+--[[ Part-based look-alikes — adapted visual, pending original asset import ]]
+
+local WorldTheme = require(script.Parent.WorldTheme)
+
+local CharacterDresser = {}
+
+local function weld(part: BasePart, parent: BasePart, offset: CFrame)
+	part.Anchored = false
+	part.CanCollide = false
+	part.Massless = true
+	part.CFrame = parent.CFrame * offset
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = parent
+	w.Part1 = part
+	w.Parent = part
+	part.Parent = parent
+end
+
+local function headPart(model: Model): BasePart?
+	local head = model:FindFirstChild("Head", true)
+	return if head and head:IsA("BasePart") then head else nil
+end
+
+local function torsoPart(model: Model): BasePart?
+	local torso = model:FindFirstChild("UpperTorso", true) or model:FindFirstChild("Torso", true)
+	return if torso and torso:IsA("BasePart") then torso else nil
+end
+
+function CharacterDresser.apply(npcId: string, model: Model)
+	local head = headPart(model)
+	local torso = torsoPart(model)
+	if not head or not torso then
+		return
+	end
+	if npcId == "npc_razor" then
+		local hood = Instance.new("Part")
+		hood.Name = "hood"
+		hood.Size = Vector3.new(1.6, 0.8, 1.4)
+		hood.Color = WorldTheme.RazorHoodie
+		hood.Material = Enum.Material.Fabric
+		weld(hood, head, CFrame.new(0, 0.35, 0))
+		local chain = Instance.new("Part")
+		chain.Size = Vector3.new(0.9, 0.15, 0.15)
+		chain.Color = Color3.fromRGB(180, 180, 200)
+		chain.Material = Enum.Material.Metal
+		weld(chain, torso, CFrame.new(0, 0.2, -0.55))
+		local sign = Instance.new("Part")
+		sign.Size = Vector3.new(3.5, 0.8, 0.2)
+		sign.Color = WorldTheme.VioletDark
+		sign.Material = Enum.Material.Neon
+		sign.CFrame = head.CFrame * CFrame.new(0, 2.4, 0)
+		sign.Anchored = false
+		sign.CanCollide = false
+		sign.Massless = true
+		weld(sign, head, CFrame.new(0, 2.4, 0))
+		WorldTheme.addNeonLabel(sign, "РЕЙЗОР", Vector3.new(0, 0, 0))
+	elseif npcId == "npc_spark" then
+		local pigtailL = Instance.new("Part")
+		pigtailL.Size = Vector3.new(0.35, 0.9, 0.35)
+		pigtailL.Color = WorldTheme.SparkHair
+		pigtailL.Material = Enum.Material.Neon
+		weld(pigtailL, head, CFrame.new(-0.55, 0.1, 0.1))
+		local pigtailR = pigtailL:Clone()
+		weld(pigtailR, head, CFrame.new(0.55, 0.1, 0.1))
+		local spike = Instance.new("Part")
+		spike.Size = Vector3.new(0.5, 0.25, 0.5)
+		spike.Color = WorldTheme.SparkAccent
+		spike.Material = Enum.Material.Neon
+		weld(spike, torso, CFrame.new(-0.5, 0.35, 0.45))
+	elseif npcId == "npc_mom" then
+		local hair = Instance.new("Part")
+		hair.Size = Vector3.new(1.1, 0.45, 1.1)
+		hair.Color = Color3.fromRGB(120, 70, 90)
+		hair.Material = Enum.Material.SmoothPlastic
+		weld(hair, head, CFrame.new(0, 0.45, 0))
+	else
+		local mohawk = Instance.new("Part")
+		mohawk.Size = Vector3.new(0.25, 0.55, 0.9)
+		mohawk.Color = WorldTheme.AngelinaHair
+		mohawk.Material = Enum.Material.Neon
+		weld(mohawk, head, CFrame.new(0, 0.55, -0.05))
+		local jacket = Instance.new("Part")
+		jacket.Size = Vector3.new(1.3, 1.1, 0.35)
+		jacket.Color = WorldTheme.AngelinaJacket
+		jacket.Material = Enum.Material.Leather
+		weld(jacket, torso, CFrame.new(0, 0, -0.55))
+	end
+end
+
+return CharacterDresser</string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="42">
+      <Properties>
+        <string name="Name">DevPlaytest</string>
+        <string name="Source">--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local StoryHandlers = require(script.Parent.StoryHandlers)
+local ProfileService = require(script.Parent.ProfileService)
+local DuelService = require(script.Parent.DuelService)
+local QuestTable = require(ReplicatedStorage.Config.QuestTable)
+
+local DevPlaytest = {}
+
+local logFolder: Folder
+
+local function log(line: string)
+	print("[PunkMePlaytest]", line)
+	if logFolder then
+		local v = Instance.new("StringValue")
+		v.Name = "line_" .. tostring(#logFolder:GetChildren() + 1)
+		v.Value = line
+		v.Parent = logFolder
+	end
+	workspace:SetAttribute("PlaytestStep", line)
+end
+
+local function sync(player: Player)
+	local session = ProfileService.getSession(player.UserId)
+	if not session then
+		return
+	end
+	ProfileService.saveSession(session)
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local ev = remotes:WaitForChild("ProfileUpdated") :: RemoteEvent
+	ev:FireClient(player, session.profile)
+end
+
+local function waitPlayer(): Player
+	local p = Players:GetPlayers()[1]
+	while not p do
+		p = Players.PlayerAdded:Wait()
+	end
+	if not p.Character then
+		p.CharacterAdded:Wait()
+	end
+	task.wait(1)
+	return p
+end
+
+local function teleport(player: Player, pos: Vector3)
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if hrp then
+		hrp.CFrame = CFrame.new(pos)
+	end
+end
+
+local function prof(player: Player)
+	local session = ProfileService.getSession(player.UserId)
+	return if session then session.profile else nil
+end
+
+local function fire(player: Player, eventId: string)
+	local p = prof(player)
+	if not p then
+		return
+	end
+	local ok = StoryHandlers.handleEvent(p, eventId)
+	sync(player)
+	log(p.story.activeQuestId .. "/" .. p.story.activeStepId .. " evt=" .. eventId .. " ok=" .. tostring(ok))
+	task.wait(3)
+end
+
+local function runDuel(player: Player)
+	DuelService.startDuel(player.UserId, "npc_razor")
+	for _ = 1, 30 do
+		local ok, state = DuelService.action(player.UserId, "attack")
+		if ok and state and state.phase ~= "fighting" then
+			break
+		end
+		task.wait(0.12)
+	end
+	local p = prof(player)
+	if p then
+		StoryHandlers.handleDuelWin(p)
+		sync(player)
+	end
+	log("duel_complete")
+	task.wait(3)
+end
+
+function DevPlaytest.run()
+	logFolder = Instance.new("Folder")
+	logFolder.Name = "PlaytestLog"
+	logFolder.Parent = ReplicatedStorage
+	task.wait(3)
+	local player = waitPlayer()
+	log("start")
+	teleport(player, Vector3.new(-5, 4, -5))
+	fire(player, "ms_cold_open_done")
+	teleport(player, Vector3.new(-10, 4, -14))
+	fire(player, "ms_phone_done")
+	fire(player, "ms_blackout_done")
+	fire(player, "ms_lamp_done")
+	teleport(player, Vector3.new(70, 4, 5))
+	fire(player, "ms_enter_street")
+	fire(player, "ms_chains_heard")
+	teleport(player, Vector3.new(85, 4, -55))
+	fire(player, "ms_sparks_heard")
+	fire(player, "ms_conflict_done")
+	local p = prof(player)
+	if p then
+		StoryHandlers.handleMsRazorChoice(p, "negotiate")
+		sync(player)
+		log("razor_negotiate")
+		task.wait(3)
+	end
+	teleport(player, Vector3.new(70, 4, 5))
+	fire(player, "ms_razor_resolved")
+	teleport(player, Vector3.new(5, 4, 118))
+	fire(player, "ms_crypt_entered")
+	p = prof(player)
+	if p then
+		for _, mark in { "house", "chain", "spark" } do
+			StoryHandlers.handleMsSymbol(p, mark)
+			sync(player)
+			task.wait(2)
+		end
+	end
+	fire(player, "ms_cctv_seen")
+	fire(player, "ms_comms_done")
+	p = prof(player)
+	if p then
+		StoryHandlers.handleMsFork(p, "right")
+		sync(player)
+		task.wait(3)
+	end
+	teleport(player, Vector3.new(78, 4, -58))
+	fire(player, "ms_companion_meet")
+	fire(player, "ms_radio_found")
+	fire(player, "ms_generator_on")
+	runDuel(player)
+	teleport(player, Vector3.new(70, 4, 5))
+	fire(player, "ms_warning_heard")
+	teleport(player, Vector3.new(88, 8, -65))
+	fire(player, "ms_twist_seen")
+	fire(player, "ms_ch1_complete")
+	log("finale_done")
+	workspace:SetAttribute("PlaytestComplete", true)
+end
+
+return DevPlaytest</string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="43">
+      <Properties>
         <string name="Name">DuelService</string>
         <string name="Source"><![CDATA[--!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2942,7 +3198,7 @@ return DuelService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">GameServer</string>
         <string name="Source"><![CDATA[--!strict
@@ -2951,6 +3207,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileService = require(script.Parent.ProfileService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
+local LightingSetup = require(script.Parent.LightingSetup)
 local MonetizationService = require(script.Parent.MonetizationService)
 local StoryHandlers = require(script.Parent.StoryHandlers)
 local DuelService = require(script.Parent.DuelService)
@@ -3289,6 +3546,7 @@ function GameServer.onPlayerRemoving(player: Player)
 end
 
 function GameServer.start()
+	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
 	local worldFolder = workspace:WaitForChild("World") :: Folder
@@ -3305,7 +3563,36 @@ return GameServer
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="45">
+      <Properties>
+        <string name="Name">LightingSetup</string>
+        <string name="Source">--!strict
+local Lighting = game:GetService("Lighting")
+
+local LightingSetup = {}
+
+function LightingSetup.apply()
+	Lighting.ClockTime = 21
+	Lighting.Brightness = 3
+	Lighting.Ambient = Color3.fromRGB(45, 25, 55)
+	Lighting.OutdoorAmbient = Color3.fromRGB(30, 20, 40)
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentSpecularScale = 0.4
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if sky then
+		sky.SkyboxBk = ""
+		sky.SkyboxDn = ""
+		sky.SkyboxFt = ""
+		sky.SkyboxLf = ""
+		sky.SkyboxRt = ""
+		sky.SkyboxUp = ""
+	end
+end
+
+return LightingSetup</string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">MonetizationService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3364,7 +3651,7 @@ return MonetizationService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">NpcAnimator</string>
         <string name="Source"><![CDATA[--!strict
@@ -3378,7 +3665,7 @@ return {
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">NpcInteractService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3406,7 +3693,7 @@ return NpcInteractService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">ProfileService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3527,7 +3814,7 @@ return ProfileService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">RigFactory</string>
         <string name="Source"><![CDATA[--!strict
@@ -3536,6 +3823,7 @@ local Players = game:GetService("Players")
 local AvatarPresets = require(game.ReplicatedStorage.Config.AvatarPresets)
 local NpcVisuals = require(game.ReplicatedStorage.Config.NpcVisuals)
 local NpcAnimator = require(script.Parent.NpcAnimator)
+local CharacterDresser = require(script.Parent.CharacterDresser)
 
 local RigFactory = {}
 
@@ -3582,6 +3870,7 @@ function RigFactory.spawnNpc(parent: Instance, npcId: string, position: Vector3,
 	prompt.MaxActivationDistance = 12
 	prompt.Parent = hrp or model
 
+	CharacterDresser.apply(npcId, model)
 	NpcAnimator.playIdle(model)
 	return model
 end
@@ -3590,7 +3879,7 @@ return RigFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">StoryHandlers</string>
         <string name="Source"><![CDATA[--!strict
@@ -3992,7 +4281,7 @@ return StoryHandlers
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="49">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">WorldBuilder</string>
         <string name="Source"><![CDATA[--!strict
@@ -4000,6 +4289,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RigFactory = require(script.Parent.RigFactory)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
+local WorldTheme = require(script.Parent.WorldTheme)
 
 local WorldBuilder = {}
 
@@ -4030,6 +4320,46 @@ local function addZone(parent: Instance, name: string, size: Vector3, position: 
 	return z
 end
 
+local function addSurfaceText(parent: BasePart, text: string)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.Parent = parent
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = WorldTheme.NeonPink
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = sg
+end
+
+local function buildNeonWindow(parent: Instance, position: Vector3, size: Vector3)
+	local frame = makePart({
+		Name = "neon_window",
+		Size = size,
+		Position = position,
+		Color = WorldTheme.VioletWall,
+		Parent = parent,
+	})
+	frame.Material = Enum.Material.SmoothPlastic
+	for x = 0, 2 do
+		for y = 0, 2 do
+			local tile = makePart({
+				Name = "win_tile",
+				Size = Vector3.new(size.X / 4, size.Y / 4, 0.2),
+				Position = position
+					+ Vector3.new(-size.X / 3 + x * (size.X / 3.2), -size.Y / 3 + y * (size.Y / 3.2), -size.Z / 2),
+				Color = if (x + y) % 2 == 0 then WorldTheme.NeonCyan else WorldTheme.NeonYellow,
+				Parent = parent,
+			})
+			tile.Material = Enum.Material.Neon
+			tile.Transparency = 0.1
+		end
+	end
+	return frame
+end
+
 local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 	local post = makePart({
 		Name = spotId,
@@ -4052,20 +4382,119 @@ function WorldBuilder.build(parent: Folder)
 	local house = Instance.new("Folder")
 	house.Name = "House13"
 	house.Parent = parent
+	local sign = makePart({
+		Name = "sign_dom13",
+		Size = Vector3.new(6, 2, 0.4),
+		Position = Vector3.new(-5, 7, -20),
+		Color = WorldTheme.VioletDark,
+		Parent = house,
+	})
+	sign.Material = Enum.Material.Neon
+	addSurfaceText(sign, "ДОМ 13")
 	makePart({
 		Name = "Floor",
 		Size = Vector3.new(40, 1, 40),
 		Position = Vector3.new(0, 0, 0),
-		Color = Color3.fromRGB(55, 50, 60),
+		Color = WorldTheme.VioletDark,
 		Parent = house,
 	})
-	addZone(house, "zone_room", Vector3.new(18, 8, 18), Vector3.new(-12, 4, -12), Color3.fromRGB(120, 80, 200))
-	addZone(house, "zone_hall", Vector3.new(20, 8, 20), Vector3.new(8, 4, 0), Color3.fromRGB(80, 120, 200))
+	makePart({
+		Name = "rug",
+		Size = Vector3.new(14, 0.2, 10),
+		Position = Vector3.new(-2, 0.6, -6),
+		Color = WorldTheme.FloorMagenta,
+		Parent = house,
+	})
+	for _, wall in {
+		{ "wall_back", Vector3.new(40, 14, 1), Vector3.new(0, 7, -20) },
+		{ "wall_left", Vector3.new(1, 14, 40), Vector3.new(-20, 7, 0) },
+		{ "wall_right", Vector3.new(1, 14, 40), Vector3.new(20, 7, 0) },
+	} do
+		makePart({
+			Name = wall[1],
+			Size = wall[2],
+			Position = wall[3],
+			Color = WorldTheme.VioletWall,
+			Parent = house,
+		})
+	end
+	buildNeonWindow(house, Vector3.new(-14, 8, -19.5), Vector3.new(6, 8, 0.4))
+	buildNeonWindow(house, Vector3.new(8, 8, -19.5), Vector3.new(4, 6, 0.4))
+	local bed = makePart({
+		Name = "bed",
+		Size = Vector3.new(6, 1, 8),
+		Position = Vector3.new(10, 1.5, -12),
+		Color = Color3.fromRGB(40, 20, 60),
+		Parent = house,
+	})
+	local shelf = makePart({
+		Name = "shelf",
+		Size = Vector3.new(5, 0.4, 1),
+		Position = Vector3.new(-14, 6, -18),
+		Color = Color3.fromRGB(30, 20, 40),
+		Parent = house,
+	})
+	for i, c in { WorldTheme.NeonCyan, WorldTheme.NeonPink, WorldTheme.PlayerCobalt } do
+		makePart({
+			Name = "book_" .. i,
+			Size = Vector3.new(0.4, 1, 0.6),
+			Position = Vector3.new(-15 + i, 6.8, -18),
+			Color = c,
+			Parent = house,
+		})
+	end
+	local lampBase = makePart({
+		Name = "ms_lamp_post",
+		Size = Vector3.new(0.4, 5, 0.4),
+		Position = Vector3.new(6, 2.5, -8),
+		Color = Color3.fromRGB(20, 20, 25),
+		Parent = house,
+	})
+	local lampShade = makePart({
+		Name = "ms_lamp",
+		Size = Vector3.new(2.2, 1.4, 2.2),
+		Position = Vector3.new(6, 5.2, -8),
+		Color = Color3.fromRGB(255, 255, 240),
+		Parent = house,
+	})
+	lampShade.Material = Enum.Material.Neon
+	lampShade.Shape = Enum.PartType.Ball
+	local lampLight = Instance.new("PointLight")
+	lampLight.Brightness = 2
+	lampLight.Range = 14
+	lampLight.Color = Color3.fromRGB(255, 200, 255)
+	lampLight.Parent = lampShade
+	local phone = makePart({
+		Name = "ms_phone",
+		Size = Vector3.new(1.2, 0.2, 2),
+		Position = Vector3.new(-12, 5, -17),
+		Color = Color3.fromRGB(30, 30, 35),
+		Parent = house,
+	})
+	addSurfaceText(phone, "ТЕЛЕФОН / запись")
+	local cat = makePart({
+		Name = "window_cat",
+		Size = Vector3.new(1.2, 1, 1.8),
+		Position = Vector3.new(-13, 6, -18),
+		Color = Color3.fromRGB(10, 10, 12),
+		Parent = house,
+	})
+	for _, eye in { -0.2, 0.2 } do
+		makePart({
+			Name = "cat_eye",
+			Size = Vector3.new(0.2, 0.2, 0.2),
+			Position = Vector3.new(-13 + eye, 6.3, -17.4),
+			Color = Color3.fromRGB(80, 255, 120),
+			Parent = house,
+		}).Material = Enum.Material.Neon
+	end
+	addZone(house, "zone_room", Vector3.new(18, 8, 18), Vector3.new(-12, 4, -12), WorldTheme.NeonPink)
+	addZone(house, "zone_hall", Vector3.new(20, 8, 20), Vector3.new(8, 4, 0), WorldTheme.NeonCyan)
 	makePart({
 		Name = "marker_move",
 		Size = Vector3.new(4, 1, 4),
 		Position = Vector3.new(15, 1, 0),
-		Color = Color3.fromRGB(255, 220, 80),
+		Color = WorldTheme.NeonYellow,
 		Parent = house,
 	})
 	local spawn = Instance.new("SpawnLocation")
@@ -4073,9 +4502,19 @@ function WorldBuilder.build(parent: Folder)
 	spawn.Position = Vector3.new(-5, 3, -5)
 	spawn.Anchored = true
 	spawn.Neutral = true
+	spawn.BrickColor = BrickColor.new("Hot pink")
 	spawn.Parent = house
-	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(18, 0, 8), "Talk")
-	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-18, 0, -8), "Pet")
+	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(14, 0, -10), "Talk")
+	local angelinaStand = makePart({
+		Name = "angelina_marker",
+		Size = Vector3.new(1, 6, 1),
+		Position = Vector3.new(-14, 3, -14),
+		Color = WorldTheme.AngelinaHair,
+		Parent = house,
+	})
+	angelinaStand.Material = Enum.Material.Neon
+	WorldTheme.addNeonLabel(angelinaStand, "Ангелина", Vector3.new(0, 1, 0))
+	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-16, 0, -6), "Pet")
 
 	local function addMsProp(parent: Instance, name: string, position: Vector3, eventId: string, label: string)
 		local post = makePart({
@@ -4092,8 +4531,18 @@ function WorldBuilder.build(parent: Folder)
 		prompt.MaxActivationDistance = 12
 		prompt.Parent = post
 	end
-	addMsProp(house, "ms_phone", Vector3.new(-10, 2, -14), "ms_phone_done", "Смотреть телефон")
-	addMsProp(house, "ms_lamp", Vector3.new(5, 2, -8), "ms_lamp_done", "Лампа")
+	phone:SetAttribute("MsEvent", "ms_phone_done")
+	local phonePrompt = Instance.new("ProximityPrompt")
+	phonePrompt.ActionText = "Смотреть телефон"
+	phonePrompt.ObjectText = "Missing Signal"
+	phonePrompt.MaxActivationDistance = 12
+	phonePrompt.Parent = phone
+	lampShade:SetAttribute("MsEvent", "ms_lamp_done")
+	local lampPrompt = Instance.new("ProximityPrompt")
+	lampPrompt.ActionText = "Лампа"
+	lampPrompt.ObjectText = "Missing Signal"
+	lampPrompt.MaxActivationDistance = 12
+	lampPrompt.Parent = lampShade
 	addMsProp(house, "ms_blackout_trigger", Vector3.new(0, 2, 0), "ms_blackout_done", "Темнота")
 
 	local street = Instance.new("Folder")
@@ -4103,10 +4552,28 @@ function WorldBuilder.build(parent: Folder)
 		Name = "StreetFloor",
 		Size = Vector3.new(60, 1, 30),
 		Position = Vector3.new(80, 0, 0),
-		Color = Color3.fromRGB(45, 45, 50),
+		Color = WorldTheme.StreetAsphalt,
 		Parent = street,
 	})
-	addZone(street, "zone_street", Vector3.new(55, 10, 28), Vector3.new(80, 5, 0), Color3.fromRGB(255, 100, 180))
+	for i, pos in { Vector3.new(65, 8, 12), Vector3.new(95, 10, -8) } do
+		local building = makePart({
+			Name = "building_" .. i,
+			Size = Vector3.new(18, 16, 14),
+			Position = pos,
+			Color = WorldTheme.VioletWall,
+			Parent = street,
+		})
+		buildNeonWindow(street, pos + Vector3.new(0, 2, -7), Vector3.new(6, 6, 0.3))
+		local awning = makePart({
+			Name = "awning_" .. i,
+			Size = Vector3.new(18, 0.4, 3),
+			Position = pos + Vector3.new(0, -6, 9),
+			Color = WorldTheme.NeonPink,
+			Parent = street,
+		})
+		awning.Material = Enum.Material.Neon
+	end
+	addZone(street, "zone_street", Vector3.new(55, 10, 28), Vector3.new(80, 5, 0), WorldTheme.NeonPink)
 	RigFactory.spawnNpc(street, "npc_razor", Vector3.new(70, 0, 5), "Talk")
 	local shop = makePart({
 		Name = "Shop",
@@ -4128,7 +4595,21 @@ function WorldBuilder.build(parent: Folder)
 		Parent = city,
 	})
 	RigFactory.spawnNpc(city, "npc_spark", Vector3.new(85, 0, -55), "Talk")
-	addMsProp(city, "ms_stall", Vector3.new(78, 2, -58), "ms_radio_found", "Ларёк / радио")
+	local stall = makePart({
+		Name = "ms_stall",
+		Size = Vector3.new(5, 4, 4),
+		Position = Vector3.new(78, 2, -58),
+		Color = WorldTheme.NeonPink,
+		Parent = city,
+	})
+	stall.Material = Enum.Material.Neon
+	addSurfaceText(stall, "ЛАРЁК")
+	stall:SetAttribute("MsEvent", "ms_radio_found")
+	local stallPrompt = Instance.new("ProximityPrompt")
+	stallPrompt.ActionText = "Ларёк / радио"
+	stallPrompt.ObjectText = "Missing Signal"
+	stallPrompt.MaxActivationDistance = 12
+	stallPrompt.Parent = stall
 	addMsProp(city, "ms_generator", Vector3.new(82, 2, -72), "ms_generator_on", "Генератор")
 	addMsProp(city, "ms_tower_screen", Vector3.new(88, 6, -65), "ms_twist_seen", "Башня")
 	addMsProp(city, "ms_finale", Vector3.new(86, 2, -62), "ms_ch1_complete", "Финал гл.1")
@@ -4279,7 +4760,7 @@ return WorldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="53">
       <Properties>
         <string name="Name">WorldState</string>
         <string name="Source"><![CDATA[--!strict
@@ -4310,32 +4791,76 @@ return WorldState
 ]]></string>
       </Properties>
     </Item>
+    <Item class="ModuleScript" referent="54">
+      <Properties>
+        <string name="Name">WorldTheme</string>
+        <string name="Source">--!strict
+--[[ adapted visual, pending original asset import — colors from chapter1-story art ]]
+
+local WorldTheme = {}
+
+WorldTheme.VioletDark = Color3.fromRGB(18, 8, 28)
+WorldTheme.VioletWall = Color3.fromRGB(32, 12, 48)
+WorldTheme.NeonPink = Color3.fromRGB(255, 40, 140)
+WorldTheme.NeonCyan = Color3.fromRGB(0, 220, 255)
+WorldTheme.NeonYellow = Color3.fromRGB(255, 230, 80)
+WorldTheme.FloorMagenta = Color3.fromRGB(160, 30, 120)
+WorldTheme.StreetAsphalt = Color3.fromRGB(28, 26, 34)
+WorldTheme.WindowGlass = Color3.fromRGB(80, 200, 255)
+
+WorldTheme.AngelinaHair = Color3.fromRGB(255, 50, 170)
+WorldTheme.AngelinaJacket = Color3.fromRGB(25, 20, 28)
+WorldTheme.RazorHoodie = Color3.fromRGB(15, 15, 18)
+WorldTheme.SparkHair = Color3.fromRGB(0, 210, 255)
+WorldTheme.SparkAccent = Color3.fromRGB(255, 60, 160)
+WorldTheme.PlayerCobalt = Color3.fromRGB(50, 30, 90)
+
+function WorldTheme.addNeonLabel(parent: BasePart, text: string, studOffset: Vector3)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.new(0, 220, 0, 48)
+	gui.StudsOffset = studOffset
+	gui.AlwaysOnTop = true
+	gui.Parent = parent
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 0.35
+	label.BackgroundColor3 = WorldTheme.VioletDark
+	label.TextColor3 = WorldTheme.NeonPink
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = gui
+end
+
+return WorldTheme</string>
+      </Properties>
+    </Item>
   </Item>
-  <Item class="ServerStorage" referent="51">
+  <Item class="ServerStorage" referent="55">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
   </Item>
-  <Item class="SoundService" referent="52">
+  <Item class="SoundService" referent="56">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="53">
+  <Item class="StarterGui" referent="57">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="54">
+  <Item class="StarterPlayer" referent="58">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="55">
+    <Item class="StarterPlayerScripts" referent="59">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="56">
+      <Item class="LocalScript" referent="60">
         <Properties>
           <string name="Name">ClientBootstrap</string>
           <string name="Source"><![CDATA[--!strict
@@ -4354,6 +4879,24 @@ local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+local function focusCameraOnHouse()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local world = workspace:WaitForChild("World", 10)
+	local house = world and world:WaitForChild("House13", 8)
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
+	local target = if spawn then spawn.Position + Vector3.new(0, 4, 10) else Vector3.new(-5, 10, 10)
+	cam.CameraType = Enum.CameraType.Custom
+	cam.CFrame = CFrame.new(target, Vector3.new(-5, 4, -5))
+end
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	focusCameraOnHouse()
+end)
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
@@ -4957,7 +5500,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="57">
+      <Item class="LocalScript" referent="61">
         <Properties>
           <string name="Name">ClientMechanics</string>
           <string name="Source"><![CDATA[--!strict
@@ -5161,7 +5704,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="58">
+      <Item class="LocalScript" referent="62">
         <Properties>
           <string name="Name">ClientMinigames</string>
           <string name="Source"><![CDATA[--!strict
@@ -5365,7 +5908,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="59">
+      <Item class="LocalScript" referent="63">
         <Properties>
           <string name="Name">SceneDirector</string>
           <string name="Source"><![CDATA[--!strict
@@ -5505,21 +6048,40 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="60">
+  <Item class="Workspace" referent="64">
     <Properties>
       <string name="Name">Workspace</string>
+      <BinaryString name="AttributesSerialize">AQAAABIAAABQdW5rTWVBdXRvUGxheXRlc3QDAQ==</BinaryString>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Folder" referent="61">
+    <Item class="Folder" referent="65">
       <Properties>
         <string name="Name">EditPreview</string>
       </Properties>
-      <Item class="Part" referent="62">
+      <Item class="Part" referent="66">
+        <Properties>
+          <string name="Name">DomSign</string>
+          <bool name="Anchored">true</bool>
+          <Color3uint8 name="Color3uint8">1312799</Color3uint8>
+          <token name="Material">288</token>
+          <Vector3 name="Position">
+            <X>0</X>
+            <Y>7</Y>
+            <Z>-20</Z>
+          </Vector3>
+          <Vector3 name="size">
+            <X>10</X>
+            <Y>2.5</Y>
+            <Z>0.4</Z>
+          </Vector3>
+        </Properties>
+      </Item>
+      <Item class="Part" referent="67">
         <Properties>
           <string name="Name">Floor</string>
           <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">3683133</Color3uint8>
+          <Color3uint8 name="Color3uint8">1312799</Color3uint8>
           <token name="Material">816</token>
           <Vector3 name="Position">
             <X>0</X>
@@ -5533,26 +6095,26 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="63">
+      <Item class="Part" referent="68">
         <Properties>
-          <string name="Name">PlayHint</string>
+          <string name="Name">Rug</string>
           <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">16734604</Color3uint8>
+          <Color3uint8 name="Color3uint8">10362739</Color3uint8>
           <token name="Material">288</token>
           <Vector3 name="Position">
             <X>0</X>
-            <Y>6</Y>
-            <Z>-18</Z>
+            <Y>0.2</Y>
+            <Z>0</Z>
           </Vector3>
           <Vector3 name="size">
-            <X>28</X>
-            <Y>4</Y>
-            <Z>1</Z>
+            <X>16</X>
+            <Y>0.2</Y>
+            <Z>12</Z>
           </Vector3>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="64">
+    <Item class="Folder" referent="69">
       <Properties>
         <string name="Name">World</string>
       </Properties>

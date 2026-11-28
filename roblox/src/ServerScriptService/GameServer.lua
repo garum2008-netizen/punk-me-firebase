@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileService = require(script.Parent.ProfileService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
+local LightingSetup = require(script.Parent.LightingSetup)
 local MonetizationService = require(script.Parent.MonetizationService)
 local StoryHandlers = require(script.Parent.StoryHandlers)
 local DuelService = require(script.Parent.DuelService)
@@ -342,6 +343,7 @@ function GameServer.onPlayerRemoving(player: Player)
 end
 
 function GameServer.start()
+	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
 	local worldFolder = workspace:WaitForChild("World") :: Folder

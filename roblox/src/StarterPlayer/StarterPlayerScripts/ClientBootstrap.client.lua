@@ -14,6 +14,24 @@ local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+local function focusCameraOnHouse()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local world = workspace:WaitForChild("World", 10)
+	local house = world and world:WaitForChild("House13", 8)
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
+	local target = if spawn then spawn.Position + Vector3.new(0, 4, 10) else Vector3.new(-5, 10, 10)
+	cam.CameraType = Enum.CameraType.Custom
+	cam.CFrame = CFrame.new(target, Vector3.new(-5, 4, -5))
+end
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	focusCameraOnHouse()
+end)
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local AvatarPresets = require(game.ReplicatedStorage.Config.AvatarPresets)
 local NpcVisuals = require(game.ReplicatedStorage.Config.NpcVisuals)
 local NpcAnimator = require(script.Parent.NpcAnimator)
+local CharacterDresser = require(script.Parent.CharacterDresser)
 
 local RigFactory = {}
 
@@ -50,6 +51,7 @@ function RigFactory.spawnNpc(parent: Instance, npcId: string, position: Vector3,
 	prompt.MaxActivationDistance = 12
 	prompt.Parent = hrp or model
 
+	CharacterDresser.apply(npcId, model)
 	NpcAnimator.playIdle(model)
 	return model
 end
