@@ -1,75 +1,165 @@
 #!/usr/bin/env bash
-# Autoplay quest in the PUNK ME Studio window only (never KidsAndGrow).
-set -euo pipefail
+# Punk Me Angel playtest in a dedicated Studio instance (does not close KidsAndGrow).
+set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 EVID="${PUNKME_EVIDENCE_DIR:-$HOME/Library/Application Support/Cursor/AgentStores/cursor_agent_stores/bc-208b5903-60b2-5aba-b0aa-54165df68af2/files/artifacts/roblox-port-t1780u}"
 mkdir -p "$EVID/play-captures" "$EVID/side-by-side" "$EVID/original-art"
-
-ART_SRC="/Users/innakragh/Developer/punk-me-firebase/docs/chapter1-story/art"
-for f in 03-house13.png 04-street-razor.png 02-pumpkingrad-skyline.png 06-climax.png; do
-  cp "$ART_SRC/$f" "$EVID/original-art/" 2>/dev/null || true
-done
+PLACE="$ROOT/release/PunkMeAngel_Ep1_port.rbxlx"
 
 cd "$ROOT"
 rojo build -o build/PunkMeAngel_Ep1.rbxlx
 cp build/PunkMeAngel_Ep1.rbxlx release/PunkMeAngel_Ep1_port.rbxlx
 shasum -a 256 release/PunkMeAngel_Ep1_port.rbxlx | tee "$EVID/sha256_port.txt"
 
-PLACE="$ROOT/release/PunkMeAngel_Ep1_port.rbxlx"
 osascript -e 'set volume output volume 0' 2>/dev/null || true
 
-osascript <<APPLESCRIPT
+NEW_PID="${PUNKME_STUDIO_PID:-}"
+if [[ -z "$NEW_PID" ]]; then
+  for pid in $(pgrep -x RobloxStudio 2>/dev/null || true); do
+    if lsof -p "$pid" 2>/dev/null | grep -q PunkMeAngel_Ep1_port; then
+      NEW_PID="$pid"
+      break
+    fi
+  done
+fi
+
+if [[ -z "$NEW_PID" ]]; then
+  BEFORE_PIDS=()
+  while IFS= read -r _pid; do BEFORE_PIDS+=("$_pid"); done < <(pgrep -x RobloxStudio 2>/dev/null || true)
+  open -n -a "/Applications/RobloxStudio.app" "$PLACE"
+  sleep 18
+  for _ in {1..30}; do
+    for pid in $(pgrep -x RobloxStudio 2>/dev/null || true); do
+      skip=false
+      for b in "${BEFORE_PIDS[@]:-}"; do
+        if [[ "$pid" == "$b" ]]; then skip=true; break; fi
+      done
+      if ! $skip; then NEW_PID="$pid"; break; fi
+    done
+    if [[ -n "$NEW_PID" ]]; then break; fi
+    sleep 1
+  done
+  NEW_PID="${NEW_PID:-$(pgrep -n -x RobloxStudio 2>/dev/null || true)}"
+else
+  echo "Reusing Punk Me Studio PID=$NEW_PID (port already open)"
+fi
+
+if [[ -z "$NEW_PID" ]]; then
+  echo "ERROR: could not find new RobloxStudio PID" >&2
+  exit 1
+fi
+
+echo "Punk Me Studio PID=$NEW_PID"
+
+focus_punk() {
+  osascript <<APPLESCRIPT
 tell application "RobloxStudio" to activate
-delay 0.5
-tell application "RobloxStudio"
-  open POSIX file "$PLACE"
-end tell
-delay 14
 tell application "System Events"
-  tell process "RobloxStudio"
+  set frontmost of (first process whose unix id is $NEW_PID) to true
+end tell
+APPLESCRIPT
+  sleep 0.4
+}
+
+focus_punk
+focus_punk
+
+WIN_META="$(osascript <<APPLESCRIPT
+tell application "System Events"
+  tell (first process whose unix id is $NEW_PID)
     set frontmost to true
+    set {px, py} to position of front window
+    set {ww, wh} to size of front window
+    set cx to round (px + (ww * 0.42))
+    set cy to round (py + (wh * 0.5))
+    return (round px) & "," & (round py) & "," & (round ww) & "," & (round wh) & ";" & cx & "," & cy
+  end tell
+end tell
+APPLESCRIPT
+)" || WIN_META=""
+
+WIN_REGION="${WIN_META%;*}"
+CLICK="${WIN_META#*;}"
+CLICK="${CLICK// /}"
+
+WIN_ID="$(osascript <<APPLESCRIPT
+set targetPid to $NEW_PID
+tell application "System Events"
+  repeat with p in (every process whose unix id is targetPid)
+    set frontmost of p to true
     try
-      click menu item "PunkMeAngel_Ep1_port.rbxlx" of menu 1 of menu bar item "Window" of menu bar 1
+      return id of front window of p as text
     on error
-      try
-        click menu item 1 of menu 1 of menu bar item "Window" of menu bar 1 whose name contains "PunkMeAngel"
-      end try
+      return ""
     end try
-    delay 1
+  end repeat
+end tell
+APPLESCRIPT
+)" || WIN_ID=""
+
+if [[ -z "$WIN_REGION" ]]; then
+  echo "WARN: no window bounds; captures may be wrong" >&2
+fi
+
+if [[ -n "$CLICK" ]] && [[ "$CLICK" =~ ^[0-9]+,[0-9]+$ ]] && command -v /opt/homebrew/bin/cliclick >/dev/null; then
+  /opt/homebrew/bin/cliclick c:"$CLICK" || true
+  sleep 0.4
+fi
+
+focus_punk
+osascript <<APPLESCRIPT
+tell application "System Events"
+  tell (first process whose unix id is $NEW_PID)
+    set frontmost to true
     key code 96
   end tell
 end tell
 APPLESCRIPT
 
-sleep 6
-WIN_ID="$(osascript -e 'tell application "System Events" to tell process "RobloxStudio" to get id of front window' 2>/dev/null || true)"
+sleep 90
+
 LOG_DIR="$HOME/Library/Logs/Roblox"
 LATEST_LOG="$(ls -t "$LOG_DIR"/*Studio*_last.log 2>/dev/null | head -1 || true)"
 if [[ -n "$LATEST_LOG" ]]; then
   cp "$LATEST_LOG" "$EVID/studio_output_last.log"
-  grep -i "PunkMePlaytest\|Output\|Error.*Script" "$LATEST_LOG" | tail -200 > "$EVID/studio_output_grep.txt" || true
+  rg -i "PunkMePlaytest|Output|Error.*Script|WorldBuilder" "$LATEST_LOG" 2>/dev/null | tail -150 > "$EVID/studio_output_grep.txt" || true
 fi
+
+capture() {
+  local out="$1"
+  focus_punk
+  if [[ -n "$WIN_ID" ]]; then
+    screencapture -x -l"$WIN_ID" "$out" 2>/dev/null && return
+  fi
+  if [[ -n "$WIN_REGION" ]] && [[ "$WIN_REGION" =~ ^[0-9]+,[0-9]+,[0-9]+,[0-9]+$ ]]; then
+    screencapture -x -R"$WIN_REGION" "$out" 2>/dev/null && return
+  fi
+  echo "WARN: falling back to full-screen for $out" >&2
+  screencapture -x "$out" || true
+}
 
 rm -f "$EVID/play-captures"/*.png
-for i in $(seq -w 2 25); do
-  sleep 3
-  if [[ -n "$WIN_ID" ]]; then
-    screencapture -x -l"$WIN_ID" "$EVID/play-captures/${i}-play.png" 2>/dev/null || \
-      screencapture -x "$EVID/play-captures/${i}-play.png"
-  else
-    screencapture -x "$EVID/play-captures/${i}-play.png"
-  fi
-done
+sleep 4
+capture "$EVID/play-captures/02-cold-open.png"
+sleep 6
+capture "$EVID/play-captures/03-house13.png"
+sleep 6
+capture "$EVID/play-captures/04-street-razor.png"
+sleep 6
+capture "$EVID/play-captures/05-spark-plaza.png"
+sleep 6
+capture "$EVID/play-captures/06-cemetery.png"
+sleep 6
+capture "$EVID/play-captures/07-companion-stall.png"
+sleep 6
+capture "$EVID/play-captures/08-finale-twist.png"
+sleep 6
+capture "$EVID/play-captures/09-play-end-state.png"
 
-osascript -e 'tell application "System Events" to tell process "RobloxStudio" to key code 96' 2>/dev/null || true
-sleep 2
-if [[ -n "$WIN_ID" ]]; then
-  screencapture -x -l"$WIN_ID" "$EVID/play-captures/26-stop.png" 2>/dev/null || true
-fi
+osascript -e "tell application \"System Events\" to tell (first process whose unix id is $NEW_PID) to key code 96" 2>/dev/null || true
 
-cp "$EVID/original-art/03-house13.png" "$EVID/side-by-side/01-original-house13.png" 2>/dev/null || true
-cp "$EVID/play-captures/05-play.png" "$EVID/side-by-side/01-roblox-house13-candidate.png" 2>/dev/null || true
-cp "$EVID/original-art/04-street-razor.png" "$EVID/side-by-side/02-original-street-razor.png" 2>/dev/null || true
-cp "$EVID/play-captures/09-play.png" "$EVID/side-by-side/02-roblox-street-candidate.png" 2>/dev/null || true
+ART_SRC="/Users/innakragh/Developer/punk-me-firebase/docs/chapter1-story/art"
+cp "$ART_SRC/03-house13.png" "$EVID/side-by-side/01-original-house13.png" 2>/dev/null || true
+cp "$EVID/play-captures/03-house13.png" "$EVID/side-by-side/01-roblox-house13-play.png" 2>/dev/null || true
 
-echo "Done. MCP status: not wired in this agent session (Studio shows MCP off until owner enables Quick connect for Cursor)."
+echo "Done PID=$NEW_PID WIN_ID=$WIN_ID (Kids instances untouched)"
