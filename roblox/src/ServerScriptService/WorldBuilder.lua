@@ -91,6 +91,7 @@ local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 end
 
 function WorldBuilder.build(parent: Folder)
+	print("[PunkMeServer] WorldBuilder.build")
 	parent:ClearAllChildren()
 
 	local house = Instance.new("Folder")

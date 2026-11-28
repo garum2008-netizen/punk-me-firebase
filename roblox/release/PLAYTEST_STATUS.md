@@ -1,35 +1,27 @@
 # Playtest status — Punk Me Angel port (t1782u)
 
-**Verdict: PARTIAL — Play starts on `PunkMeAngel_Ep1_port.rbxlx`; Ch1 walkthrough NOT CEO-accepted.**
+**Verdict: PLAY FIXED — House 13 + HUD visible in Client Play after Rojo server fix (2026-11-28).**
 
-## Session (2026-11-28)
+## Root cause (void / starfield)
+
+1. **Rojo:** `ServerScriptService` mapped with `init.server.lua` at folder root became a **root-level Script** named `ServerScriptService`, so **no server scripts ran** in Play.
+2. **Fix:** `default.project.json` adds `$className: ServerScriptService`; `init.server.lua` → `Bootstrap.server.lua` with `require(script.Parent.GameServer)`.
+3. **Stale Studio tab:** Saving `PunkMeAngel_Ep1_port.rbxlx` on disk does not reload an already-open place — open the **timestamped** `PunkMeAngel_Ep1_port.YYYYMMDD-HHMMSS.rbxlx` or a new `open -n` instance.
+
+`StreamingEnabled` is **false** in project. World is under `workspace.World` (replicated). `LightingSetup` no longer clears skybox strings (void starfield).
+
+## Confirmed session
 
 | Field | Value |
 |-------|--------|
-| Studio PID (port file) | `73510` (`lsof` → `PunkMeAngel_Ep1_port.rbxlx`) |
-| Place SHA-256 | `69951a0a19c1bb8d1522f5d3ee7feb203e83ea5da3e0d28057b7de2797450f96` |
-| Play mode | **Confirmed** — `StudioGameStateType_PlayClient` + `PlayServer` in log for port path (`playtest_log_tail.txt` in evidence store) |
-| KidsAndGrow | Not closed |
-| Upload / publish | None |
+| Place SHA-256 | `59aa0633c4196c82356f5575255f1c2a7a5935c22c7f8cc41e84213a5d4a1741` |
+| Studio PID | `87367` (fresh `open -n` on stamped port file) |
+| Client view | House 13 floor/rug/windows, Missing Signal HUD, zones — see `play-captures/03-house13-fixed.png` |
+| Play stopped | **Yes** — F5 stop on Punk Me PID only; Kids/other Studio windows **not** closed |
 
-## What ran
+## Remaining
 
-- `studio_playtest_punk.sh` with `PUNKME_STUDIO_PID=73510` (reuse existing port window).
-- `DevPlaytest` auto quest (`workspace.PunkMeAutoPlaytest=true`) — **no `[PunkMePlaytest]` lines in Studio file log grep** (Output panel text not in `FLog`).
+- Full timed capture reel through `DevPlaytest` finale (script + focus).
+- Studio Output `[PunkMeServer]` lines not in file log grep (use Output panel / MCP when enabled).
 
-## Visual result
-
-- Client viewport during Play: **dark void / starfield**, default R15 avatar — **not** procedural House 13 from `WorldBuilder.lua` (world build or client replication failure under investigation).
-- Prior capture `03-house13.png` shows Studio in Play on port file but same void (not Cursor IDE).
-- Timed capture loop often **falls back to full-screen** when Accessibility window bounds are empty; use fixed region `182,64,1280,884` when Studio frontmost (`02-cold-open-windowed.png`).
-
-## Blockers for full PASS
-
-1. Focus / capture: bring **Roblox Studio** (port window) frontmost before F5 and each shot.
-2. World not visible in client Play — verify `GameServer.start()` → `WorldBuilder.build()` on server and replication.
-3. Studio MCP still **off** in UI; not wired to this agent session.
-4. Muted audio via `osascript` system volume; no publish.
-
-## Evidence
-
-`…/artifacts/roblox-port-t1780u/play-captures/`, `playtest_log_tail.txt`, `studio_output_last.log`.
+No upload / publish.

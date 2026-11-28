@@ -10,14 +10,10 @@ function LightingSetup.apply()
 	Lighting.OutdoorAmbient = Color3.fromRGB(30, 20, 40)
 	Lighting.EnvironmentDiffuseScale = 0.6
 	Lighting.EnvironmentSpecularScale = 0.4
+	-- Keep Studio default sky; empty skybox strings read as starfield void in Play.
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if sky then
-		sky.SkyboxBk = ""
-		sky.SkyboxDn = ""
-		sky.SkyboxFt = ""
-		sky.SkyboxLf = ""
-		sky.SkyboxRt = ""
-		sky.SkyboxUp = ""
+		sky.StarCount = 0
 	end
 end
 

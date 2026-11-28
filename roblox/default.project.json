@@ -16,17 +16,21 @@
       }
     },
     "ServerScriptService": {
+      "$className": "ServerScriptService",
       "$path": "src/ServerScriptService"
     },
     "ServerStorage": {
+      "$className": "ServerStorage",
       "$path": "src/ServerStorage"
     },
     "StarterPlayer": {
+      "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$path": "src/StarterPlayer/StarterPlayerScripts"
       }
     },
     "StarterGui": {
+      "$className": "StarterGui",
       "$path": "src/StarterGui"
     },
     "Workspace": {

@@ -343,11 +343,23 @@ function GameServer.onPlayerRemoving(player: Player)
 end
 
 function GameServer.start()
+	print("[PunkMeServer] GameServer.start")
 	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
-	local worldFolder = workspace:WaitForChild("World") :: Folder
+	local worldFolder = workspace:FindFirstChild("World") :: Folder?
+	if not worldFolder then
+		worldFolder = Instance.new("Folder")
+		worldFolder.Name = "World"
+		worldFolder.Parent = workspace
+	end
 	WorldBuilder.build(worldFolder)
+	local preview = workspace:FindFirstChild("EditPreview")
+	if preview and preview:IsA("Folder") then
+		preview:Destroy()
+	end
+	workspace:SetAttribute("PunkMeWorldBuilt", true)
+	print("[PunkMeServer] World built", #worldFolder:GetDescendants(), "instances")
 	GameServer.setupRemotes()
 	Players.PlayerAdded:Connect(GameServer.onPlayerAdded)
 	Players.PlayerRemoving:Connect(GameServer.onPlayerRemoving)

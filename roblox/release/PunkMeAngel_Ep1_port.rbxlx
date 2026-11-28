@@ -2813,18 +2813,9 @@ return TowerPuzzle
       </Item>
     </Item>
   </Item>
-  <Item class="Script" referent="39">
+  <Item class="ServerScriptService" referent="39">
     <Properties>
       <string name="Name">ServerScriptService</string>
-      <token name="RunContext">0</token>
-      <string name="Source"><![CDATA[--!strict
-local RunService = game:GetService("RunService")
-local GameServer = require(script.GameServer)
-GameServer.start()
-if RunService:IsStudio() and workspace:GetAttribute("PunkMeAutoPlaytest") == true then
-	task.spawn(require(script.DevPlaytest).run)
-end
-]]></string>
     </Properties>
     <Item class="ModuleScript" referent="40">
       <Properties>
@@ -2889,7 +2880,21 @@ return AvatarService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="41">
+    <Item class="Script" referent="41">
+      <Properties>
+        <string name="Name">Bootstrap</string>
+        <token name="RunContext">0</token>
+        <string name="Source"><![CDATA[--!strict
+local RunService = game:GetService("RunService")
+local GameServer = require(script.Parent.GameServer)
+GameServer.start()
+if RunService:IsStudio() and workspace:GetAttribute("PunkMeAutoPlaytest") == true then
+	task.spawn(require(script.Parent.DevPlaytest).run)
+end
+]]></string>
+      </Properties>
+    </Item>
+    <Item class="ModuleScript" referent="42">
       <Properties>
         <string name="Name">CharacterDresser</string>
         <string name="Source">--!strict
@@ -2985,7 +2990,7 @@ end
 return CharacterDresser</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">DevPlaytest</string>
         <string name="Source">--!strict
@@ -3140,7 +3145,7 @@ end
 return DevPlaytest</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">DuelService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3198,7 +3203,7 @@ return DuelService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">GameServer</string>
         <string name="Source"><![CDATA[--!strict
@@ -3546,11 +3551,23 @@ function GameServer.onPlayerRemoving(player: Player)
 end
 
 function GameServer.start()
+	print("[PunkMeServer] GameServer.start")
 	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
-	local worldFolder = workspace:WaitForChild("World") :: Folder
+	local worldFolder = workspace:FindFirstChild("World") :: Folder?
+	if not worldFolder then
+		worldFolder = Instance.new("Folder")
+		worldFolder.Name = "World"
+		worldFolder.Parent = workspace
+	end
 	WorldBuilder.build(worldFolder)
+	local preview = workspace:FindFirstChild("EditPreview")
+	if preview and preview:IsA("Folder") then
+		preview:Destroy()
+	end
+	workspace:SetAttribute("PunkMeWorldBuilt", true)
+	print("[PunkMeServer] World built", #worldFolder:GetDescendants(), "instances")
 	GameServer.setupRemotes()
 	Players.PlayerAdded:Connect(GameServer.onPlayerAdded)
 	Players.PlayerRemoving:Connect(GameServer.onPlayerRemoving)
@@ -3563,7 +3580,7 @@ return GameServer
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">LightingSetup</string>
         <string name="Source">--!strict
@@ -3578,21 +3595,17 @@ function LightingSetup.apply()
 	Lighting.OutdoorAmbient = Color3.fromRGB(30, 20, 40)
 	Lighting.EnvironmentDiffuseScale = 0.6
 	Lighting.EnvironmentSpecularScale = 0.4
+	-- Keep Studio default sky; empty skybox strings read as starfield void in Play.
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if sky then
-		sky.SkyboxBk = ""
-		sky.SkyboxDn = ""
-		sky.SkyboxFt = ""
-		sky.SkyboxLf = ""
-		sky.SkyboxRt = ""
-		sky.SkyboxUp = ""
+		sky.StarCount = 0
 	end
 end
 
 return LightingSetup</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">MonetizationService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3651,7 +3664,7 @@ return MonetizationService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">NpcAnimator</string>
         <string name="Source"><![CDATA[--!strict
@@ -3665,7 +3678,7 @@ return {
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">NpcInteractService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3693,7 +3706,7 @@ return NpcInteractService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="49">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">ProfileService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3814,7 +3827,7 @@ return ProfileService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">RigFactory</string>
         <string name="Source"><![CDATA[--!strict
@@ -3879,7 +3892,7 @@ return RigFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="51">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">StoryHandlers</string>
         <string name="Source"><![CDATA[--!strict
@@ -4281,7 +4294,7 @@ return StoryHandlers
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="52">
+    <Item class="ModuleScript" referent="53">
       <Properties>
         <string name="Name">WorldBuilder</string>
         <string name="Source"><![CDATA[--!strict
@@ -4377,6 +4390,7 @@ local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 end
 
 function WorldBuilder.build(parent: Folder)
+	print("[PunkMeServer] WorldBuilder.build")
 	parent:ClearAllChildren()
 
 	local house = Instance.new("Folder")
@@ -4760,7 +4774,7 @@ return WorldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="53">
+    <Item class="ModuleScript" referent="54">
       <Properties>
         <string name="Name">WorldState</string>
         <string name="Source"><![CDATA[--!strict
@@ -4791,7 +4805,7 @@ return WorldState
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="54">
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">WorldTheme</string>
         <string name="Source">--!strict
@@ -4836,31 +4850,31 @@ return WorldTheme</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="55">
+  <Item class="ServerStorage" referent="56">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
   </Item>
-  <Item class="SoundService" referent="56">
+  <Item class="SoundService" referent="57">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="57">
+  <Item class="StarterGui" referent="58">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="58">
+  <Item class="StarterPlayer" referent="59">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="59">
+    <Item class="StarterPlayerScripts" referent="60">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="60">
+      <Item class="LocalScript" referent="61">
         <Properties>
           <string name="Name">ClientBootstrap</string>
           <string name="Source"><![CDATA[--!strict
@@ -5500,7 +5514,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="61">
+      <Item class="LocalScript" referent="62">
         <Properties>
           <string name="Name">ClientMechanics</string>
           <string name="Source"><![CDATA[--!strict
@@ -5704,7 +5718,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="62">
+      <Item class="LocalScript" referent="63">
         <Properties>
           <string name="Name">ClientMinigames</string>
           <string name="Source"><![CDATA[--!strict
@@ -5908,7 +5922,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="63">
+      <Item class="LocalScript" referent="64">
         <Properties>
           <string name="Name">SceneDirector</string>
           <string name="Source"><![CDATA[--!strict
@@ -6048,18 +6062,18 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="64">
+  <Item class="Workspace" referent="65">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AQAAABIAAABQdW5rTWVBdXRvUGxheXRlc3QDAQ==</BinaryString>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Folder" referent="65">
+    <Item class="Folder" referent="66">
       <Properties>
         <string name="Name">EditPreview</string>
       </Properties>
-      <Item class="Part" referent="66">
+      <Item class="Part" referent="67">
         <Properties>
           <string name="Name">DomSign</string>
           <bool name="Anchored">true</bool>
@@ -6077,7 +6091,7 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="67">
+      <Item class="Part" referent="68">
         <Properties>
           <string name="Name">Floor</string>
           <bool name="Anchored">true</bool>
@@ -6095,7 +6109,7 @@ end)
           </Vector3>
         </Properties>
       </Item>
-      <Item class="Part" referent="68">
+      <Item class="Part" referent="69">
         <Properties>
           <string name="Name">Rug</string>
           <bool name="Anchored">true</bool>
@@ -6114,7 +6128,7 @@ end)
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="69">
+    <Item class="Folder" referent="70">
       <Properties>
         <string name="Name">World</string>
       </Properties>
