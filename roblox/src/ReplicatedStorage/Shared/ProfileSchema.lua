@@ -77,6 +77,8 @@ local function sanitizeStory(raw: any): QuestEngine.StoryState
 	base.ch0HouseZones = type(raw.ch0HouseZones) == "table" and raw.ch0HouseZones or base.ch0HouseZones
 	base.ghostRiddleStep = type(raw.ghostRiddleStep) == "number" and raw.ghostRiddleStep or 0
 	base.cryptPhase = type(raw.cryptPhase) == "number" and raw.cryptPhase or 0
+	base.msSymbolProgress =
+		type(raw.msSymbolProgress) == "number" and raw.msSymbolProgress or base.msSymbolProgress
 	return base
 end
 

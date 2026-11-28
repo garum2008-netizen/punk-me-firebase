@@ -13,8 +13,11 @@ local CryptBuildEngine = require(ReplicatedStorage.Shared.CryptBuildEngine)
 local TowerPuzzle = require(ReplicatedStorage.Shared.TowerPuzzle)
 local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local WorldState = require(script.Parent.WorldState)
+local MissingSignalEngine = require(ReplicatedStorage.Shared.MissingSignalEngine)
 
 local StoryHandlers = {}
+
+local MS = QuestTable.MS_CH1
 
 local function applyGrants(profile: ProfileSchema.Profile, grant: QuestEngine.GrantResult)
 	if grant.granted then
@@ -25,8 +28,104 @@ local function applyGrants(profile: ProfileSchema.Profile, grant: QuestEngine.Gr
 	end
 end
 
+local function tryMissingSignal(story: QuestEngine.StoryState, eventId: string): boolean?
+	if story.activeQuestId ~= MS then
+		return nil
+	end
+	if eventId == "ms_lamp_done" then
+		story.flags["writing_seen"] = true
+	elseif eventId == "ms_companion_meet" then
+		story.flags["companion"] = true
+	elseif eventId == "ms_twist_seen" then
+		story.flags["twist_seen"] = true
+	elseif eventId == "ms_generator_on" then
+		story.flags["generator_on"] = true
+	elseif eventId == "ms_ch1_complete" then
+		story.flags["ms_ch1_done"] = true
+	end
+	if eventId == "ms_razor_resolved" then
+		if story.activeStepId ~= "ms_razor_resolved" then
+			return false
+		end
+		local path = story.decisions["ms_razor_path"]
+		if path == "beat" and not story.flags["ms_duel_won"] then
+			return false
+		end
+		if path == "negotiate" and not story.flags["writing_seen"] then
+			return false
+		end
+	end
+	return nil
+end
+
+function StoryHandlers.handleMsRazorChoice(profile: ProfileSchema.Profile, path: string): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS or story.activeStepId ~= "ms_razor_choice" then
+		return false
+	end
+	if not MissingSignalEngine.isRazorPath(path) then
+		return false
+	end
+	if not QuestEngine.setDecision(story, "ms_razor_path", path) then
+		return false
+	end
+	local ok, grant = QuestEngine.tryCompleteEvent(story, "ms_razor_path_picked")
+	if ok and grant then
+		applyGrants(profile, grant)
+	end
+	return ok
+end
+
+function StoryHandlers.handleMsSymbol(profile: ProfileSchema.Profile, mark: string): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS or story.activeStepId ~= "ms_symbols" then
+		return false
+	end
+	local ok, progress = MissingSignalEngine.submitSymbol(story.msSymbolProgress, mark)
+	if not ok then
+		story.msSymbolProgress = 0
+		return false
+	end
+	story.msSymbolProgress = progress
+	if MissingSignalEngine.symbolsComplete(progress) then
+		return QuestEngine.tryCompleteEvent(story, "ms_symbols_ok") ~= false
+	end
+	return true
+end
+
+function StoryHandlers.handleMsFork(profile: ProfileSchema.Profile, choice: string): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS or story.activeStepId ~= "ms_fork" then
+		return false
+	end
+	if choice ~= "wrong" and choice ~= "right" then
+		return false
+	end
+	QuestEngine.setDecision(story, "ms_fork", choice)
+	if choice == "wrong" then
+		story.flags["hint_wrong_followed"] = true
+	end
+	return QuestEngine.tryCompleteEvent(story, "ms_fork_chosen") ~= false
+end
+
+function StoryHandlers.handleMsDuelWin(profile: ProfileSchema.Profile): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS then
+		return false
+	end
+	story.flags["ms_duel_won"] = true
+	if story.activeStepId == "ms_razor_resolved" then
+		return QuestEngine.tryCompleteEvent(story, "ms_razor_resolved") ~= false
+	end
+	if story.activeStepId == "ms_tower_duel" then
+		return QuestEngine.tryCompleteEvent(story, "ms_tower_duel_done") ~= false
+	end
+	return false
+end
+
 function StoryHandlers.handleEvent(profile: ProfileSchema.Profile, eventId: string): boolean
 	local story = profile.story
+	local _ = tryMissingSignal(story, eventId)
 	if eventId == "event:pay_initiation_fee" then
 		if profile.coins < 150 then
 			return false
@@ -76,6 +175,9 @@ end
 
 function StoryHandlers.handleDuelWin(profile: ProfileSchema.Profile): boolean
 	local story = profile.story
+	if story.activeQuestId == MS then
+		return StoryHandlers.handleMsDuelWin(profile)
+	end
 	if story.activeQuestId == "q_initiation_duel" then
 		local ok, grant = QuestEngine.tryCompleteEvent(story, "event:duel_razor_win")
 		if ok and grant then

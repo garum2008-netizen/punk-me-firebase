@@ -13,6 +13,7 @@ local NpcInteractService = require(script.Parent.NpcInteractService)
 local RemoteValidation = require(ReplicatedStorage.Shared.RemoteValidation)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
+local QuestTable = require(ReplicatedStorage.Config.QuestTable)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local EndingScenes = require(ReplicatedStorage.Config.EndingScenes)
 local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
@@ -175,7 +176,14 @@ function GameServer.setupRemotes()
 		elseif action == "cemetery_job" then
 			ok = StoryHandlers.handleCemeteryJob(profile)
 		elseif action == "duel_start" then
-			if profile.story.activeQuestId == "q_initiation_duel" then
+			local ms = profile.story.activeQuestId == QuestTable.MS_CH1
+			local msDuel = ms
+				and (
+					profile.story.activeStepId == "ms_razor_resolved"
+						and profile.story.decisions["ms_razor_path"] == "beat"
+					or profile.story.activeStepId == "ms_tower_duel"
+				)
+			if profile.story.activeQuestId == "q_initiation_duel" or msDuel then
 				local started, state = DuelService.startDuel(player.UserId, "npc_razor")
 				if started and state then
 					duelUpdate:FireClient(player, state)
@@ -269,6 +277,21 @@ function GameServer.setupRemotes()
 			end
 		elseif action == "pay_initiation" then
 			ok = StoryHandlers.handleEvent(profile, "event:pay_initiation_fee")
+		elseif action == "ms_razor_choice" then
+			local path = RemoteValidation.validateEnum(payload, { "beat", "outwit", "negotiate" })
+			if path then
+				ok = StoryHandlers.handleMsRazorChoice(profile, path)
+			end
+		elseif action == "ms_symbol" then
+			local mark = RemoteValidation.validateEnum(payload, { "house", "chain", "spark" })
+			if mark then
+				ok = StoryHandlers.handleMsSymbol(profile, mark)
+			end
+		elseif action == "ms_fork" then
+			local fork = RemoteValidation.validateEnum(payload, { "wrong", "right" })
+			if fork then
+				ok = StoryHandlers.handleMsFork(profile, fork)
+			end
 		end
 
 		if ok then

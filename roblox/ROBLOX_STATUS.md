@@ -1,6 +1,6 @@
 # Матрица готовности — Roblox-ТЗ §14 + t104u (Колокол, 3 концовки)
 
-Обновлено: 2026-10-25 · ветка `cursor/roblox-ep1-d99c` · PR #44 (**Draft**, **не RELEASE READY**, t105u P0).
+Обновлено: 2026-11-28 · ветка `cursor/roblox-missing-signal-ch1-4a5c` · продолжение PR #44 + синхрон Missing Signal (PR #79 @ `eb99c18`). **Не RELEASE READY.**
 
 Легенда: **Код** — в репозитории и lune; **Studio** — не проверялось агентом; **Частично** — логика есть, нет полных кат-сцен/озвучки.
 
@@ -30,7 +30,7 @@
 
 ## Автотесты
 
-`roblox/scripts/check.sh` — **16/16 lune**; копирует `.rbxlx` в `release/` и `/opt/cursor/artifacts/`. Studio: **NOT RUN**.
+`lune` — **17/17** (Missing Signal cold open + symbols). `rojo build` → `release/PunkMeAngel_Ep1.rbxlx`. Studio: **NOT RUN** (см. отчёт агента).
 
 ## Блокеры приёмки
 

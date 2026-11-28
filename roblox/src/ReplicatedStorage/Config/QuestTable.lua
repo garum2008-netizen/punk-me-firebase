@@ -28,9 +28,14 @@ export type EndingDef = {
 	title: { [Lang]: string },
 }
 
+local MissingSignalQuest = if script and script.Parent
+	then require(script.Parent.MissingSignalQuest)
+	else require("./MissingSignalQuest")
+
 local QuestTable = {}
 
 QuestTable.CH0 = "q_ch0_newbie"
+QuestTable.MS_CH1 = MissingSignalQuest.QUEST_ID
 QuestTable.CH1_CHOICE = "q_ch1_initiation_choice"
 QuestTable.CH2 = "q_ch2_hangout"
 QuestTable.CH3 = "q_ch3_cemetery_night"
@@ -40,6 +45,7 @@ QuestTable.INIT_DUEL = "q_initiation_duel"
 QuestTable.INIT_GRAFFITI = "q_initiation_graffiti"
 
 QuestTable.quests = {
+	[MissingSignalQuest.QUEST_ID] = MissingSignalQuest.def,
 	q_ch0_newbie = {
 		id = "q_ch0_newbie",
 		chapter = 0,

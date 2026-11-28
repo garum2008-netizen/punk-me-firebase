@@ -33,14 +33,15 @@ export type StoryState = {
 	ch0HouseZones: { [string]: boolean },
 	ghostRiddleStep: number,
 	cryptPhase: number,
+	msSymbolProgress: number,
 }
 
 function QuestEngine.defaultStoryState(): StoryState
 	return {
-		activeQuestId = QuestTable.CH0,
-		activeStepId = "ch0_s_awake",
+		activeQuestId = QuestTable.MS_CH1,
+		activeStepId = "ms_cold_open",
 		completedQuests = {},
-		chapter = 0,
+		chapter = 1,
 		chapterComplete = {},
 		decisions = {},
 		relationships = {
@@ -61,6 +62,7 @@ function QuestEngine.defaultStoryState(): StoryState
 		ch0HouseZones = {},
 		ghostRiddleStep = 0,
 		cryptPhase = 0,
+		msSymbolProgress = 0,
 	}
 end
 
@@ -75,6 +77,7 @@ end
 
 local REWARD_TABLE = {
 	reward_ch0_complete = { coins = 30, xp = 25, rel = { "razor", 5 } },
+	reward_ms_ch1 = { coins = 50, xp = 120, rel = { "razor", 8 } },
 	reward_initiation_pay = { xp = 50, rel = { "gang_rust", 10 } },
 	reward_initiation_duel = { xp = 60, rel = { "gang_rust", 15 } },
 	reward_initiation_graffiti = { xp = 45, rel = { "gang_rust", 10 } },
@@ -150,6 +153,11 @@ function QuestEngine.advanceStep(state: StoryState): (boolean, GrantResult?)
 		state.activeQuestId = QuestTable.CH1_CHOICE
 		local first = QuestTable.firstStep(QuestTable.CH1_CHOICE)
 		state.activeStepId = if first then first.id else ""
+	elseif state.activeQuestId == QuestTable.MS_CH1 then
+		state.chapterComplete[1] = true
+		state.chapter = 2
+		state.flags["ms_ch1_done"] = true
+		state.flags["companion"] = true
 	elseif quest.nextQuestId then
 		state.activeQuestId = quest.nextQuestId
 		local first = QuestTable.firstStep(quest.nextQuestId)

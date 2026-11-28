@@ -2,11 +2,47 @@
 local AngelinaLines = {}
 
 export type Lang = "ru" | "uk" | "en" | "da"
-export type Context = "welcome" | "move" | "interact" | "job" | "shop" | "duel" | "save" | "stuck"
+export type Context =
+	"welcome"
+	| "move"
+	| "interact"
+	| "job"
+	| "shop"
+	| "duel"
+	| "save"
+	| "stuck"
+	| "ms_cold"
+	| "ms_goal"
+	| "ms_controls"
+	| "ms_companion"
 
 local lines: { [Context]: { [Lang]: string } } = {
+	ms_cold = {
+		ru = "Если ты это слышишь — они уже нашли меня. Не верь нашивке с цепью. Цель вверху экрана.",
+		uk = "Якщо ти це чуєш — вони вже знайшли мене. Не вір нашивці з ланцюгом. Ціль зверху.",
+		en = "If you hear this — they already found me. Do not trust the chain patch. Your goal is at the top.",
+		da = "Hvis du hører det — har de allerede fundet mig. Stol ikke på kæde-mærket. Målet står øverst.",
+	},
+	ms_goal = {
+		ru = "Ангелины нет в комнате. Подойди к телефону на окне и нажми E или круглую кнопку.",
+		uk = "Ангеліни немає. Підійди до телефону на вікні й натисни E або круглу кнопку.",
+		en = "Angelina is not here. Go to the phone on the windowsill and press E or the round button.",
+		da = "Angelina er her ikke. Gå til telefonen og tryk E eller den runde knap.",
+	},
+	ms_controls = {
+		ru = "W A S D — идти, Space — прыжок, E — делать то, что написано в цели. На телефоне — джойстик и кнопка слева внизу.",
+		uk = "W A S D — рух, Space — стрибок, E — робити те, що в цілі. На телефоні — джойстик і кнопка зліва внизу.",
+		en = "W A S D — walk, Space — jump, E — do what the objective says. On phone — joystick and button bottom-left.",
+		da = "W A S D — gå, Space — hop, E — gør det målet siger. På mobil — joystick og knap nederst til venstre.",
+	},
+	ms_companion = {
+		ru = "Вот я. Не экран. Если увидишь моё лицо на башне — это не эти ноги и не этот голос.",
+		uk = "Ось я. Не екран. Якщо побачиш моє обличчя на башті — це не ці ноги й не цей голос.",
+		en = "Here I am. Not a screen. If you see my face on the tower, that is not these legs and not this voice.",
+		da = "Her er jeg. Ikke en skærm. Hvis du ser mit ansigt på tårnet, er det ikke de her ben.",
+	},
 	welcome = {
-		ru = "Привет! Я Ангелина. Сначала выбери образ — панки любят индивидуальность.",
+		ru = "Привет! Я Ангелина. Следуй цели вверху — я подскажу, если нажмёшь «Помоги».",
 		uk = "Привіт! Я Ангеліна. Спочатку обери образ — панки люблять індивідуальність.",
 		en = "Hi! I'm Angelina. Pick a look first — punks love personality.",
 		da = "Hej! Jeg er Angelina. Vælg et look først — punks elsker personlighed.",

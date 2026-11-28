@@ -80,6 +80,25 @@ function WorldBuilder.build(parent: Folder)
 	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(18, 0, 8), "Talk")
 	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-18, 0, -8), "Pet")
 
+	local function addMsProp(parent: Instance, name: string, position: Vector3, eventId: string, label: string)
+		local post = makePart({
+			Name = name,
+			Size = Vector3.new(3, 3, 1),
+			Position = position,
+			Color = Color3.fromRGB(255, 180, 120),
+			Parent = parent,
+		})
+		post:SetAttribute("MsEvent", eventId)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = label
+		prompt.ObjectText = "Missing Signal"
+		prompt.MaxActivationDistance = 12
+		prompt.Parent = post
+	end
+	addMsProp(house, "ms_phone", Vector3.new(-10, 2, -14), "ms_phone_done", "Смотреть телефон")
+	addMsProp(house, "ms_lamp", Vector3.new(5, 2, -8), "ms_lamp_done", "Лампа")
+	addMsProp(house, "ms_blackout_trigger", Vector3.new(0, 2, 0), "ms_blackout_done", "Темнота")
+
 	local street = Instance.new("Folder")
 	street.Name = "Street"
 	street.Parent = parent
@@ -111,6 +130,11 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(50, 50, 55),
 		Parent = city,
 	})
+	RigFactory.spawnNpc(city, "npc_spark", Vector3.new(85, 0, -55), "Talk")
+	addMsProp(city, "ms_stall", Vector3.new(78, 2, -58), "ms_radio_found", "Ларёк / радио")
+	addMsProp(city, "ms_generator", Vector3.new(82, 2, -72), "ms_generator_on", "Генератор")
+	addMsProp(city, "ms_tower_screen", Vector3.new(88, 6, -65), "ms_twist_seen", "Башня")
+	addMsProp(city, "ms_finale", Vector3.new(86, 2, -62), "ms_ch1_complete", "Финал гл.1")
 
 	local flyers = Instance.new("Folder")
 	flyers.Name = "FlyerSpots"
@@ -143,6 +167,16 @@ function WorldBuilder.build(parent: Folder)
 	})
 	RigFactory.spawnNpc(cemetery, "npc_gravedigger", Vector3.new(-5, 0, 125), "Work")
 	RigFactory.spawnNpc(cemetery, "npc_ghost", Vector3.new(10, 0, 130), "Help")
+	addMsProp(cemetery, "ms_crypt_gate", Vector3.new(5, 2, 118), "ms_crypt_entered", "Войти в ход")
+	makePart({
+		Name = "ms_symbols",
+		Size = Vector3.new(6, 4, 1),
+		Position = Vector3.new(-8, 2, 135),
+		Color = Color3.fromRGB(120, 100, 180),
+		Parent = cemetery,
+	}):SetAttribute("ZoneId", "ms_symbols")
+	addMsProp(cemetery, "ms_cctv", Vector3.new(12, 3, 128), "ms_cctv_seen", "Камера")
+	addMsProp(cemetery, "ms_earpiece", Vector3.new(0, 2, 132), "ms_comms_done", "Наушник")
 	local crypt = makePart({
 		Name = "obj_crypt_site",
 		Size = Vector3.new(12, 2, 12),
