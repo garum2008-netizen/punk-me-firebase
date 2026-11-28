@@ -11,9 +11,9 @@
 | HUD `Label` defaults | Seed quest + `AngelinaLines` before `ProfileUpdated`; empty initial text |
 | World audit | `WorldDiagnostics.publish` → Output + `workspace.PunkMeDiagReport` (client prints) |
 
-## Studio scheduling
+## Studio scheduling (t1783u)
 
-**No Studio Play** from this agent until CEO confirms Kids run is done.
+**Agents must not launch Studio/Player** until owner re-authorizes (low system resources). Owner manual steps: `MANUAL_STUDIO_CHECKLIST_CH1.md`. Local gate: `scripts/static_verify_ch1.sh`.
 
 ## Rojo server fix (retained)
 

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Local static checks for Ch1 House13 spawn / parenting / HUD (no Studio).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SRC="$ROOT/src"
+fail=0
+
+check() {
+  local desc="$1"
+  local pattern="$2"
+  local file="$3"
+  if grep -q "$pattern" "$ROOT/$file"; then
+    echo "[ok] $desc"
+  else
+    echo "[FAIL] $desc — missing in $file"
+    fail=1
+  fi
+}
+
+check "SpawnLocation at (-5, 3, -5)" 'spawn.Position = Vector3.new(-5, 3, -5)' \
+  src/ServerScriptService/WorldBuilder.lua
+check "House13 parented via build(parent)" 'house.Parent = parent' \
+  src/ServerScriptService/WorldBuilder.lua
+check "World folder under workspace" 'worldFolder.Name = "World"' \
+  src/ServerScriptService/GameServer.lua
+check "WorldDiagnostics publish" 'WorldDiagnostics.publish' \
+  src/ServerScriptService/WorldBuilder.lua
+check "Studio profile reset attr" 'PunkMeResetStory' \
+  src/ServerScriptService/ProfileService.lua
+check "HUD seed function" 'seedHudFromQuestDefaults' \
+  src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua
+check "ms_cold_open objective in config" 'ms_cold_open' \
+  src/ReplicatedStorage/Config/MissingSignalQuest.lua
+check "default story ms_cold_open" 'activeStepId = "ms_cold_open"' \
+  src/ReplicatedStorage/Shared/QuestEngine.lua
+
+echo "---"
+if [[ "$fail" -eq 0 ]]; then
+  echo "static_verify_ch1: PASS"
+  exit 0
+fi
+echo "static_verify_ch1: FAIL"
+exit 1
