@@ -31,7 +31,30 @@
     },
     "Workspace": {
       "$properties": {
-        "StreamingEnabled": true
+        "StreamingEnabled": false
+      },
+      "EditPreview": {
+        "$className": "Folder",
+        "Floor": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [48, 1, 48],
+            "Position": [0, -0.5, 0],
+            "Color": [0.22, 0.2, 0.24],
+            "Material": "Concrete"
+          }
+        },
+        "PlayHint": {
+          "$className": "Part",
+          "$properties": {
+            "Anchored": true,
+            "Size": [28, 4, 1],
+            "Position": [0, 6, -18],
+            "Color": [1, 0.35, 0.55],
+            "Material": "Neon"
+          }
+        }
       },
       "World": {
         "$path": "src/Workspace"

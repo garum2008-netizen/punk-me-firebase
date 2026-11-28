@@ -278,6 +278,40 @@ touchInteract.Visible = false
 touchInteract.Parent = screen
 ClientTouch.stylePrimaryButton(touchInteract)
 
+local function nearestPrompt(): ProximityPrompt?
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return nil
+	end
+	local best: ProximityPrompt? = nil
+	local bestDist = math.huge
+	for _, inst in workspace:GetDescendants() do
+		if inst:IsA("ProximityPrompt") and inst.Enabled then
+			local attach = inst.Parent
+			if attach and attach:IsA("BasePart") then
+				local d = (hrp.Position - attach.Position).Magnitude
+				if d <= inst.MaxActivationDistance + 1 and d < bestDist then
+					bestDist = d
+					best = inst
+				end
+			end
+		end
+	end
+	return best
+end
+
+touchInteract.MouseButton1Click:Connect(function()
+	local prompt = nearestPrompt()
+	if not prompt then
+		return
+	end
+	prompt:InputHoldBegin()
+	if prompt.HoldDuration <= 0 then
+		prompt:InputHoldEnd()
+	end
+end)
+
 local function startOnboardTimer()
 	if onboardTimerStarted then
 		return
@@ -382,6 +416,22 @@ profileUpdated.OnClientEvent:Connect(function(p)
 	refreshEndings()
 end)
 
+local function fireMsEvent(st: any, parent: Instance?)
+	local msEvent = parent and parent:GetAttribute("MsEvent")
+	if type(msEvent) ~= "string" then
+		return false
+	end
+	if parent and parent.Name == "ms_stall" and st.activeStepId == "ms_companion" then
+		requestAction:FireServer("quest_event", "ms_companion_meet")
+		return true
+	end
+	if QuestEngine.stepExpectsEvent(st, msEvent) then
+		requestAction:FireServer("quest_event", msEvent)
+		return true
+	end
+	return false
+end
+
 local function bindPrompt(prompt: ProximityPrompt)
 	if prompt:GetAttribute("Bound") then
 		return
@@ -393,19 +443,11 @@ local function bindPrompt(prompt: ProximityPrompt)
 		end
 		local st = profile.story
 		local parent = prompt.Parent
-		local msEvent = parent and parent:GetAttribute("MsEvent")
-		if type(msEvent) == "string" and st.activeQuestId == QuestTable.MS_CH1 then
-			if msEvent == "ms_radio_found" and st.activeStepId == "ms_companion_meet" then
-				requestAction:FireServer("quest_event", "ms_companion_meet")
-			elseif msEvent == "ms_radio_found" and st.activeStepId == "ms_radio" then
-				requestAction:FireServer("quest_event", "ms_radio_found")
-			elseif QuestEngine.stepExpectsEvent(st, msEvent) then
-				requestAction:FireServer("quest_event", msEvent)
-			end
+		if st.activeQuestId == QuestTable.MS_CH1 and fireMsEvent(st, parent) then
 			return
 		end
 		local npcId = parent and parent:GetAttribute("NpcId")
-		if not interactDone then
+		if st.activeQuestId == QuestTable.CH0 and not interactDone then
 			interactDone = true
 			requestAction:FireServer("quest_event", "ch0_interact_done")
 		end

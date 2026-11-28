@@ -49,7 +49,7 @@ QuestTable.quests = {
 	q_ch0_newbie = {
 		id = "q_ch0_newbie",
 		chapter = 0,
-		startWhen = "new_player",
+		startWhen = "legacy:ch0_tutorial",
 		rewardGrantKey = "reward_ch0_complete",
 		nextQuestId = "q_ch1_initiation_choice",
 		steps = {
@@ -160,7 +160,7 @@ QuestTable.quests = {
 	q_ch1_initiation_choice = {
 		id = "q_ch1_initiation_choice",
 		chapter = 1,
-		startWhen = "quest:q_ch0_newbie:done",
+		startWhen = "flag:ms_ch1_done",
 		steps = {
 			{
 				id = "ch1_s_choice",
