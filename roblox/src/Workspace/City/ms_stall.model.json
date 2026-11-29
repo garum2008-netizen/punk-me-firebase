@@ -1,23 +1,25 @@
 {
   "className": "Part",
   "properties": {
-    "Name": "ms_stall",
-    "Anchored": true,
-    "Size": [
-      5,
-      4,
-      4
-    ],
     "Position": [
       78,
       2,
       -58
     ],
     "Color": [
-      1.0,
+      1,
       0.1568627450980392,
       0.5490196078431373
     ],
-    "Material": "Neon"
+    "Material": "Neon",
+    "Anchored": true,
+    "Size": [
+      5,
+      4,
+      4
+    ]
+  },
+  "attributes": {
+    "MsEvent": "ms_radio_found"
   }
 }

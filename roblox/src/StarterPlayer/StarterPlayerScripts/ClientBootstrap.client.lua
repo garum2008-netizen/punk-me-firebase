@@ -28,10 +28,12 @@ local function focusCameraOnHouse()
 	cam.CFrame = CFrame.new(target, Vector3.new(-5, 4, -5))
 end
 
-player.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	focusCameraOnHouse()
-end)
+if not RunService:IsRunning() then
+	player.CharacterAdded:Connect(function()
+		task.wait(0.5)
+		focusCameraOnHouse()
+	end)
+end
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
@@ -66,6 +68,8 @@ coinsLabel.BackgroundTransparency = 0.2
 coinsLabel.TextColor3 = Color3.fromRGB(255, 220, 100)
 coinsLabel.Font = Enum.Font.GothamBold
 coinsLabel.TextSize = 16
+coinsLabel.Text = ""
+coinsLabel.Visible = false
 coinsLabel.Parent = screen
 
 local flyerLabel = Instance.new("TextLabel")
@@ -217,6 +221,7 @@ local langRow = Instance.new("Frame")
 langRow.Size = UDim2.new(0, 200, 0, 28)
 langRow.Position = UDim2.new(0, 10, 0, 146)
 langRow.BackgroundTransparency = 1
+langRow.Visible = false
 langRow.Parent = screen
 for i, code in { "ru", "uk", "en", "da" } do
 	local lb = Instance.new("TextButton")
@@ -512,6 +517,9 @@ local function refreshQuest()
 		questLabel.Text = st.activeQuestId .. " / " .. st.activeStepId
 	end
 	coinsLabel.Text = "🪙 " .. tostring(profile.coins)
+	local coldOpenActive = st.activeStepId == "ms_cold_open" and not coldOpenDone
+	coinsLabel.Visible = not coldOpenActive
+	langRow.Visible = profile ~= nil and not coldOpenActive
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
 		local n = FlyerEngine.count(st.flyersPosted)

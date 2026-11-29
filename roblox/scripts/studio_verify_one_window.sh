@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Verify VISUAL in exactly one existing Studio (no open -n, no browser). Requires Screen Recording permission.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PLACE="$ROOT/release/PunkMeAngel_Ep1_acceptance.rbxlx"
+ARTIFACT="${ARTIFACT_DIR:-$HOME/Library/Application Support/Cursor/AgentStores/cursor_agent_stores/bc-208b5903-60b2-5aba-b0aa-54165df68af2/files/artifacts}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+FRAME="$ARTIFACT/punk-me-ch1-frame-$STAMP.png"
+MP4="$ARTIFACT/punk-me-ch1-acceptance-$STAMP.mp4"
+PLAY_SEC="${PLAY_SEC:-130}"
+mkdir -p "$ARTIFACT"
+
+PIDS=($(pgrep -x RobloxStudio 2>/dev/null || true))
+if [[ ${#PIDS[@]} -ne 1 ]]; then
+	echo "BLOCKER: need exactly 1 RobloxStudio process, got ${#PIDS[@]} (${PIDS[*]:-none}). Close extras in that app only — agent will not kill or open new windows."
+	exit 2
+fi
+PID="${PIDS[0]}"
+echo "Using Studio PID=$PID"
+
+osascript -e 'set volume output volume 0' 2>/dev/null || true
+osascript <<APPLESCRIPT
+tell application "RobloxStudio"
+  activate
+  open POSIX file "$PLACE"
+end tell
+APPLESCRIPT
+echo "Reloaded place in existing Studio window"
+sleep 22
+
+focus() {
+	osascript <<APPLESCRIPT
+tell application "RobloxStudio" to activate
+tell application "System Events"
+  tell (first process whose unix id is $PID)
+    set frontmost to true
+  end tell
+end tell
+APPLESCRIPT
+	sleep 0.4
+}
+
+focus
+screencapture -v -k "$MP4" &
+REC=$!
+sleep 1
+focus
+osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to key code 96"
+sleep 8
+focus
+WINID=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to id of front window" 2>/dev/null || true)
+if [[ -n "$WINID" ]]; then
+	screencapture -x -l"$WINID" "$FRAME"
+else
+	screencapture -x "$FRAME"
+fi
+echo "FRAME=$FRAME"
+sleep "$((PLAY_SEC - 8))"
+focus
+osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to key code 96" 2>/dev/null || true
+kill -INT "$REC" 2>/dev/null || true
+wait "$REC" 2>/dev/null || true
+if [[ -f "$MP4" ]]; then
+	cp -f "$MP4" "$ARTIFACT/punk-me-ch1-acceptance-latest.mp4"
+	echo "MP4=$MP4 ($(stat -f%z "$MP4" 2>/dev/null || echo 0) bytes)"
+else
+	echo "MP4="
+	exit 3
+fi

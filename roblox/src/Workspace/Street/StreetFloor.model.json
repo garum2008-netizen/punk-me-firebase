@@ -1,23 +1,22 @@
 {
   "className": "Part",
   "properties": {
-    "Name": "StreetFloor",
-    "Anchored": true,
-    "Size": [
-      60,
-      1,
-      30
-    ],
     "Position": [
       80,
       0,
       0
     ],
     "Color": [
-      0.10980392156862745,
-      0.10196078431372549,
-      0.13333333333333333
+      0.22745098039215686,
+      0.2196078431372549,
+      0.26666666666666666
     ],
-    "Material": "Concrete"
+    "Material": "Asphalt",
+    "Anchored": true,
+    "Size": [
+      60,
+      1,
+      30
+    ]
   }
 }

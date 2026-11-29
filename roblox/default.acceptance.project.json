@@ -50,12 +50,32 @@
     "Lighting": {
       "$properties": {
         "ClockTime": 21,
-        "Brightness": 3,
+        "Brightness": 4.25,
         "GlobalShadows": true,
-        "Ambient": [0.176, 0.098, 0.216],
-        "OutdoorAmbient": [0.118, 0.078, 0.157],
+        "Ambient": [0.333, 0.235, 0.392],
+        "OutdoorAmbient": [0.275, 0.216, 0.353],
         "EnvironmentDiffuseScale": 0.6,
         "EnvironmentSpecularScale": 0.4
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.35,
+          "Offset": 0.15,
+          "Color": [0.47, 0.24, 0.55],
+          "Decay": [0.31, 0.16, 0.39],
+          "Glare": 0.15,
+          "Haze": 1.2
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "StarCount": 0,
+          "CelestialBodiesShown": true,
+          "MoonAngularSize": 11,
+          "SunAngularSize": 10
+        }
       }
     },
     "SoundService": {

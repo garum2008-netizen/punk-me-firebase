@@ -17,8 +17,8 @@ mkdir -p "$ARTIFACT_DIR"
 : >"$LOG"
 log() { echo "$1" | tee -a "$LOG"; }
 
-log "[acceptance] emit + rojo build (acceptance attrs)…"
-python3 scripts/emit_ch1_workspace.py
+log "[acceptance] build_port + acceptance rojo…"
+./scripts/build_port.sh
 "$ROOT/.tools/bin/rojo" build default.acceptance.project.json -o "$PORT"
 python3 scripts/verify_port_rbxlx.py "$PORT" | tee -a "$LOG"
 log "[acceptance] place ready: $PORT (open via File→Open in your ONE Studio window — agent will not open Studio)"

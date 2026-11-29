@@ -85,8 +85,8 @@ if errors:
         print(f"  - {e}")
     sys.exit(1)
 
-if part_count < 12:
-    errors.append(f"Part count suspiciously low ({part_count}) for Ch1 world")
+if part_count < 80:
+    errors.append(f"Part count too low ({part_count}) — run lune bake_world.luau before build")
     print("FAIL:")
     for e in errors:
         print(f"  - {e}")
