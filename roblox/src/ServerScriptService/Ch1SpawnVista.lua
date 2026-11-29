@@ -7,6 +7,16 @@ local WorldTheme = require(script.Parent.WorldTheme)
 
 local Ch1SpawnVista = {}
 
+local function cfLookAt(pos: Vector3, lookAt: Vector3): CFrame
+	local ok, cf = pcall(function()
+		return CFrame.lookAt(pos, lookAt)
+	end)
+	if ok and cf then
+		return cf
+	end
+	return CFrame.new(pos)
+end
+
 local STREET_Z0 = -78
 local STREET_Z1 = 42
 local HOUSE_CENTER = Vector3.new(0, 0, 52)
@@ -48,14 +58,83 @@ local function lamp(parent: Instance, position: Vector3)
 	local head = part(
 		parent,
 		"lamp_bulb",
-		Vector3.new(1.4, 0.7, 1.4),
+		Vector3.new(1.2, 0.5, 1.2),
 		position + Vector3.new(0, 11.2, 0),
 		Color3.fromRGB(255, 200, 120),
 		Enum.Material.Neon
 	)
 	head:SetAttribute("PunkMeStreetLamp", true)
-	attachPointLight(head, 1.1, 16, Color3.fromRGB(255, 185, 95))
+	attachPointLight(head, 0.85, 14, Color3.fromRGB(255, 175, 90))
+	local pool = part(
+		parent,
+		"lamp_pool_" .. tostring(math.floor(position.Z)),
+		Vector3.new(3.2, 0.06, 3.2),
+		Vector3.new(position.X * 0.35, 0.14, position.Z),
+		Color3.fromRGB(255, 140, 70),
+		Enum.Material.Neon
+	)
+	pool.Transparency = 0.72
+	pool.CanCollide = false
+	attachPointLight(pool, 0.35, 9, Color3.fromRGB(255, 150, 80))
 	return head
+end
+
+local function addFacadeWindow(parent: Instance, name: string, pos: Vector3, faceNormal: Vector3)
+	local win = Instance.new("Part")
+	win.Name = name
+	local cf = CFrame.new(pos)
+	local size = Vector3.new(0.2, 3, 2)
+	if math.abs(faceNormal.Z) > math.abs(faceNormal.X) then
+		size = Vector3.new(2, 3, 0.2)
+		if faceNormal.Z > 0 then
+			cf = cf * CFrame.Angles(0, math.pi, 0)
+		end
+	elseif faceNormal.X < 0 then
+		cf = cf * CFrame.Angles(0, math.pi, 0)
+	end
+	win.Size = size
+	win.CFrame = cf
+	win.Color = Color3.fromRGB(255, 185, 105)
+	win.Material = Enum.Material.Neon
+	win.Transparency = 0.1
+	win.Anchored = true
+	win:SetAttribute("PunkMeWindowLight", true)
+	win.Parent = parent
+	attachPointLight(win, 0.22, 7, Color3.fromRGB(255, 190, 120))
+	return win
+end
+
+local function windowGridFaceZ(parent: Instance, prefix: string, faceZ: number, xMin: number, xMax: number, rowBaseY: number)
+	local cols = math.max(3, math.floor((xMax - xMin) / 2.6))
+	for row = 0, 2 do
+		for col = 0, cols - 1 do
+			local y = rowBaseY + row * 3.4
+			local x = xMin + 1.2 + col * 2.5
+			local pos = Vector3.new(x, y, faceZ)
+			addFacadeWindow(parent, prefix .. "_fw" .. row .. "_" .. col, pos, Vector3.new(0, 0, -1))
+		end
+	end
+end
+
+local function windowGridStreet(
+	parent: Instance,
+	prefix: string,
+	faceX: number,
+	faceNormal: Vector3,
+	zMin: number,
+	zMax: number,
+	rowBaseY: number
+)
+	local cols = math.max(2, math.floor((zMax - zMin) / 2.6))
+	local rows = 3
+	for row = 0, rows - 1 do
+		for col = 0, cols - 1 do
+			local y = rowBaseY + row * 3.4
+			local z = zMin + 1.2 + col * 2.5
+			local pos = Vector3.new(faceX, y, z)
+			addFacadeWindow(parent, prefix .. "_w" .. row .. "_" .. col, pos, faceNormal)
+		end
+	end
 end
 
 local function graffitiBurst(parent: Instance, name: string, position: Vector3, color: Color3, pieces: { Vector3 })
@@ -78,45 +157,21 @@ local function denseBlockRow(
 	local brick = Color3.fromRGB(46 + (baseZ % 7) * 2, 32, 42)
 	part(parent, prefix .. "_shell", Vector3.new(width, height, depth), Vector3.new(x, height / 2, baseZ), brick, Enum.Material.Brick)
 	part(parent, prefix .. "_trim", Vector3.new(width + 0.4, 0.5, depth + 0.4), Vector3.new(x, height + 0.25, baseZ), Color3.fromRGB(30, 28, 35))
-	local rows = math.floor(height / 3.2)
-	local cols = math.floor(depth / 2.5)
-	for row = 1, rows do
-		for col = 1, cols do
-			local wy = 2 + (row - 1) * 3
-			local wz = baseZ - depth / 2 + 1.2 + (col - 1) * 2.4
-			local win = part(
-				parent,
-				prefix .. "_w" .. row .. "_" .. col,
-				Vector3.new(1.8, 2.2, 0.25),
-				Vector3.new(x + side * (-width / 2 - 0.18), wy, wz),
-				Color3.fromRGB(255, 205, 135),
-				Enum.Material.Neon
-			)
-			win.Transparency = 0.12
-			win:SetAttribute("PunkMeWindowLight", true)
-			attachPointLight(win, 0.35, 8, Color3.fromRGB(255, 210, 150))
-			local win2 = part(
-				parent,
-				prefix .. "_wr" .. row .. "_" .. col,
-				Vector3.new(0.25, 2.2, 1.8),
-				Vector3.new(x + side * (width / 2 + 0.18), wy, wz),
-				Color3.fromRGB(255, 205, 135),
-				Enum.Material.Neon
-			)
-			win2.Transparency = 0.12
-			win2:SetAttribute("PunkMeWindowLight", true)
-		end
-	end
-	local neonBand = part(
-		parent,
-		prefix .. "_neon_band",
-		Vector3.new(width * 0.7, 0.4, 0.35),
-		Vector3.new(x + side * (-width / 2 - 0.25), height * 0.55, baseZ + depth / 2 - 0.3),
-		if side < 0 then WorldTheme.NeonPink else WorldTheme.NeonCyan,
-		Enum.Material.Neon
-	)
+	local faceNormal = if side < 0 then Vector3.new(1, 0, 0) else Vector3.new(-1, 0, 0)
+	local faceX = if side < 0 then x + width / 2 + 0.12 else x - width / 2 - 0.12
+	windowGridStreet(parent, prefix, faceX, faceNormal, baseZ - depth / 2, baseZ + depth / 2, 2.2)
+	local bandPos = Vector3.new(faceX, height * 0.62, baseZ)
+	local bandCf = cfLookAt(bandPos, bandPos + faceNormal)
+	local neonBand = Instance.new("Part")
+	neonBand.Name = prefix .. "_neon_band"
+	neonBand.Size = Vector3.new(0.2, 0.5, depth * 0.55)
+	neonBand.CFrame = bandCf
+	neonBand.Color = if side < 0 then WorldTheme.NeonPink else WorldTheme.NeonCyan
+	neonBand.Material = Enum.Material.Neon
 	neonBand.Transparency = 0.05
-	attachPointLight(neonBand, 0.55, 12, neonBand.Color)
+	neonBand.Anchored = true
+	neonBand.Parent = parent
+	attachPointLight(neonBand, 0.45, 10, neonBand.Color)
 end
 
 function Ch1SpawnVista.houseCenter(): Vector3
@@ -134,7 +189,8 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		Color3.fromRGB(18, 20, 28),
 		Enum.Material.Asphalt
 	)
-	road.Reflectance = 0.12
+	road.Reflectance = 0.22
+	road:SetAttribute("PunkMeCh1Road", true)
 	road.Transparency = 0
 
 	for _, side in { -1, 1 } do
@@ -159,21 +215,19 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		{ name = "blk_R4", pos = Vector3.new(23, 7, 28), size = Vector3.new(12, 14, 12), brick = Color3.fromRGB(44, 28, 38) },
 	}
 	for _, b in buildingDefs do
-		local shell = part(vista, b.name, b.size, b.pos, b.brick, Enum.Material.Brick)
-		for w = 1, 4 do
-			local wx = (w % 2 == 0 and 1 or -1) * (b.size.X / 2 - 1.2)
-			local wz = (math.floor((w - 1) / 2) % 2 == 0 and 1 or -1) * (b.size.Z / 2 - 0.5)
-			local win = part(
-				vista,
-				b.name .. "_win" .. w,
-				Vector3.new(2.2, 2.4, 0.25),
-				b.pos + Vector3.new(wx, 2, wz),
-				Color3.fromRGB(255, 210, 140),
-				Enum.Material.Neon
-			)
-			win.Transparency = 0.2
-			win:SetAttribute("PunkMeWindowLight", true)
-		end
+		part(vista, b.name, b.size, b.pos, b.brick, Enum.Material.Brick)
+		local onLeft = b.pos.X < 0
+		local faceNormal = if onLeft then Vector3.new(1, 0, 0) else Vector3.new(-1, 0, 0)
+		local faceX = if onLeft then b.pos.X + b.size.X / 2 + 0.12 else b.pos.X - b.size.X / 2 - 0.12
+		windowGridStreet(
+			vista,
+			b.name,
+			faceX,
+			faceNormal,
+			b.pos.Z - b.size.Z / 2,
+			b.pos.Z + b.size.Z / 2,
+			b.pos.Y - b.size.Y / 2 + 3
+		)
 	end
 
 	graffitiBurst(vista, "graf_magenta_crown", Vector3.new(-20, 12, -35), WorldTheme.NeonPink, {
@@ -195,12 +249,23 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		Vector3.new(0.8, 1, 0.5),
 		Vector3.new(-0.6, 0.4, 0.5),
 	})
+	graffitiBurst(vista, "graf_magenta_star", Vector3.new(-21, 9, 5), WorldTheme.NeonPink, {
+		Vector3.new(0, 1.2, 0.5),
+		Vector3.new(-0.8, 0, 0.5),
+		Vector3.new(0.8, 0, 0.5),
+		Vector3.new(0, -0.9, 0.5),
+	})
+	graffitiBurst(vista, "graf_cyan_bolt", Vector3.new(22, 8, -8), WorldTheme.NeonCyan, {
+		Vector3.new(0, 0.8, 0.5),
+		Vector3.new(0.4, -0.5, 0.5),
+		Vector3.new(-0.4, -1, 0.5),
+	})
 
 	for z = -74, 44, 6 do
 		lamp(vista, Vector3.new(-12, 0, z))
 		lamp(vista, Vector3.new(12, 0, z))
 	end
-	for z = -72, 40, 8 do
+	for z = -72, 40, 6 do
 		denseBlockRow(vista, "dense_L_" .. z, z, -1, 12 + (z % 9), 11, 13)
 		denseBlockRow(vista, "dense_R_" .. z, z + 2, 1, 11 + (z % 7), 10, 12)
 	end
@@ -233,36 +298,73 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	fog.CanCollide = false
 	fog.Material = Enum.Material.SmoothPlastic
 
+	local facadeZ = HOUSE_CENTER.Z - 6
 	local facade = part(
 		vista,
 		"house13_facade",
-		Vector3.new(28, 22, 12),
-		HOUSE_CENTER + Vector3.new(0, 11, 0),
+		Vector3.new(32, 20, 11),
+		Vector3.new(0, 10, facadeZ),
 		Color3.fromRGB(58, 36, 48),
 		Enum.Material.Brick
 	)
-	for _, digit in { { "neon_one", -4, Vector3.new(2, 6, 0.6) }, { "neon_three", 4, Vector3.new(3, 6, 0.8) } } do
-		local d = part(
-			vista,
-			digit[1],
-			digit[3],
-			HOUSE_CENTER + Vector3.new(digit[2], 11, -5.2),
-			WorldTheme.NeonPink,
-			Enum.Material.Neon
-		)
-		d.Transparency = 0.05
+	part(vista, "house13_wing_L", Vector3.new(8, 16, 9), Vector3.new(-14, 8, facadeZ), Color3.fromRGB(50, 32, 44), Enum.Material.Brick)
+	part(vista, "house13_wing_R", Vector3.new(8, 16, 9), Vector3.new(14, 8, facadeZ), Color3.fromRGB(50, 32, 44), Enum.Material.Brick)
+	local face = Vector3.new(0, 0, -1)
+	local signY = 14
+	for _, digit in {
+		{ "neon_one", -3.5, Vector3.new(2.5, 7, 0.25) },
+		{ "neon_three", 4.2, Vector3.new(3.5, 7, 0.25) },
+	} do
+		local pos = Vector3.new(digit[2], signY, facadeZ - 5.6)
+		local cf = cfLookAt(pos, pos + face)
+		local d = Instance.new("Part")
+		d.Name = digit[1]
+		d.Size = digit[3]
+		d.CFrame = cf
+		d.Color = WorldTheme.NeonPink
+		d.Material = Enum.Material.Neon
+		d.Transparency = 0.04
+		d.Anchored = true
+		d.Parent = vista
+		attachPointLight(d, 0.55, 12, WorldTheme.NeonPink)
 	end
+	windowGridFaceZ(vista, "house13", facadeZ - 5.55, -12, 12, 4)
 	local beacon = part(
 		vista,
 		"house13_beacon",
-		Vector3.new(2.5, 28, 2.5),
-		HOUSE_CENTER + Vector3.new(0, 24, 0),
+		Vector3.new(2.2, 22, 2.2),
+		Vector3.new(0, 22, facadeZ),
 		Color3.fromRGB(160, 60, 255),
 		Enum.Material.Neon
 	)
-	beacon.Transparency = 0.35
-	beacon.Material = Enum.Material.Neon
-	attachPointLight(beacon, 1.2, 22, Color3.fromRGB(160, 70, 255))
+	beacon.Transparency = 0.28
+	attachPointLight(beacon, 0.9, 18, Color3.fromRGB(160, 70, 255))
+	pcall(function()
+		local a0 = Instance.new("Attachment")
+		a0.Name = "BeaconBase"
+		a0.Parent = beacon
+		local skyTip = part(vista, "house13_beam_tip", Vector3.new(0.5, 0.5, 0.5), Vector3.new(0, 55, facadeZ), Color3.new(1, 1, 1))
+		skyTip.Transparency = 1
+		skyTip.CanCollide = false
+		local a1 = Instance.new("Attachment")
+		a1.Name = "BeaconTop"
+		a1.Parent = skyTip
+		local beam = Instance.new("Beam")
+		beam.Name = "house13_violet_beam"
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		if ColorSequence and ColorSequence.new then
+			beam.Color = ColorSequence.new(Color3.fromRGB(180, 70, 255))
+		end
+		beam.LightEmission = 0.85
+		beam.Brightness = 0.6
+		beam.Width0 = 1.2
+		beam.Width1 = 4
+		if NumberSequence and NumberSequence.new then
+			beam.Transparency = NumberSequence.new(0.15)
+		end
+		beam.Parent = beacon
+	end)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "SpawnLocation"
@@ -277,7 +379,9 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	spawn.Parent = vista
 	spawn:SetAttribute("Ch1VistaSpawn", true)
 
-	world:SetAttribute("Ch1SpawnLookAt", HOUSE_CENTER + Vector3.new(0, 10, -8))
+	local roadSurfaceY = road.Position.Y + road.Size.Y * 0.5
+	world:SetAttribute("Ch1RoadSurfaceY", roadSurfaceY)
+	world:SetAttribute("Ch1SpawnLookAt", Vector3.new(0, roadSurfaceY + 11, facadeZ))
 end
 
 return Ch1SpawnVista

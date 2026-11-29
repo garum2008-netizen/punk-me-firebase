@@ -32,8 +32,12 @@ local function applyCameraAttrs(world: Folder, anchor: Ch1SceneAnchors.Anchor)
 	local eye: Vector3
 	local lookAt: Vector3
 	if anchor.streetCam == true then
-		eye = Ch1SceneAnchors.STREET_CAM_EYE
-		lookAt = Ch1SceneAnchors.STREET_LOOK
+		local roadY = world:GetAttribute("Ch1RoadSurfaceY")
+		if typeof(roadY) ~= "number" then
+			roadY = Ch1SceneAnchors.ROAD_SURFACE_Y
+		end
+		eye = Vector3.new(0, roadY + 5, -76)
+		lookAt = Vector3.new(0, roadY + 11, 50)
 	else
 		eye = anchor.position + Vector3.new(0, 1.65, 0)
 		lookAt = anchor.lookAt
