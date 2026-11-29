@@ -23,11 +23,13 @@ local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
 local GameServer = {}
 
 local function teleportToHouse13(player: Player, worldFolder: Folder)
-	local vista = workspace:FindFirstChild("Ch1SpawnVista") or worldFolder:FindFirstChild("Ch1SpawnVista")
-	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation")
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+		or worldFolder:FindFirstChild("Ch1SpawnVista", true)
+	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation", true)
 	if not spawn or spawn.Enabled == false then
-		local house = workspace:FindFirstChild("House13") or worldFolder:FindFirstChild("House13")
-		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+		local house = workspace:FindFirstChild("House13", true)
+			or worldFolder:FindFirstChild("House13", true)
+		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation", true)
 	end
 	if not spawn then
 		warn("[PunkMeServer] No SpawnLocation in World")
@@ -427,14 +429,13 @@ function GameServer.start()
 	if not prebuilt then
 		warn("[PunkMeServer] World not prebuilt — running full WorldBuilder (slow)")
 	end
-	WorldBuilder.build(worldFolder)
-	-- Replication/M1: hoist large baked folders to Workspace root so Client tab sees geometry.
 	for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
-		local folder = worldFolder:FindFirstChild(name)
-		if folder and folder:IsA("Folder") then
+		local folder = worldFolder:FindFirstChild(name, true)
+		if folder and folder:IsA("Folder") and folder.Parent ~= workspace then
 			folder.Parent = workspace
 		end
 	end
+	WorldBuilder.build(worldFolder)
 	local partCount = 0
 	for _, d in worldFolder:GetDescendants() do
 		if d:IsA("BasePart") or d:IsA("SpawnLocation") then

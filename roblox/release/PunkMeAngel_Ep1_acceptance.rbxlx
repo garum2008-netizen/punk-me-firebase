@@ -3280,16 +3280,17 @@ local HOUSE_INTERIOR: { [string]: boolean } = {
 }
 
 local function setStreetSpawns(world: Folder, useStreet: boolean)
-	local vista = workspace:FindFirstChild("Ch1SpawnVista") or world:FindFirstChild("Ch1SpawnVista")
-	local house = workspace:FindFirstChild("House13") or world:FindFirstChild("House13")
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+		or world:FindFirstChild("Ch1SpawnVista", true)
+	local house = workspace:FindFirstChild("House13", true) or world:FindFirstChild("House13", true)
 	if vista then
-		local vs = vista:FindFirstChildWhichIsA("SpawnLocation")
+		local vs = vista:FindFirstChildWhichIsA("SpawnLocation", true)
 		if vs then
 			vs.Enabled = useStreet
 		end
 	end
 	if house then
-		local hs = house:FindFirstChildWhichIsA("SpawnLocation")
+		local hs = house:FindFirstChildWhichIsA("SpawnLocation", true)
 		if hs then
 			hs.Enabled = not useStreet
 		end
@@ -4018,11 +4019,13 @@ local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
 local GameServer = {}
 
 local function teleportToHouse13(player: Player, worldFolder: Folder)
-	local vista = workspace:FindFirstChild("Ch1SpawnVista") or worldFolder:FindFirstChild("Ch1SpawnVista")
-	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation")
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+		or worldFolder:FindFirstChild("Ch1SpawnVista", true)
+	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation", true)
 	if not spawn or spawn.Enabled == false then
-		local house = workspace:FindFirstChild("House13") or worldFolder:FindFirstChild("House13")
-		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+		local house = workspace:FindFirstChild("House13", true)
+			or worldFolder:FindFirstChild("House13", true)
+		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation", true)
 	end
 	if not spawn then
 		warn("[PunkMeServer] No SpawnLocation in World")
@@ -4422,14 +4425,13 @@ function GameServer.start()
 	if not prebuilt then
 		warn("[PunkMeServer] World not prebuilt — running full WorldBuilder (slow)")
 	end
-	WorldBuilder.build(worldFolder)
-	-- Replication/M1: hoist large baked folders to Workspace root so Client tab sees geometry.
 	for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
-		local folder = worldFolder:FindFirstChild(name)
-		if folder and folder:IsA("Folder") then
+		local folder = worldFolder:FindFirstChild(name, true)
+		if folder and folder:IsA("Folder") and folder.Parent ~= workspace then
 			folder.Parent = workspace
 		end
 	end
+	WorldBuilder.build(worldFolder)
 	local partCount = 0
 	for _, d in worldFolder:GetDescendants() do
 		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
@@ -5830,22 +5832,35 @@ local WorldDiagnostics = {}
 local function corners(part: BasePart): (Vector3, Vector3)
 	local c = part.Position
 	local h = part.Size * 0.5
-	return c - h, c + h
+	return Vector3.new(c.X - h.X, c.Y - h.Y, c.Z - h.Z), Vector3.new(c.X + h.X, c.Y + h.Y, c.Z + h.Z)
 end
 
 function WorldDiagnostics.summarize(world: Folder): string
-	local house = world:FindFirstChild("House13")
-	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	local house = workspace:FindFirstChild("House13", true)
+		or world:FindFirstChild("House13", true)
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+		or world:FindFirstChild("Ch1SpawnVista", true)
+	local spawn = (vista and vista:FindFirstChildWhichIsA("SpawnLocation", true))
+		or (house and house:FindFirstChildWhichIsA("SpawnLocation", true))
 	local houseChildCount = if house then #house:GetChildren() else 0
 	local worldParts = 0
 	local minV = Vector3.new(math.huge, math.huge, math.huge)
 	local maxV = Vector3.new(-math.huge, -math.huge, -math.huge)
-	for _, inst in world:GetDescendants() do
-		if inst:IsA("BasePart") then
-			worldParts += 1
-			local a, b = corners(inst)
-			minV = Vector3.new(math.min(minV.X, a.X), math.min(minV.Y, a.Y), math.min(minV.Z, a.Z))
-			maxV = Vector3.new(math.max(maxV.X, b.X), math.max(maxV.Y, b.Y), math.max(maxV.Z, b.Z))
+	local function scan(root: Instance)
+		for _, inst in root:GetDescendants() do
+			if inst:IsA("BasePart") or inst:IsA("SpawnLocation") then
+				worldParts += 1
+				local a, b = corners(inst :: BasePart)
+				minV = Vector3.new(math.min(minV.X, a.X), math.min(minV.Y, a.Y), math.min(minV.Z, a.Z))
+				maxV = Vector3.new(math.max(maxV.X, b.X), math.max(maxV.Y, b.Y), math.max(maxV.Z, b.Z))
+			end
+		end
+	end
+	scan(world)
+	for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
+		local hoisted = workspace:FindFirstChild(name)
+		if hoisted and hoisted:IsA("Folder") and not hoisted:IsDescendantOf(world) then
+			scan(hoisted)
 		end
 	end
 	local spawnPos = if spawn then spawn.Position else Vector3.zero
@@ -5870,8 +5885,12 @@ function WorldDiagnostics.publish(world: Folder)
 	end
 	workspace:SetAttribute("PunkMeDiagReport", report)
 	workspace:SetAttribute("PunkMeDiagAt", os.time())
-	local house = world:FindFirstChild("House13")
-	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+		or world:FindFirstChild("Ch1SpawnVista", true)
+	local house = workspace:FindFirstChild("House13", true)
+		or world:FindFirstChild("House13", true)
+	local spawn = (vista and vista:FindFirstChildWhichIsA("SpawnLocation", true))
+		or (house and house:FindFirstChildWhichIsA("SpawnLocation", true))
 	if spawn then
 		workspace:SetAttribute("PunkMeSpawnX", spawn.Position.X)
 		workspace:SetAttribute("PunkMeSpawnY", spawn.Position.Y)
@@ -5992,11 +6011,8 @@ return WorldTheme</string>
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
-
-local Ch1SceneAnchors = require(ReplicatedStorage.Config.Ch1SceneAnchors)
-
 local player = Players.LocalPlayer
-local cam = workspace.CurrentCamera
+local camera = workspace.CurrentCamera
 
 local function partCount(): number
 	local n = 0
@@ -6008,42 +6024,113 @@ local function partCount(): number
 	return n
 end
 
+local function softenAtmosphere()
+	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
+	if atmo then
+		atmo.Density = math.min(atmo.Density, 0.22)
+		atmo.Haze = math.min(atmo.Haze, 0.6)
+	end
+	Lighting.Brightness = math.max(Lighting.Brightness, 5)
+	Lighting.Ambient = Color3.fromRGB(110, 100, 130)
+	Lighting.OutdoorAmbient = Color3.fromRGB(95, 88, 115)
+	pcall(function()
+		(Lighting :: any).ExposureCompensation = 0.35
+	end)
+end
+
+local function readStreetCam(world: Folder)
+	if world:GetAttribute("Ch1StreetCam") ~= true or not camera then
+		return
+	end
+	local eye = world:GetAttribute("Ch1CamEye")
+	local lookAt = world:GetAttribute("Ch1CamLookAt")
+	if typeof(eye) ~= "Vector3" or typeof(lookAt) ~= "Vector3" then
+		return
+	end
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.new(eye, lookAt)
+	camera.FieldOfView = 70
+	print("[PunkMeClient] Street camera", eye.X, eye.Y, eye.Z, "-&gt;", lookAt.X, lookAt.Y, lookAt.Z)
+end
+
+local function bindThirdPersonStreetCamera(character: Model)
+	local hum = character:WaitForChild("Humanoid", 8) :: Humanoid?
+	if not hum or not camera then
+		return
+	end
+	player.CameraMode = Enum.CameraMode.Classic
+	player.CameraMinZoomDistance = 16
+	player.CameraMaxZoomDistance = 22
+	camera.CameraSubject = hum
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70
+	-- Let Roblox drive Custom camera (no Scriptable / per-frame CFrame — avoids black Client view).
+end
+
 local function waitWorldReady(): number
-	local world = workspace:WaitForChild("World", 45)
-	local deadline = os.clock() + 40
+	local deadline = os.clock() + 45
 	repeat
 		local n = partCount()
 		if n &gt;= 400 then
+			workspace:SetAttribute("PunkMeClientPartCount", n)
+			print("[PunkMeClient] World parts visible:", n)
 			return n
 		end
-		task.wait(0.25)
+		task.wait(0.2)
 	until os.clock() &gt; deadline
-	return partCount()
+	local n = partCount()
+	workspace:SetAttribute("PunkMeClientPartCount", n)
+	print("[PunkMeClient] World parts visible:", n, "(timeout)")
+	return n
 end
 
-local function streetCamera()
-	if not cam then
+local function bindWorldCameraSignals()
+	local world = workspace:WaitForChild("World", 30)
+	if not world or not world:IsA("Folder") then
 		return
 	end
-	local eye = Ch1SceneAnchors.STREET_SPAWN + Vector3.new(0, 1.65, 0)
-	cam.CameraType = Enum.CameraType.Custom
-	cam.CFrame = CFrame.new(eye, Ch1SceneAnchors.STREET_LOOK)
+	readStreetCam(world)
+	world:GetAttributeChangedSignal("Ch1CamStep"):Connect(function()
+		readStreetCam(world)
+		local char = player.Character
+		if char and world:GetAttribute("Ch1StreetCam") ~= true then
+			bindThirdPersonStreetCamera(char)
+		end
+	end)
+	world:GetAttributeChangedSignal("Ch1StreetCam"):Connect(function()
+		if world:GetAttribute("Ch1StreetCam") == true then
+			readStreetCam(world)
+		end
+	end)
 end
 
 task.defer(function()
-	local n = waitWorldReady()
-	workspace:SetAttribute("PunkMeClientPartCount", n)
-	print("[PunkMeClient] World parts visible:", n)
-	Lighting.Brightness = math.max(Lighting.Brightness, 2.8)
-	Lighting.Ambient = Color3.fromRGB(90, 85, 110)
-	Lighting.OutdoorAmbient = Color3.fromRGB(75, 70, 95)
-	streetCamera()
+	softenAtmosphere()
+	waitWorldReady()
+	bindWorldCameraSignals()
 end)
 
-player.CharacterAdded:Connect(function()
-	task.wait(0.3)
-	streetCamera()
-end)</string>
+player.CharacterAdded:Connect(function(char)
+	task.wait(0.35)
+	softenAtmosphere()
+	local world = workspace:FindFirstChild("World")
+	if world and world:GetAttribute("Ch1StreetCam") == true then
+		readStreetCam(world)
+	else
+		bindThirdPersonStreetCamera(char)
+	end
+end)
+
+if player.Character then
+	task.defer(function()
+		local world = workspace:FindFirstChild("World")
+		if world and world:GetAttribute("Ch1StreetCam") == true then
+			readStreetCam(world)
+		else
+			bindThirdPersonStreetCamera(player.Character)
+		end
+	end)
+end</string>
         </Properties>
       </Item>
       <Item class="LocalScript" referent="70">
@@ -6062,58 +6149,9 @@ local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
-local Ch1SceneAnchors = require(ReplicatedStorage.Config.Ch1SceneAnchors)
-
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local function applyCh1SceneCamera(stepId: string?)
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	local world = workspace:FindFirstChild("World")
-	if not world then
-		return
-	end
-	local anchor = if stepId then Ch1SceneAnchors.get(stepId) else nil
-	local eyeAttr = world:GetAttribute("Ch1CamEye")
-	local lookAttr = world:GetAttribute("Ch1CamLookAt")
-	if typeof(eyeAttr) == "Vector3" and typeof(lookAttr) == "Vector3" then
-		cam.CameraType = Enum.CameraType.Custom
-		cam.CFrame = CFrame.new(eyeAttr, lookAttr)
-		return
-	end
-	if anchor then
-		local eye = anchor.position + Vector3.new(0, 1.65, 0)
-		cam.CameraType = Enum.CameraType.Custom
-		cam.CFrame = CFrame.new(eye, anchor.lookAt)
-		return
-	end
-	local eye = Ch1SceneAnchors.STREET_SPAWN + Vector3.new(0, 1.65, 0)
-	cam.CameraType = Enum.CameraType.Custom
-	cam.CFrame = CFrame.new(eye, Ch1SceneAnchors.STREET_LOOK)
-end
-
-local worldConn: RBXScriptConnection? = nil
-task.defer(function()
-	local world = workspace:WaitForChild("World", 20)
-	if not world then
-		return
-	end
-	worldConn = world.AttributeChanged:Connect(function(attr: string)
-		if attr == "Ch1CamEye" or attr == "Ch1CamLookAt" or attr == "Ch1StreetSpawn" or attr == "Ch1CamStep" then
-			applyCh1SceneCamera(nil)
-		end
-	end)
-	applyCh1SceneCamera("ms_cold_open")
-end)
-
-player.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	local step = if profile and profile.story then profile.story.activeStepId else "ms_cold_open"
-	applyCh1SceneCamera(step)
-end)
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
@@ -6624,9 +6662,7 @@ local function refreshQuest()
 	end
 	helpBtn.Visible = (tick() - questStepSince) > 60
 	angelinaFrame.Visible = (tick() - questStepSince) > 60
-	if st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId ~= "ms_cold_open" then
-		applyCh1SceneCamera(st.activeStepId)
-	end
+	-- Street/interior camera handled by Ch1ClientWorldGate (third-person) + server teleport.
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
 		local n = FlyerEngine.count(st.flyersPosted)
@@ -7413,7 +7449,7 @@ end)
   <Item class="Workspace" referent="74">
     <Properties>
       <string name="Name">Workspace</string>
-      <BinaryString name="AttributesSerialize">BAAAABMAAABQdW5rTWVBY2NlcHRhbmNlUnVuAwESAAAAUHVua01lQXV0b1BsYXl0ZXN0AwAUAAAAUHVua01lRmFzdEFjY2VwdGFuY2UDARAAAABQdW5rTWVSZXNldFN0b3J5AwE=</BinaryString>
+      <BinaryString name="AttributesSerialize">AgAAABIAAABQdW5rTWVBdXRvUGxheXRlc3QDABAAAABQdW5rTWVSZXNldFN0b3J5AwE=</BinaryString>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>

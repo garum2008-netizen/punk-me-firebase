@@ -10,16 +10,17 @@ local HOUSE_INTERIOR: { [string]: boolean } = {
 }
 
 local function setStreetSpawns(world: Folder, useStreet: boolean)
-	local vista = workspace:FindFirstChild("Ch1SpawnVista") or world:FindFirstChild("Ch1SpawnVista")
-	local house = workspace:FindFirstChild("House13") or world:FindFirstChild("House13")
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+		or world:FindFirstChild("Ch1SpawnVista", true)
+	local house = workspace:FindFirstChild("House13", true) or world:FindFirstChild("House13", true)
 	if vista then
-		local vs = vista:FindFirstChildWhichIsA("SpawnLocation")
+		local vs = vista:FindFirstChildWhichIsA("SpawnLocation", true)
 		if vs then
 			vs.Enabled = useStreet
 		end
 	end
 	if house then
-		local hs = house:FindFirstChildWhichIsA("SpawnLocation")
+		local hs = house:FindFirstChildWhichIsA("SpawnLocation", true)
 		if hs then
 			hs.Enabled = not useStreet
 		end

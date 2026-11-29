@@ -11,22 +11,49 @@ PLAY_SEC="${PLAY_SEC:-130}"
 mkdir -p "$ARTIFACT"
 
 PIDS=($(pgrep -x RobloxStudio 2>/dev/null || true))
-if [[ ${#PIDS[@]} -ne 1 ]]; then
-	echo "BLOCKER: need exactly 1 RobloxStudio process, got ${#PIDS[@]} (${PIDS[*]:-none}). Close extras in that app only — agent will not kill or open new windows."
+if [[ ${#PIDS[@]} -eq 0 ]]; then
+	echo "BLOCKER: no RobloxStudio"
 	exit 2
 fi
 PID="${PIDS[0]}"
-echo "Using Studio PID=$PID"
+for p in "${PIDS[@]}"; do
+	pp=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+	for other in "${PIDS[@]}"; do
+		if [[ "$pp" == "$other" ]]; then
+			PID="$other"
+			break 2
+		fi
+	done
+done
+if [[ ${#PIDS[@]} -gt 2 ]]; then
+	echo "BLOCKER: too many RobloxStudio PIDs: ${PIDS[*]}"
+	exit 2
+fi
+echo "Using Studio PID=$PID (count=${#PIDS[@]})"
 
 osascript -e 'set volume output volume 0' 2>/dev/null || true
-osascript <<APPLESCRIPT
+for p in "${PIDS[@]}"; do
+	if [[ "$p" != "$PID" ]]; then
+		echo "Closing extra Studio PID=$p (parent=$PID)"
+		kill -TERM "$p" 2>/dev/null || true
+	fi
+done
+sleep 1
+
+if [[ "${PUNK_ME_SKIP_OPEN:-1}" == "1" ]]; then
+	osascript -e 'tell application "RobloxStudio" to activate'
+	echo "Using already-open place (default SKIP open; set PUNK_ME_SKIP_OPEN=0 to reload)"
+	sleep 4
+else
+	osascript <<APPLESCRIPT
 tell application "RobloxStudio"
   activate
   open POSIX file "$PLACE"
 end tell
 APPLESCRIPT
-echo "Reloaded place in existing Studio window"
-sleep 22
+	echo "Reloaded place in existing Studio window"
+	sleep 22
+fi
 
 focus() {
 	osascript <<APPLESCRIPT

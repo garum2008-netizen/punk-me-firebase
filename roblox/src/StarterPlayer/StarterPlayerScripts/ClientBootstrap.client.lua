@@ -11,58 +11,9 @@ local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
-local Ch1SceneAnchors = require(ReplicatedStorage.Config.Ch1SceneAnchors)
-
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local function applyCh1SceneCamera(stepId: string?)
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	local world = workspace:FindFirstChild("World")
-	if not world then
-		return
-	end
-	local anchor = if stepId then Ch1SceneAnchors.get(stepId) else nil
-	local eyeAttr = world:GetAttribute("Ch1CamEye")
-	local lookAttr = world:GetAttribute("Ch1CamLookAt")
-	if typeof(eyeAttr) == "Vector3" and typeof(lookAttr) == "Vector3" then
-		cam.CameraType = Enum.CameraType.Custom
-		cam.CFrame = CFrame.new(eyeAttr, lookAttr)
-		return
-	end
-	if anchor then
-		local eye = anchor.position + Vector3.new(0, 1.65, 0)
-		cam.CameraType = Enum.CameraType.Custom
-		cam.CFrame = CFrame.new(eye, anchor.lookAt)
-		return
-	end
-	local eye = Ch1SceneAnchors.STREET_SPAWN + Vector3.new(0, 1.65, 0)
-	cam.CameraType = Enum.CameraType.Custom
-	cam.CFrame = CFrame.new(eye, Ch1SceneAnchors.STREET_LOOK)
-end
-
-local worldConn: RBXScriptConnection? = nil
-task.defer(function()
-	local world = workspace:WaitForChild("World", 20)
-	if not world then
-		return
-	end
-	worldConn = world.AttributeChanged:Connect(function(attr: string)
-		if attr == "Ch1CamEye" or attr == "Ch1CamLookAt" or attr == "Ch1StreetSpawn" or attr == "Ch1CamStep" then
-			applyCh1SceneCamera(nil)
-		end
-	end)
-	applyCh1SceneCamera("ms_cold_open")
-end)
-
-player.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	local step = if profile and profile.story then profile.story.activeStepId else "ms_cold_open"
-	applyCh1SceneCamera(step)
-end)
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
@@ -573,9 +524,7 @@ local function refreshQuest()
 	end
 	helpBtn.Visible = (tick() - questStepSince) > 60
 	angelinaFrame.Visible = (tick() - questStepSince) > 60
-	if st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId ~= "ms_cold_open" then
-		applyCh1SceneCamera(st.activeStepId)
-	end
+	-- Street/interior camera handled by Ch1ClientWorldGate (third-person) + server teleport.
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
 		local n = FlyerEngine.count(st.flyersPosted)
