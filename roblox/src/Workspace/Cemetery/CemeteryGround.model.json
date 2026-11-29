@@ -1,0 +1,23 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "CemeteryGround",
+    "Anchored": true,
+    "Size": [
+      50,
+      1,
+      50
+    ],
+    "Position": [
+      0,
+      0,
+      120
+    ],
+    "Color": [
+      0.13725490196078433,
+      0.19607843137254902,
+      0.1568627450980392
+    ],
+    "Material": "Concrete"
+  }
+}

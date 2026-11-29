@@ -4,17 +4,38 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local AngelinaLines = require(ReplicatedStorage.Shared.AngelinaLines)
-local AvatarPresets = require(ReplicatedStorage.Config.AvatarPresets)
+local ClientTouch = require(ReplicatedStorage.Shared.ClientTouch)
 local QuestTable = require(ReplicatedStorage.Config.QuestTable)
+local AvatarPresets = require(ReplicatedStorage.Config.AvatarPresets)
 local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
+local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+local function focusCameraOnHouse()
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local world = workspace:WaitForChild("World", 10)
+	local house = world and world:WaitForChild("House13", 8)
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
+	local target = if spawn then spawn.Position + Vector3.new(0, 4, 10) else Vector3.new(-5, 10, 10)
+	cam.CameraType = Enum.CameraType.Custom
+	cam.CFrame = CFrame.new(target, Vector3.new(-5, 4, -5))
+end
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	focusCameraOnHouse()
+end)
 local profile: any = nil
-local lookedRoom = false
 local interactDone = false
+local coldOpenDone = false
+local onboardTimerStarted = false
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local profileUpdated = remotes:WaitForChild("ProfileUpdated") :: RemoteEvent
@@ -26,14 +47,16 @@ screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
 local questLabel = Instance.new("TextLabel")
-questLabel.Size = UDim2.new(0, 360, 0, 72)
+questLabel.Size = UDim2.new(0, 360, 0, 88)
 questLabel.Position = UDim2.new(0, 10, 0, 10)
+questLabel.Name = "QuestObjective"
 questLabel.BackgroundTransparency = 0.25
 questLabel.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
 questLabel.TextColor3 = Color3.new(1, 1, 1)
 questLabel.TextWrapped = true
 questLabel.Font = Enum.Font.GothamBold
 questLabel.TextSize = 15
+questLabel.Text = ""
 questLabel.Parent = screen
 
 local coinsLabel = Instance.new("TextLabel")
@@ -67,7 +90,7 @@ duelHint.Parent = screen
 
 local angelinaFrame = Instance.new("Frame")
 angelinaFrame.Size = UDim2.new(0, 300, 0, 110)
-angelinaFrame.Position = UDim2.new(1, -310, 1, -120)
+angelinaFrame.Position = UDim2.new(1, -310, 1, -170)
 angelinaFrame.BackgroundColor3 = Color3.fromRGB(25, 20, 35)
 angelinaFrame.Parent = screen
 
@@ -80,6 +103,7 @@ angelinaText.TextWrapped = true
 angelinaText.TextXAlignment = Enum.TextXAlignment.Left
 angelinaText.Font = Enum.Font.Gotham
 angelinaText.TextSize = 14
+angelinaText.Text = ""
 angelinaText.Parent = angelinaFrame
 
 local helpBtn = Instance.new("TextButton")
@@ -104,6 +128,66 @@ for i, preset in AvatarPresets.list do
 	btn.MouseButton1Click:Connect(function()
 		requestAction:FireServer("set_avatar", preset.id)
 		picker.Visible = false
+	end)
+end
+
+local msChoiceFrame = Instance.new("Frame")
+msChoiceFrame.Size = UDim2.new(0, 320, 0, 150)
+msChoiceFrame.Position = UDim2.new(0.5, -160, 0.55, 0)
+msChoiceFrame.BackgroundColor3 = Color3.fromRGB(28, 18, 40)
+msChoiceFrame.Visible = false
+msChoiceFrame.Parent = screen
+
+local function addMsChoice(text: string, path: string)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -16, 0, 36)
+	b.Position = UDim2.new(0, 8, 0, 8 + (#msChoiceFrame:GetChildren() - 1) * 40)
+	b.Text = text
+	b.Parent = msChoiceFrame
+	ClientTouch.stylePrimaryButton(b)
+	b.MouseButton1Click:Connect(function()
+		requestAction:FireServer("ms_razor_choice", path)
+		msChoiceFrame.Visible = false
+	end)
+end
+addMsChoice("Бить (дуэль)", "beat")
+addMsChoice("Перехитрить (нашивка)", "outwit")
+addMsChoice("Показать запись с лампы", "negotiate")
+
+local msForkFrame = Instance.new("Frame")
+msForkFrame.Size = UDim2.new(0, 300, 0, 100)
+msForkFrame.Position = UDim2.new(0.5, -150, 0.6, 0)
+msForkFrame.BackgroundColor3 = Color3.fromRGB(20, 15, 30)
+msForkFrame.Visible = false
+msForkFrame.Parent = screen
+for _, pair in { { "Проверить кухню", "wrong" }, { "К площади / башне", "right" } } do
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -12, 0, 36)
+	b.Text = pair[1]
+	b.Parent = msForkFrame
+	ClientTouch.stylePrimaryButton(b)
+	b.MouseButton1Click:Connect(function()
+		requestAction:FireServer("ms_fork", pair[2])
+		msForkFrame.Visible = false
+	end)
+end
+
+local msSymbolFrame = Instance.new("Frame")
+msSymbolFrame.Size = UDim2.new(0, 280, 0, 120)
+msSymbolFrame.Position = UDim2.new(0.5, -140, 0.5, 0)
+msSymbolFrame.BackgroundColor3 = Color3.fromRGB(18, 15, 28)
+msSymbolFrame.Visible = false
+msSymbolFrame.Parent = screen
+for i, sym in { "house", "chain", "spark" } do
+	local labels = { house = "Дом", chain = "Цепь", spark = "Искра" }
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0.3, -8, 0, 40)
+	b.Position = UDim2.new((i - 1) * 0.33, 6, 0, 40)
+	b.Text = labels[sym]
+	b.Parent = msSymbolFrame
+	ClientTouch.stylePrimaryButton(b)
+	b.MouseButton1Click:Connect(function()
+		requestAction:FireServer("ms_symbol", sym)
 	end)
 end
 
@@ -162,12 +246,131 @@ for i, item in ShopCatalog.list do
 	end)
 end
 
-task.delay(1.5, function()
-	if not lookedRoom then
-		lookedRoom = true
-		requestAction:FireServer("quest_event", "ch0_look_room")
+local coldFrame = Instance.new("Frame")
+coldFrame.Size = UDim2.new(0.85, 0, 0, 140)
+coldFrame.Position = UDim2.new(0.075, 0, 0.35, 0)
+coldFrame.BackgroundColor3 = Color3.fromRGB(10, 8, 18)
+coldFrame.Visible = false
+coldFrame.Parent = screen
+
+local coldTitle = Instance.new("TextLabel")
+coldTitle.Size = UDim2.new(1, -16, 0, 80)
+coldTitle.Position = UDim2.new(0, 8, 0, 8)
+coldTitle.BackgroundTransparency = 1
+coldTitle.TextWrapped = true
+coldTitle.TextColor3 = Color3.fromRGB(255, 120, 150)
+coldTitle.Font = Enum.Font.GothamBold
+coldTitle.TextSize = 20
+coldTitle.Text = "АНГЕЛИНА ПРОПАЛА.\nПОСЛЕДНИЙ СИГНАЛ — ДОМ 13"
+coldTitle.Parent = coldFrame
+
+local coldBtn = Instance.new("TextButton")
+coldBtn.Size = UDim2.new(0, 160, 0, 40)
+coldBtn.Position = UDim2.new(0.5, -80, 1, -48)
+coldBtn.Text = "Дальше"
+coldBtn.AutoButtonColor = false
+coldBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+coldBtn.Parent = coldFrame
+ClientTouch.stylePrimaryButton(coldBtn)
+
+task.delay(7, function()
+	coldBtn.AutoButtonColor = true
+	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
+end)
+
+local function seedHudFromQuestDefaults()
+	local langCode: AngelinaLines.Lang = "ru"
+	local ms = QuestTable.get(QuestTable.MS_CH1)
+	local step = if ms and ms.steps[1] then ms.steps[1] else nil
+	if step then
+		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+		if step.angelina then
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+		else
+			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+		end
+		coldFrame.Visible = step.id == "ms_cold_open"
+	end
+end
+seedHudFromQuestDefaults()
+
+workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
+	local report = workspace:GetAttribute("PunkMeDiagReport")
+	if type(report) == "string" and report ~= "" then
+		print("[PunkMeClient]\n" .. report)
 	end
 end)
+if workspace:GetAttribute("PunkMeDiagReport") then
+	print("[PunkMeClient]\n" .. workspace:GetAttribute("PunkMeDiagReport"))
+end
+
+coldBtn.MouseButton1Click:Connect(function()
+	if coldBtn.AutoButtonColor == false then
+		return
+	end
+	if coldOpenDone then
+		return
+	end
+	coldOpenDone = true
+	coldFrame.Visible = false
+	requestAction:FireServer("quest_event", "ms_cold_open_done")
+end)
+
+local touchInteract = Instance.new("TextButton")
+touchInteract.Size = UDim2.new(0, 88, 0, 88)
+touchInteract.Position = UDim2.new(0, 16, 1, -104)
+touchInteract.Text = "E"
+touchInteract.Visible = false
+touchInteract.Parent = screen
+ClientTouch.stylePrimaryButton(touchInteract)
+
+local function nearestPrompt(): ProximityPrompt?
+	local char = player.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return nil
+	end
+	local best: ProximityPrompt? = nil
+	local bestDist = math.huge
+	for _, inst in workspace:GetDescendants() do
+		if inst:IsA("ProximityPrompt") and inst.Enabled then
+			local attach = inst.Parent
+			if attach and attach:IsA("BasePart") then
+				local d = (hrp.Position - attach.Position).Magnitude
+				if d <= inst.MaxActivationDistance + 1 and d < bestDist then
+					bestDist = d
+					best = inst
+				end
+			end
+		end
+	end
+	return best
+end
+
+touchInteract.MouseButton1Click:Connect(function()
+	local prompt = nearestPrompt()
+	if not prompt then
+		return
+	end
+	prompt:InputHoldBegin()
+	if prompt.HoldDuration <= 0 then
+		prompt:InputHoldEnd()
+	end
+end)
+
+local function startOnboardTimer()
+	if onboardTimerStarted then
+		return
+	end
+	onboardTimerStarted = true
+	say("ms_cold")
+	task.delay(12, function()
+		say("ms_controls")
+	end)
+	task.delay(50, function()
+		say("ms_goal")
+	end)
+end
 
 local endingFrame = Instance.new("Frame")
 endingFrame.Size = UDim2.new(0, 320, 0, 140)
@@ -214,9 +417,20 @@ local function refreshQuest()
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
 	if step then
-		questLabel.Text = step.objective[lang()] or step.objective.en or st.activeStepId
+		local langCode = lang()
+		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
 		if step.angelina then
-			say(step.angelina :: AngelinaLines.Context)
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
+			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+		end
+		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
+		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
+		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
+		msForkFrame.Visible = st.activeStepId == "ms_fork"
+		msSymbolFrame.Visible = st.activeStepId == "ms_symbols"
+		if st.activeStepId == "ms_cold_open" and not onboardTimerStarted then
+			startOnboardTimer()
 		end
 	else
 		questLabel.Text = st.activeQuestId .. " / " .. st.activeStepId
@@ -251,6 +465,22 @@ profileUpdated.OnClientEvent:Connect(function(p)
 	refreshEndings()
 end)
 
+local function fireMsEvent(st: any, parent: Instance?)
+	local msEvent = parent and parent:GetAttribute("MsEvent")
+	if type(msEvent) ~= "string" then
+		return false
+	end
+	if parent and parent.Name == "ms_stall" and st.activeStepId == "ms_companion" then
+		requestAction:FireServer("quest_event", "ms_companion_meet")
+		return true
+	end
+	if QuestEngine.stepExpectsEvent(st, msEvent) then
+		requestAction:FireServer("quest_event", msEvent)
+		return true
+	end
+	return false
+end
+
 local function bindPrompt(prompt: ProximityPrompt)
 	if prompt:GetAttribute("Bound") then
 		return
@@ -262,8 +492,11 @@ local function bindPrompt(prompt: ProximityPrompt)
 		end
 		local st = profile.story
 		local parent = prompt.Parent
+		if st.activeQuestId == QuestTable.MS_CH1 and fireMsEvent(st, parent) then
+			return
+		end
 		local npcId = parent and parent:GetAttribute("NpcId")
-		if not interactDone then
+		if st.activeQuestId == QuestTable.CH0 and not interactDone then
 			interactDone = true
 			requestAction:FireServer("quest_event", "ch0_interact_done")
 		end
@@ -272,13 +505,32 @@ local function bindPrompt(prompt: ProximityPrompt)
 		elseif npcId == "npc_shnurok" then
 			requestAction:FireServer("quest_event", "ch0_pet_shnurok")
 		elseif npcId == "npc_razor" then
-			if st.activeStepId == "ch0_s_razor" then
+			if st.activeQuestId == QuestTable.MS_CH1 then
+				if st.activeStepId == "ms_chains" then
+					requestAction:FireServer("quest_event", "ms_chains_heard")
+				elseif st.activeStepId == "ms_conflict" then
+					requestAction:FireServer("quest_event", "ms_conflict_done")
+				elseif st.activeStepId == "ms_warning" then
+					requestAction:FireServer("quest_event", "ms_warning_heard")
+				elseif st.activeStepId == "ms_razor_resolved" then
+					local path = st.decisions and st.decisions["ms_razor_path"]
+					if path == "outwit" or path == "negotiate" then
+						requestAction:FireServer("quest_event", "ms_razor_resolved")
+					elseif path == "beat" then
+						requestAction:FireServer("duel_start")
+					end
+				elseif st.activeStepId == "ms_tower_duel" then
+					requestAction:FireServer("duel_start")
+				end
+			elseif st.activeStepId == "ch0_s_razor" then
 				requestAction:FireServer("quest_event", "ch0_razor_talk")
 			elseif st.activeQuestId == "q_initiation_pay" and st.activeStepId == "s2" then
 				requestAction:FireServer("pay_initiation")
 			elseif st.activeQuestId == "q_initiation_duel" then
 				requestAction:FireServer("duel_start")
 			end
+		elseif npcId == "npc_spark" and st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_sparks" then
+			requestAction:FireServer("quest_event", "ms_sparks_heard")
 		elseif npcId == "npc_gravedigger" then
 			requestAction:FireServer("cemetery_job")
 		elseif npcId == "npc_zoya" then
@@ -385,6 +637,9 @@ RunService.Heartbeat:Connect(function()
 	end
 	if st.activeStepId == "ch0_s_street" and hrp.Position.X > 55 then
 		requestAction:FireServer("quest_event", "ch0_enter_street")
+	end
+	if st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_street" and hrp.Position.X > 55 then
+		requestAction:FireServer("quest_event", "ms_enter_street")
 	end
 	if st.activeQuestId == "q_ch4_castle" and st.activeStepId == "ch4_s_enter" and hrp.Position.X < -50 then
 		requestAction:FireServer("ch4_enter")

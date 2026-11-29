@@ -72,6 +72,11 @@ function ProfileService.startSession(userId: number): (Session?, string?)
 	if not profile then
 		return nil, err
 	end
+	if RunService:IsStudio() and workspace:GetAttribute("PunkMeResetStory") == true then
+		local lang = profile.language
+		profile = ProfileSchema.defaultProfile()
+		profile.language = lang
+	end
 	local session: Session = {
 		profile = profile,
 		locked = true,

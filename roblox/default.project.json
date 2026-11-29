@@ -16,22 +16,30 @@
       }
     },
     "ServerScriptService": {
+      "$className": "ServerScriptService",
       "$path": "src/ServerScriptService"
     },
     "ServerStorage": {
+      "$className": "ServerStorage",
       "$path": "src/ServerStorage"
     },
     "StarterPlayer": {
+      "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$path": "src/StarterPlayer/StarterPlayerScripts"
       }
     },
     "StarterGui": {
+      "$className": "StarterGui",
       "$path": "src/StarterGui"
     },
     "Workspace": {
       "$properties": {
-        "StreamingEnabled": true
+        "StreamingEnabled": false
+      },
+      "$attributes": {
+        "PunkMeAutoPlaytest": false,
+        "PunkMeResetStory": true
       },
       "World": {
         "$path": "src/Workspace"
@@ -40,8 +48,12 @@
     "Lighting": {
       "$properties": {
         "ClockTime": 21,
-        "Brightness": 2,
-        "GlobalShadows": true
+        "Brightness": 3,
+        "GlobalShadows": true,
+        "Ambient": [0.176, 0.098, 0.216],
+        "OutdoorAmbient": [0.118, 0.078, 0.157],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.4
       }
     },
     "SoundService": {

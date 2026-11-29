@@ -22,6 +22,7 @@ local SessionRegistry = require("../../src/ReplicatedStorage/Shared/SessionRegis
 local ReceiptStore = require("../../src/ReplicatedStorage/Shared/ReceiptStore")
 local DataStoreScope = require("../../src/ReplicatedStorage/Shared/DataStoreScope")
 local QuestTable = require("../../src/ReplicatedStorage/Config/QuestTable")
+local MissingSignalEngine = require("../../src/ReplicatedStorage/Shared/MissingSignalEngine")
 
 local passed = 0
 
@@ -83,10 +84,22 @@ test("ending logic deal needs count rel", function()
 	assertEq(EndingLogic.canPick(st, "ending_count_deal"), true, "ok")
 end)
 
-test("ch0 step advance", function()
+test("missing signal cold open", function()
 	local st = QuestEngine.defaultStoryState()
-	local ok, _ = QuestEngine.tryCompleteEvent(st, "ch0_look_room")
+	assertEq(st.activeQuestId, QuestTable.MS_CH1, "quest")
+	local ok, _ = QuestEngine.tryCompleteEvent(st, "ms_cold_open_done")
 	assertEq(ok, true, "ok")
+	assertEq(st.activeStepId, "ms_phone", "phone")
+end)
+
+test("missing signal symbol order", function()
+	local ok, n = MissingSignalEngine.submitSymbol(0, "house")
+	assertEq(ok, true, "h")
+	ok, n = MissingSignalEngine.submitSymbol(n, "chain")
+	assertEq(ok, true, "c")
+	ok, n = MissingSignalEngine.submitSymbol(n, "spark")
+	assertEq(MissingSignalEngine.symbolsComplete(n), true, "done")
+	assertEq(MissingSignalEngine.submitSymbol(1, "spark"), false, "wrong")
 end)
 
 test("migrate v4 to v5", function()

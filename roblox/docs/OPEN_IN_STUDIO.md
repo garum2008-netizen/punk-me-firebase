@@ -16,7 +16,9 @@ cd roblox
 ./scripts/check.sh   # StyLua, Selene, lune, rojo build
 ```
 
-Файл: **`roblox/build/PunkMeAngel_Ep1.rbxlx`** (копия для релиза: `roblox/release/` — по готовности t105u §9).
+Файл: **`roblox/build/PunkMeAngel_Ep1.rbxlx`**; порт Missing Signal: **`roblox/release/PunkMeAngel_Ep1_port.rbxlx`**.
+
+**Пустая сцена в Edit:** папка `Workspace.World` намеренно пуста до **Play (F5)** — геометрия создаётся сервером через `WorldBuilder.build()`. В Edit виден только `EditPreview` (подсказка). Не путать с «пустым портом».
 
 ### Live sync (правки кода)
 

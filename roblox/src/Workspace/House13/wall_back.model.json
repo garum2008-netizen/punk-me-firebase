@@ -1,0 +1,23 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "wall_back",
+    "Anchored": true,
+    "Size": [
+      40,
+      14,
+      1
+    ],
+    "Position": [
+      0,
+      7,
+      -20
+    ],
+    "Color": [
+      0.12549019607843137,
+      0.047058823529411764,
+      0.18823529411764706
+    ],
+    "Material": "Concrete"
+  }
+}

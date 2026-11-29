@@ -3,8 +3,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RigFactory = require(script.Parent.RigFactory)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
+local WorldTheme = require(script.Parent.WorldTheme)
+local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 
 local WorldBuilder = {}
+
+function WorldBuilder.isPrebuilt(parent: Folder): boolean
+	if parent:GetAttribute("PunkMePrebaked") == true and parent:FindFirstChild("House13") ~= nil then
+		return true
+	end
+	-- Rojo-baked tree: attribute on World plus non-trivial geometry
+	if parent:FindFirstChild("House13") and #parent:GetChildren() >= 1 then
+		local house = parent:FindFirstChild("House13") :: Folder
+		return house:FindFirstChild("Floor") ~= nil or house:FindFirstChildWhichIsA("SpawnLocation") ~= nil
+	end
+	return false
+end
 
 local function makePart(props: {
 	Name: string,
@@ -33,6 +47,46 @@ local function addZone(parent: Instance, name: string, size: Vector3, position: 
 	return z
 end
 
+local function addSurfaceText(parent: BasePart, text: string)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.Parent = parent
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = WorldTheme.NeonPink
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = text
+	label.Parent = sg
+end
+
+local function buildNeonWindow(parent: Instance, position: Vector3, size: Vector3)
+	local frame = makePart({
+		Name = "neon_window",
+		Size = size,
+		Position = position,
+		Color = WorldTheme.VioletWall,
+		Parent = parent,
+	})
+	frame.Material = Enum.Material.SmoothPlastic
+	for x = 0, 2 do
+		for y = 0, 2 do
+			local tile = makePart({
+				Name = "win_tile",
+				Size = Vector3.new(size.X / 4, size.Y / 4, 0.2),
+				Position = position
+					+ Vector3.new(-size.X / 3 + x * (size.X / 3.2), -size.Y / 3 + y * (size.Y / 3.2), -size.Z / 2),
+				Color = if (x + y) % 2 == 0 then WorldTheme.NeonCyan else WorldTheme.NeonYellow,
+				Parent = parent,
+			})
+			tile.Material = Enum.Material.Neon
+			tile.Transparency = 0.1
+		end
+	end
+	return frame
+end
+
 local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 	local post = makePart({
 		Name = spotId,
@@ -50,25 +104,130 @@ local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 end
 
 function WorldBuilder.build(parent: Folder)
+	if WorldBuilder.isPrebuilt(parent) then
+		print("[PunkMeServer] WorldBuilder: pre-baked world present, skip rebuild")
+		WorldDiagnostics.publish(parent)
+		return
+	end
+	print("[PunkMeServer] WorldBuilder.build")
 	parent:ClearAllChildren()
 
 	local house = Instance.new("Folder")
 	house.Name = "House13"
 	house.Parent = parent
+	local sign = makePart({
+		Name = "sign_dom13",
+		Size = Vector3.new(6, 2, 0.4),
+		Position = Vector3.new(-5, 7, -20),
+		Color = WorldTheme.VioletDark,
+		Parent = house,
+	})
+	sign.Material = Enum.Material.Neon
+	addSurfaceText(sign, "ДОМ 13")
 	makePart({
 		Name = "Floor",
 		Size = Vector3.new(40, 1, 40),
 		Position = Vector3.new(0, 0, 0),
-		Color = Color3.fromRGB(55, 50, 60),
+		Color = WorldTheme.VioletDark,
 		Parent = house,
 	})
-	addZone(house, "zone_room", Vector3.new(18, 8, 18), Vector3.new(-12, 4, -12), Color3.fromRGB(120, 80, 200))
-	addZone(house, "zone_hall", Vector3.new(20, 8, 20), Vector3.new(8, 4, 0), Color3.fromRGB(80, 120, 200))
+	makePart({
+		Name = "rug",
+		Size = Vector3.new(14, 0.2, 10),
+		Position = Vector3.new(-2, 0.6, -6),
+		Color = WorldTheme.FloorMagenta,
+		Parent = house,
+	})
+	for _, wall in {
+		{ "wall_back", Vector3.new(40, 14, 1), Vector3.new(0, 7, -20) },
+		{ "wall_left", Vector3.new(1, 14, 40), Vector3.new(-20, 7, 0) },
+		{ "wall_right", Vector3.new(1, 14, 40), Vector3.new(20, 7, 0) },
+	} do
+		makePart({
+			Name = wall[1],
+			Size = wall[2],
+			Position = wall[3],
+			Color = WorldTheme.VioletWall,
+			Parent = house,
+		})
+	end
+	buildNeonWindow(house, Vector3.new(-14, 8, -19.5), Vector3.new(6, 8, 0.4))
+	buildNeonWindow(house, Vector3.new(8, 8, -19.5), Vector3.new(4, 6, 0.4))
+	local bed = makePart({
+		Name = "bed",
+		Size = Vector3.new(6, 1, 8),
+		Position = Vector3.new(10, 1.5, -12),
+		Color = Color3.fromRGB(40, 20, 60),
+		Parent = house,
+	})
+	local shelf = makePart({
+		Name = "shelf",
+		Size = Vector3.new(5, 0.4, 1),
+		Position = Vector3.new(-14, 6, -18),
+		Color = Color3.fromRGB(30, 20, 40),
+		Parent = house,
+	})
+	for i, c in { WorldTheme.NeonCyan, WorldTheme.NeonPink, WorldTheme.PlayerCobalt } do
+		makePart({
+			Name = "book_" .. i,
+			Size = Vector3.new(0.4, 1, 0.6),
+			Position = Vector3.new(-15 + i, 6.8, -18),
+			Color = c,
+			Parent = house,
+		})
+	end
+	local lampBase = makePart({
+		Name = "ms_lamp_post",
+		Size = Vector3.new(0.4, 5, 0.4),
+		Position = Vector3.new(6, 2.5, -8),
+		Color = Color3.fromRGB(20, 20, 25),
+		Parent = house,
+	})
+	local lampShade = makePart({
+		Name = "ms_lamp",
+		Size = Vector3.new(2.2, 1.4, 2.2),
+		Position = Vector3.new(6, 5.2, -8),
+		Color = Color3.fromRGB(255, 255, 240),
+		Parent = house,
+	})
+	lampShade.Material = Enum.Material.Neon
+	lampShade.Shape = Enum.PartType.Ball
+	local lampLight = Instance.new("PointLight")
+	lampLight.Brightness = 2
+	lampLight.Range = 14
+	lampLight.Color = Color3.fromRGB(255, 200, 255)
+	lampLight.Parent = lampShade
+	local phone = makePart({
+		Name = "ms_phone",
+		Size = Vector3.new(1.2, 0.2, 2),
+		Position = Vector3.new(-12, 5, -17),
+		Color = Color3.fromRGB(30, 30, 35),
+		Parent = house,
+	})
+	addSurfaceText(phone, "ТЕЛЕФОН / запись")
+	local cat = makePart({
+		Name = "window_cat",
+		Size = Vector3.new(1.2, 1, 1.8),
+		Position = Vector3.new(-13, 6, -18),
+		Color = Color3.fromRGB(10, 10, 12),
+		Parent = house,
+	})
+	for _, eye in { -0.2, 0.2 } do
+		makePart({
+			Name = "cat_eye",
+			Size = Vector3.new(0.2, 0.2, 0.2),
+			Position = Vector3.new(-13 + eye, 6.3, -17.4),
+			Color = Color3.fromRGB(80, 255, 120),
+			Parent = house,
+		}).Material = Enum.Material.Neon
+	end
+	addZone(house, "zone_room", Vector3.new(18, 8, 18), Vector3.new(-12, 4, -12), WorldTheme.NeonPink)
+	addZone(house, "zone_hall", Vector3.new(20, 8, 20), Vector3.new(8, 4, 0), WorldTheme.NeonCyan)
 	makePart({
 		Name = "marker_move",
 		Size = Vector3.new(4, 1, 4),
 		Position = Vector3.new(15, 1, 0),
-		Color = Color3.fromRGB(255, 220, 80),
+		Color = WorldTheme.NeonYellow,
 		Parent = house,
 	})
 	local spawn = Instance.new("SpawnLocation")
@@ -76,9 +235,49 @@ function WorldBuilder.build(parent: Folder)
 	spawn.Position = Vector3.new(-5, 3, -5)
 	spawn.Anchored = true
 	spawn.Neutral = true
+	spawn.Enabled = true
+	spawn.BrickColor = BrickColor.new("Hot pink")
 	spawn.Parent = house
-	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(18, 0, 8), "Talk")
-	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-18, 0, -8), "Pet")
+	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(14, 0, -10), "Talk")
+	local angelinaStand = makePart({
+		Name = "angelina_marker",
+		Size = Vector3.new(1, 6, 1),
+		Position = Vector3.new(-14, 3, -14),
+		Color = WorldTheme.AngelinaHair,
+		Parent = house,
+	})
+	angelinaStand.Material = Enum.Material.Neon
+	WorldTheme.addNeonLabel(angelinaStand, "Ангелина", Vector3.new(0, 1, 0))
+	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-16, 0, -6), "Pet")
+
+	local function addMsProp(parent: Instance, name: string, position: Vector3, eventId: string, label: string)
+		local post = makePart({
+			Name = name,
+			Size = Vector3.new(3, 3, 1),
+			Position = position,
+			Color = Color3.fromRGB(255, 180, 120),
+			Parent = parent,
+		})
+		post:SetAttribute("MsEvent", eventId)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = label
+		prompt.ObjectText = "Missing Signal"
+		prompt.MaxActivationDistance = 12
+		prompt.Parent = post
+	end
+	phone:SetAttribute("MsEvent", "ms_phone_done")
+	local phonePrompt = Instance.new("ProximityPrompt")
+	phonePrompt.ActionText = "Смотреть телефон"
+	phonePrompt.ObjectText = "Missing Signal"
+	phonePrompt.MaxActivationDistance = 12
+	phonePrompt.Parent = phone
+	lampShade:SetAttribute("MsEvent", "ms_lamp_done")
+	local lampPrompt = Instance.new("ProximityPrompt")
+	lampPrompt.ActionText = "Лампа"
+	lampPrompt.ObjectText = "Missing Signal"
+	lampPrompt.MaxActivationDistance = 12
+	lampPrompt.Parent = lampShade
+	addMsProp(house, "ms_blackout_trigger", Vector3.new(0, 2, 0), "ms_blackout_done", "Темнота")
 
 	local street = Instance.new("Folder")
 	street.Name = "Street"
@@ -87,10 +286,28 @@ function WorldBuilder.build(parent: Folder)
 		Name = "StreetFloor",
 		Size = Vector3.new(60, 1, 30),
 		Position = Vector3.new(80, 0, 0),
-		Color = Color3.fromRGB(45, 45, 50),
+		Color = WorldTheme.StreetAsphalt,
 		Parent = street,
 	})
-	addZone(street, "zone_street", Vector3.new(55, 10, 28), Vector3.new(80, 5, 0), Color3.fromRGB(255, 100, 180))
+	for i, pos in { Vector3.new(65, 8, 12), Vector3.new(95, 10, -8) } do
+		local building = makePart({
+			Name = "building_" .. i,
+			Size = Vector3.new(18, 16, 14),
+			Position = pos,
+			Color = WorldTheme.VioletWall,
+			Parent = street,
+		})
+		buildNeonWindow(street, pos + Vector3.new(0, 2, -7), Vector3.new(6, 6, 0.3))
+		local awning = makePart({
+			Name = "awning_" .. i,
+			Size = Vector3.new(18, 0.4, 3),
+			Position = pos + Vector3.new(0, -6, 9),
+			Color = WorldTheme.NeonPink,
+			Parent = street,
+		})
+		awning.Material = Enum.Material.Neon
+	end
+	addZone(street, "zone_street", Vector3.new(55, 10, 28), Vector3.new(80, 5, 0), WorldTheme.NeonPink)
 	RigFactory.spawnNpc(street, "npc_razor", Vector3.new(70, 0, 5), "Talk")
 	local shop = makePart({
 		Name = "Shop",
@@ -111,6 +328,25 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(50, 50, 55),
 		Parent = city,
 	})
+	RigFactory.spawnNpc(city, "npc_spark", Vector3.new(85, 0, -55), "Talk")
+	local stall = makePart({
+		Name = "ms_stall",
+		Size = Vector3.new(5, 4, 4),
+		Position = Vector3.new(78, 2, -58),
+		Color = WorldTheme.NeonPink,
+		Parent = city,
+	})
+	stall.Material = Enum.Material.Neon
+	addSurfaceText(stall, "ЛАРЁК")
+	stall:SetAttribute("MsEvent", "ms_radio_found")
+	local stallPrompt = Instance.new("ProximityPrompt")
+	stallPrompt.ActionText = "Ларёк / радио"
+	stallPrompt.ObjectText = "Missing Signal"
+	stallPrompt.MaxActivationDistance = 12
+	stallPrompt.Parent = stall
+	addMsProp(city, "ms_generator", Vector3.new(82, 2, -72), "ms_generator_on", "Генератор")
+	addMsProp(city, "ms_tower_screen", Vector3.new(88, 6, -65), "ms_twist_seen", "Башня")
+	addMsProp(city, "ms_finale", Vector3.new(86, 2, -62), "ms_ch1_complete", "Финал гл.1")
 
 	local flyers = Instance.new("Folder")
 	flyers.Name = "FlyerSpots"
@@ -143,6 +379,16 @@ function WorldBuilder.build(parent: Folder)
 	})
 	RigFactory.spawnNpc(cemetery, "npc_gravedigger", Vector3.new(-5, 0, 125), "Work")
 	RigFactory.spawnNpc(cemetery, "npc_ghost", Vector3.new(10, 0, 130), "Help")
+	addMsProp(cemetery, "ms_crypt_gate", Vector3.new(5, 2, 118), "ms_crypt_entered", "Войти в ход")
+	makePart({
+		Name = "ms_symbols",
+		Size = Vector3.new(6, 4, 1),
+		Position = Vector3.new(-8, 2, 135),
+		Color = Color3.fromRGB(120, 100, 180),
+		Parent = cemetery,
+	}):SetAttribute("ZoneId", "ms_symbols")
+	addMsProp(cemetery, "ms_cctv", Vector3.new(12, 3, 128), "ms_cctv_seen", "Камера")
+	addMsProp(cemetery, "ms_earpiece", Vector3.new(0, 2, 132), "ms_comms_done", "Наушник")
 	local crypt = makePart({
 		Name = "obj_crypt_site",
 		Size = Vector3.new(12, 2, 12),
@@ -242,6 +488,8 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(70, 90, 60),
 		Parent = castle,
 	}):SetAttribute("ZoneId", "zone_zombie_house")
+
+	WorldDiagnostics.publish(parent)
 end
 
 return WorldBuilder

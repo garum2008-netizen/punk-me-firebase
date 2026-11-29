@@ -1,0 +1,23 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "ms_lamp",
+    "Anchored": true,
+    "Size": [
+      2.2,
+      1.4,
+      2.2
+    ],
+    "Position": [
+      6,
+      5.2,
+      -8
+    ],
+    "Color": [
+      1.0,
+      1.0,
+      0.9411764705882353
+    ],
+    "Material": "Neon"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "Floor",
+    "Anchored": true,
+    "Size": [
+      40,
+      1,
+      40
+    ],
+    "Position": [
+      0,
+      0,
+      0
+    ],
+    "Color": [
+      0.07058823529411765,
+      0.03137254901960784,
+      0.10980392156862745
+    ],
+    "Material": "Concrete"
+  }
+}

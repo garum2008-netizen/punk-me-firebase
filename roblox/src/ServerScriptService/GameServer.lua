@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileService = require(script.Parent.ProfileService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
+local LightingSetup = require(script.Parent.LightingSetup)
 local MonetizationService = require(script.Parent.MonetizationService)
 local StoryHandlers = require(script.Parent.StoryHandlers)
 local DuelService = require(script.Parent.DuelService)
@@ -13,11 +14,40 @@ local NpcInteractService = require(script.Parent.NpcInteractService)
 local RemoteValidation = require(ReplicatedStorage.Shared.RemoteValidation)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
+local QuestTable = require(ReplicatedStorage.Config.QuestTable)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local EndingScenes = require(ReplicatedStorage.Config.EndingScenes)
 local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
 local SceneTriggers = require(ReplicatedStorage.Shared.SceneTriggers)
 local GameServer = {}
+
+local function teleportToHouse13(player: Player, worldFolder: Folder)
+	local house = worldFolder:FindFirstChild("House13")
+	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	if not spawn then
+		warn("[PunkMeServer] No SpawnLocation in House13")
+		return
+	end
+	local char = player.Character
+	if not char then
+		return
+	end
+	local hrp = char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hrp then
+		return
+	end
+	hrp.CFrame = spawn.CFrame * CFrame.new(0, 3, 0)
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = false
+	end
+	print(
+		"[PunkMeServer] Spawned",
+		player.Name,
+		"at",
+		string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z)
+	)
+end
 
 local GUARDED_ACTIONS: { [string]: boolean } = {
 	duel_start = true,
@@ -175,7 +205,14 @@ function GameServer.setupRemotes()
 		elseif action == "cemetery_job" then
 			ok = StoryHandlers.handleCemeteryJob(profile)
 		elseif action == "duel_start" then
-			if profile.story.activeQuestId == "q_initiation_duel" then
+			local ms = profile.story.activeQuestId == QuestTable.MS_CH1
+			local msDuel = ms
+				and (
+					profile.story.activeStepId == "ms_razor_resolved"
+						and profile.story.decisions["ms_razor_path"] == "beat"
+					or profile.story.activeStepId == "ms_tower_duel"
+				)
+			if profile.story.activeQuestId == "q_initiation_duel" or msDuel then
 				local started, state = DuelService.startDuel(player.UserId, "npc_razor")
 				if started and state then
 					duelUpdate:FireClient(player, state)
@@ -269,6 +306,21 @@ function GameServer.setupRemotes()
 			end
 		elseif action == "pay_initiation" then
 			ok = StoryHandlers.handleEvent(profile, "event:pay_initiation_fee")
+		elseif action == "ms_razor_choice" then
+			local path = RemoteValidation.validateEnum(payload, { "beat", "outwit", "negotiate" })
+			if path then
+				ok = StoryHandlers.handleMsRazorChoice(profile, path)
+			end
+		elseif action == "ms_symbol" then
+			local mark = RemoteValidation.validateEnum(payload, { "house", "chain", "spark" })
+			if mark then
+				ok = StoryHandlers.handleMsSymbol(profile, mark)
+			end
+		elseif action == "ms_fork" then
+			local fork = RemoteValidation.validateEnum(payload, { "wrong", "right" })
+			if fork then
+				ok = StoryHandlers.handleMsFork(profile, fork)
+			end
 		end
 
 		if ok then
@@ -300,13 +352,37 @@ function GameServer.setupRemotes()
 end
 
 function GameServer.onPlayerAdded(player: Player)
+	local RunService = game:GetService("RunService")
 	local session, err = ProfileService.startSession(player.UserId)
-	if not session then
+	if not session and RunService:IsStudio() then
+		warn("[PunkMeServer] Profile load failed in Studio, using default profile:", err)
+		local ProfileSchema = require(game.ReplicatedStorage.Shared.ProfileSchema)
+		local SessionRegistry = require(game.ReplicatedStorage.Shared.SessionRegistry)
+		local fresh = ProfileSchema.defaultProfile()
+		if workspace:GetAttribute("PunkMeResetStory") == true then
+			fresh = ProfileSchema.defaultProfile()
+		end
+		session = {
+			profile = fresh,
+			locked = true,
+			userId = player.UserId,
+		}
+		SessionRegistry.startSession(player.UserId, session)
+	elseif not session then
 		player:Kick("Save load failed: " .. tostring(err))
 		return
 	end
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
+	local world = workspace:FindFirstChild("World") :: Folder?
+	if world and (workspace:GetAttribute("PunkMeWorldBuilt") == true or world:FindFirstChild("House13") ~= nil) then
+		task.defer(function()
+			if not player.Character then
+				player.CharacterAdded:Wait()
+			end
+			teleportToHouse13(player, world)
+		end)
+	end
 end
 
 function GameServer.onPlayerRemoving(player: Player)
@@ -319,10 +395,27 @@ function GameServer.onPlayerRemoving(player: Player)
 end
 
 function GameServer.start()
+	print("[PunkMeServer] GameServer.start")
+	local prebuilt = false
+	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
-	local worldFolder = workspace:WaitForChild("World") :: Folder
+	local worldFolder = workspace:FindFirstChild("World") :: Folder?
+	if not worldFolder then
+		worldFolder = Instance.new("Folder")
+		worldFolder.Name = "World"
+		worldFolder.Parent = workspace
+	end
+	prebuilt = WorldBuilder.isPrebuilt(worldFolder)
 	WorldBuilder.build(worldFolder)
+	local preview = workspace:FindFirstChild("EditPreview")
+	if preview and preview:IsA("Folder") then
+		preview:Destroy()
+	end
+	workspace:SetAttribute("PunkMeWorldBuilt", true)
+	workspace:SetAttribute("PunkMeServerBooted", true)
+	print("[PunkMeServer] World ready; prebuilt=", prebuilt)
+	print("[PunkMeServer] World built", #worldFolder:GetDescendants(), "instances")
 	GameServer.setupRemotes()
 	Players.PlayerAdded:Connect(GameServer.onPlayerAdded)
 	Players.PlayerRemoving:Connect(GameServer.onPlayerRemoving)

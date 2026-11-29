@@ -131,6 +131,264 @@ return {
       </Item>
       <Item class="ModuleScript" referent="7">
         <Properties>
+          <string name="Name">MissingSignalQuest</string>
+          <string name="Source">--!strict
+--[[
+	House 13: The Missing Signal — глава 1 Roblox.
+	Синхрон с data/story/missing-signal/screenplay.json @ PR #79.
+]]
+
+export type Lang = "ru" | "uk" | "en" | "da"
+
+local QUEST_ID = "q_ms_missing_signal"
+
+local function obj(ru: string, en: string, da: string): { [Lang]: string }
+	return { ru = ru, uk = ru, en = en, da = da }
+end
+
+local def = {
+	id = QUEST_ID,
+	chapter = 1,
+	startWhen = "new_player",
+	rewardGrantKey = "reward_ms_ch1",
+	nextQuestId = "q_ch2_hangout",
+	steps = {
+		{
+			id = "ms_cold_open",
+			completeEvent = "ms_cold_open_done",
+			objective = obj(
+				"АНГЕЛИНА ПРОПАЛА. Последний сигнал — Дом 13. Слушай запись.",
+				"ANGELINA IS MISSING. Last signal — House 13. Listen to the recording.",
+				"ANGELINA ER FORSVUNDET. Sidste signal — Hus 13. Lyt til optagelsen."
+			),
+			beacon = "zone_room",
+			angelina = "ms_cold",
+		},
+		{
+			id = "ms_phone",
+			completeEvent = "ms_phone_done",
+			objective = obj(
+				"Ангелины нет. На окне кот сторожит телефон. Посмотри запись.",
+				"No Angelina. A cat guards her phone on the sill. Watch the recording.",
+				"Ingen Angelina. En kat vogter telefonen. Se optagelsen."
+			),
+			beacon = "ms_phone",
+			angelina = "ms_goal",
+		},
+		{
+			id = "ms_blackout",
+			completeEvent = "ms_blackout_done",
+			objective = obj(
+				"Свет погас. В темноте найди лампу, о которой она говорила.",
+				"Lights out. In the dark find the lamp she named.",
+				"Lyset er slukket. Find lampen i mørket."
+			),
+			beacon = "ms_lamp",
+		},
+		{
+			id = "ms_lamp",
+			completeEvent = "ms_lamp_done",
+			objective = obj(
+				"Зажги лампу и прочитай запись под абажуром: дом, цепь, искра.",
+				"Light the lamp. Read the writing: house, chain, spark.",
+				"Tænd lampen. Læs tegnene: hus, kæde, gnist."
+			),
+			beacon = "ms_lamp",
+		},
+		{
+			id = "ms_street",
+			completeEvent = "ms_enter_street",
+			objective = obj(
+				"Выйди на улицу Тыквограда. Рейзор уже смотрит на тебя.",
+				"Go out to Pumpkingrad. Razor already sees you.",
+				"Gå ud i Græskarby. Razor ser dig allerede."
+			),
+			beacon = "zone_street",
+			angelina = "ms_controls",
+		},
+		{
+			id = "ms_chains",
+			completeEvent = "ms_chains_heard",
+			objective = obj(
+				"Слушай версию Ржавых Цепей у Рейзора.",
+				"Hear the Rusty Chains' version from Razor.",
+				"Hør De Rustne Kæders version fra Razor."
+			),
+			beacon = "npc_razor",
+		},
+		{
+			id = "ms_sparks",
+			completeEvent = "ms_sparks_heard",
+			objective = obj(
+				"На площади — Искра. Услышь вторую версию.",
+				"On the square — Spark. Hear the other side.",
+				"På pladsen — Gnist. Hør den anden side."
+			),
+			beacon = "npc_spark",
+		},
+		{
+			id = "ms_conflict",
+			completeEvent = "ms_conflict_done",
+			objective = obj(
+				"Две версии не сходятся. Вернись к Рейзору.",
+				"The two stories clash. Go back to Razor.",
+				"De to historier strider. Gå tilbage til Razor."
+			),
+			beacon = "npc_razor",
+		},
+		{
+			id = "ms_razor_choice",
+			completeEvent = "ms_razor_path_picked",
+			objective = obj(
+				"Ударить, перехитрить или показать запись с лампы?",
+				"Beat, outwit, or show the lamp writing?",
+				"Slå, overlist eller vis skriften fra lampen?"
+			),
+			beacon = "npc_razor",
+		},
+		{
+			id = "ms_razor_resolved",
+			completeEvent = "ms_razor_resolved",
+			objective = obj(
+				"Рейзор открыл проход под кладбище.",
+				"Razor gave you the passage under the cemetery.",
+				"Razor gav dig passagen under kirkegården."
+			),
+			beacon = "npc_razor",
+		},
+		{
+			id = "ms_crypt",
+			completeEvent = "ms_crypt_entered",
+			objective = obj(
+				"Войди в ход под кладбищем.",
+				"Enter the passage under the cemetery.",
+				"Gå ind i gangen under kirkegården."
+			),
+			beacon = "ms_crypt_gate",
+		},
+		{
+			id = "ms_symbols",
+			completeEvent = "ms_symbols_ok",
+			objective = obj(
+				"Три знака с лампы: дом, потом цепь, потом искра.",
+				"Three marks: house, then chain, then spark.",
+				"Tre tegn: hus, så kæde, så gnist."
+			),
+			beacon = "ms_symbols",
+		},
+		{
+			id = "ms_cctv",
+			completeEvent = "ms_cctv_seen",
+			objective = obj(
+				"Смотри запись камеры до конца.",
+				"Watch the camera recording to the end.",
+				"Se kameraoptagelsen til ende."
+			),
+			beacon = "ms_cctv",
+		},
+		{
+			id = "ms_comms",
+			completeEvent = "ms_comms_done",
+			objective = obj(
+				"Ответь в наушник — это живая Ангелина, тела ещё нет рядом.",
+				"Answer the earpiece — Angelina is alive, her body is not here yet.",
+				"Svar i øresneglen — Angelina er i live, kroppen er ikke her endnu."
+			),
+			beacon = "ms_earpiece",
+		},
+		{
+			id = "ms_fork",
+			completeEvent = "ms_fork_chosen",
+			objective = obj(
+				"Кухня дома 13 или площадь с башней?",
+				"House 13 kitchen or the square tower?",
+				"Hus 13s køkken eller pladsens tårn?"
+			),
+			beacon = "ms_fork",
+		},
+		{
+			id = "ms_companion",
+			completeEvent = "ms_companion_meet",
+			objective = obj(
+				"Настоящая Ангелина выходит из-за ларька — первое её тело за ночь.",
+				"The real Angelina steps out — her body for the first time tonight.",
+				"Den rigtige Angelina træder frem — første gang i nat."
+			),
+			beacon = "ms_stall",
+			angelina = "ms_companion",
+		},
+		{
+			id = "ms_radio",
+			completeEvent = "ms_radio_found",
+			objective = obj(
+				"Подними ткань ларька — под ней радио, не магазин.",
+				"Lift the stall cloth — radio underneath, not a shop.",
+				"Løft bodens stof — radioen gemmer sig der."
+			),
+			beacon = "ms_stall",
+		},
+		{
+			id = "ms_generator",
+			completeEvent = "ms_generator_on",
+			objective = obj(
+				"00:13. Включи генератор у башни — без монет и карт.",
+				"00:13. Start the tower generator — no coins or cards.",
+				"00:13. Start generatoren — ingen mønter."
+			),
+			beacon = "ms_generator",
+		},
+		{
+			id = "ms_tower_duel",
+			completeEvent = "ms_tower_duel_done",
+			objective = obj(
+				"Рейзор у башни. Смотри замах цепи — блок в миг взмаха.",
+				"Razor by the tower. Watch the chain wind-up — block in that moment.",
+				"Razor ved tårnet. Se kæde-opløbet — blokér i det øjeblik."
+			),
+			beacon = "npc_razor",
+			angelina = "duel",
+		},
+		{
+			id = "ms_warning",
+			completeEvent = "ms_warning_heard",
+			objective = obj(
+				"После боя слушай предупреждение Рейзора.",
+				"After the fight hear Razor's warning.",
+				"Efter kampen: hør Razors advarsel."
+			),
+			beacon = "npc_razor",
+		},
+		{
+			id = "ms_twist",
+			completeEvent = "ms_twist_seen",
+			objective = obj(
+				"На башне её лицо. Рядом стоит настоящая — это не один голос.",
+				"Her face on the tower. The real one beside you — not the same voice.",
+				"Hendes ansigt på tårnet. Den rigtige ved siden af dig."
+			),
+			beacon = "ms_tower_screen",
+		},
+		{
+			id = "ms_finale",
+			completeEvent = "ms_ch1_complete",
+			objective = obj(
+				"ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?",
+				"CHAPTER 2 — WHO IS THE REAL ANGELINA?",
+				"KAPITEL 2 — HVEM ER DEN RIGTIGE ANGELINA?"
+			),
+			beacon = "ms_tower_screen",
+		},
+	},
+}
+
+return {
+	QUEST_ID = QUEST_ID,
+	def = def,
+}</string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
           <string name="Name">MusicCatalog</string>
           <string name="Source"><![CDATA[--!strict
 --[[
@@ -151,7 +409,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">NpcVisuals</string>
           <string name="Source"><![CDATA[--!strict
@@ -177,7 +435,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">QuestTable</string>
           <string name="Source"><![CDATA[--!strict
@@ -210,9 +468,14 @@ export type EndingDef = {
 	title: { [Lang]: string },
 }
 
+local MissingSignalQuest = if script and script.Parent
+	then require(script.Parent.MissingSignalQuest)
+	else require("./MissingSignalQuest")
+
 local QuestTable = {}
 
 QuestTable.CH0 = "q_ch0_newbie"
+QuestTable.MS_CH1 = MissingSignalQuest.QUEST_ID
 QuestTable.CH1_CHOICE = "q_ch1_initiation_choice"
 QuestTable.CH2 = "q_ch2_hangout"
 QuestTable.CH3 = "q_ch3_cemetery_night"
@@ -222,6 +485,7 @@ QuestTable.INIT_DUEL = "q_initiation_duel"
 QuestTable.INIT_GRAFFITI = "q_initiation_graffiti"
 
 QuestTable.quests = {
+	[MissingSignalQuest.QUEST_ID] = MissingSignalQuest.def,
 	q_ch0_newbie = {
 		id = "q_ch0_newbie",
 		chapter = 0,
@@ -643,7 +907,7 @@ return QuestTable
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">SceneCatalog</string>
           <string name="Source"><![CDATA[--!strict
@@ -808,7 +1072,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">ShopCatalog</string>
           <string name="Source"><![CDATA[--!strict
@@ -848,7 +1112,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">VoiceManifest</string>
           <string name="Source"><![CDATA[--!strict
@@ -879,16 +1143,16 @@ return {
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="13">
+    <Item class="Folder" referent="14">
       <Properties>
         <string name="Name">Remotes</string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="14">
+    <Item class="Folder" referent="15">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">ActionGuards</string>
           <string name="Source"><![CDATA[--!strict
@@ -1027,18 +1291,54 @@ return ActionGuards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">AngelinaLines</string>
           <string name="Source"><![CDATA[--!strict
 local AngelinaLines = {}
 
 export type Lang = "ru" | "uk" | "en" | "da"
-export type Context = "welcome" | "move" | "interact" | "job" | "shop" | "duel" | "save" | "stuck"
+export type Context =
+	"welcome"
+	| "move"
+	| "interact"
+	| "job"
+	| "shop"
+	| "duel"
+	| "save"
+	| "stuck"
+	| "ms_cold"
+	| "ms_goal"
+	| "ms_controls"
+	| "ms_companion"
 
 local lines: { [Context]: { [Lang]: string } } = {
+	ms_cold = {
+		ru = "Если ты это слышишь — они уже нашли меня. Не верь нашивке с цепью. Цель вверху экрана.",
+		uk = "Якщо ти це чуєш — вони вже знайшли мене. Не вір нашивці з ланцюгом. Ціль зверху.",
+		en = "If you hear this — they already found me. Do not trust the chain patch. Your goal is at the top.",
+		da = "Hvis du hører det — har de allerede fundet mig. Stol ikke på kæde-mærket. Målet står øverst.",
+	},
+	ms_goal = {
+		ru = "Ангелины нет в комнате. Подойди к телефону на окне и нажми E или круглую кнопку.",
+		uk = "Ангеліни немає. Підійди до телефону на вікні й натисни E або круглу кнопку.",
+		en = "Angelina is not here. Go to the phone on the windowsill and press E or the round button.",
+		da = "Angelina er her ikke. Gå til telefonen og tryk E eller den runde knap.",
+	},
+	ms_controls = {
+		ru = "W A S D — идти, Space — прыжок, E — делать то, что написано в цели. На телефоне — джойстик и кнопка слева внизу.",
+		uk = "W A S D — рух, Space — стрибок, E — робити те, що в цілі. На телефоні — джойстик і кнопка зліва внизу.",
+		en = "W A S D — walk, Space — jump, E — do what the objective says. On phone — joystick and button bottom-left.",
+		da = "W A S D — gå, Space — hop, E — gør det målet siger. På mobil — joystick og knap nederst til venstre.",
+	},
+	ms_companion = {
+		ru = "Вот я. Не экран. Если увидишь моё лицо на башне — это не эти ноги и не этот голос.",
+		uk = "Ось я. Не екран. Якщо побачиш моє обличчя на башті — це не ці ноги й не цей голос.",
+		en = "Here I am. Not a screen. If you see my face on the tower, that is not these legs and not this voice.",
+		da = "Her er jeg. Ikke en skærm. Hvis du ser mit ansigt på tårnet, er det ikke de her ben.",
+	},
 	welcome = {
-		ru = "Привет! Я Ангелина. Сначала выбери образ — панки любят индивидуальность.",
+		ru = "Привет! Я Ангелина. Следуй цели вверху — я подскажу, если нажмёшь «Помоги».",
 		uk = "Привіт! Я Ангеліна. Спочатку обери образ — панки люблять індивідуальність.",
 		en = "Hi! I'm Angelina. Pick a look first — punks love personality.",
 		da = "Hej! Jeg er Angelina. Vælg et look først — punks elsker personlighed.",
@@ -1099,7 +1399,7 @@ return AngelinaLines
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">ClientTouch</string>
           <string name="Source"><![CDATA[--!strict
@@ -1122,7 +1422,7 @@ return ClientTouch
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">CryptBuildEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1166,7 +1466,7 @@ return CryptBuildEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">DataStoreScope</string>
           <string name="Source"><![CDATA[--!strict
@@ -1187,7 +1487,7 @@ return DataStoreScope
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">DuelEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1267,7 +1567,7 @@ return DuelEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Economy</string>
           <string name="Source"><![CDATA[--!strict
@@ -1332,7 +1632,7 @@ return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">EndingLogic</string>
           <string name="Source"><![CDATA[--!strict
@@ -1377,7 +1677,7 @@ return EndingLogic
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">FlyerEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1434,7 +1734,7 @@ return FlyerEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">GhostRiddleEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1468,7 +1768,7 @@ return GhostRiddleEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">HangoutEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1536,7 +1836,7 @@ return HangoutEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">HangoutMinigame</string>
           <string name="Source"><![CDATA[--!strict
@@ -1569,7 +1869,7 @@ return HangoutMinigame
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Localization</string>
           <string name="Source"><![CDATA[--!strict
@@ -1709,7 +2009,52 @@ return Localization
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
+        <Properties>
+          <string name="Name">MissingSignalEngine</string>
+          <string name="Source">--!strict
+local MissingSignalEngine = {}
+
+export type SymbolId = "house" | "chain" | "spark"
+export type RazorPath = "beat" | "outwit" | "negotiate"
+
+local SYMBOL_ORDER: { SymbolId } = { "house", "chain", "spark" }
+
+function MissingSignalEngine.submitSymbol(progress: number, mark: string): (boolean, number)
+	if progress &lt; 0 or progress &gt; 3 then
+		return false, progress
+	end
+	local expected = SYMBOL_ORDER[progress + 1]
+	if mark ~= expected then
+		return false, 0
+	end
+	local n = progress + 1
+	return true, n
+end
+
+function MissingSignalEngine.symbolsComplete(progress: number): boolean
+	return progress &gt;= 3
+end
+
+function MissingSignalEngine.isRazorPath(path: string): boolean
+	return path == "beat" or path == "outwit" or path == "negotiate"
+end
+
+function MissingSignalEngine.validateRazorResolve(path: RazorPath, duelWon: boolean, hasWriting: boolean): boolean
+	if path == "beat" then
+		return duelWon
+	elseif path == "outwit" then
+		return true
+	elseif path == "negotiate" then
+		return hasWriting
+	end
+	return false
+end
+
+return MissingSignalEngine</string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">NpcAnim</string>
           <string name="Source"><![CDATA[--!strict
@@ -1756,7 +2101,7 @@ return NpcAnim
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">ProfileMigrator</string>
           <string name="Source"><![CDATA[--!strict
@@ -1832,7 +2177,7 @@ return ProfileMigrator
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">ProfileSchema</string>
           <string name="Source"><![CDATA[--!strict
@@ -1914,6 +2259,8 @@ local function sanitizeStory(raw: any): QuestEngine.StoryState
 	base.ch0HouseZones = type(raw.ch0HouseZones) == "table" and raw.ch0HouseZones or base.ch0HouseZones
 	base.ghostRiddleStep = type(raw.ghostRiddleStep) == "number" and raw.ghostRiddleStep or 0
 	base.cryptPhase = type(raw.cryptPhase) == "number" and raw.cryptPhase or 0
+	base.msSymbolProgress =
+		type(raw.msSymbolProgress) == "number" and raw.msSymbolProgress or base.msSymbolProgress
 	return base
 end
 
@@ -1994,7 +2341,7 @@ return ProfileSchema
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">QuestEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -2032,14 +2379,15 @@ export type StoryState = {
 	ch0HouseZones: { [string]: boolean },
 	ghostRiddleStep: number,
 	cryptPhase: number,
+	msSymbolProgress: number,
 }
 
 function QuestEngine.defaultStoryState(): StoryState
 	return {
-		activeQuestId = QuestTable.CH0,
-		activeStepId = "ch0_s_awake",
+		activeQuestId = QuestTable.MS_CH1,
+		activeStepId = "ms_cold_open",
 		completedQuests = {},
-		chapter = 0,
+		chapter = 1,
 		chapterComplete = {},
 		decisions = {},
 		relationships = {
@@ -2060,6 +2408,7 @@ function QuestEngine.defaultStoryState(): StoryState
 		ch0HouseZones = {},
 		ghostRiddleStep = 0,
 		cryptPhase = 0,
+		msSymbolProgress = 0,
 	}
 end
 
@@ -2074,6 +2423,7 @@ end
 
 local REWARD_TABLE = {
 	reward_ch0_complete = { coins = 30, xp = 25, rel = { "razor", 5 } },
+	reward_ms_ch1 = { coins = 50, xp = 120, rel = { "razor", 8 } },
 	reward_initiation_pay = { xp = 50, rel = { "gang_rust", 10 } },
 	reward_initiation_duel = { xp = 60, rel = { "gang_rust", 15 } },
 	reward_initiation_graffiti = { xp = 45, rel = { "gang_rust", 10 } },
@@ -2149,6 +2499,11 @@ function QuestEngine.advanceStep(state: StoryState): (boolean, GrantResult?)
 		state.activeQuestId = QuestTable.CH1_CHOICE
 		local first = QuestTable.firstStep(QuestTable.CH1_CHOICE)
 		state.activeStepId = if first then first.id else ""
+	elseif state.activeQuestId == QuestTable.MS_CH1 then
+		state.chapterComplete[1] = true
+		state.chapter = 2
+		state.flags["ms_ch1_done"] = true
+		state.flags["companion"] = true
 	elseif quest.nextQuestId then
 		state.activeQuestId = quest.nextQuestId
 		local first = QuestTable.firstStep(quest.nextQuestId)
@@ -2240,7 +2595,7 @@ return QuestEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">ReceiptStore</string>
           <string name="Source"><![CDATA[--!strict
@@ -2278,7 +2633,7 @@ return ReceiptStore
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">RemoteValidation</string>
           <string name="Source"><![CDATA[--!strict
@@ -2338,7 +2693,7 @@ return RemoteValidation
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">SceneTriggers</string>
           <string name="Source"><![CDATA[--!strict
@@ -2382,7 +2737,7 @@ return SceneTriggers
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">SessionRegistry</string>
           <string name="Source"><![CDATA[--!strict
@@ -2421,7 +2776,7 @@ return SessionRegistry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">TowerPuzzle</string>
           <string name="Source"><![CDATA[--!strict
@@ -2457,7 +2812,7 @@ return TowerPuzzle
       </Item>
     </Item>
   </Item>
-  <Item class="Script" referent="37">
+  <Item class="Script" referent="39">
     <Properties>
       <string name="Name">ServerScriptService</string>
       <token name="RunContext">0</token>
@@ -2466,7 +2821,7 @@ local GameServer = require(script.GameServer)
 GameServer.start()
 ]]></string>
     </Properties>
-    <Item class="ModuleScript" referent="38">
+    <Item class="ModuleScript" referent="40">
       <Properties>
         <string name="Name">AvatarService</string>
         <string name="Source"><![CDATA[--!strict
@@ -2529,7 +2884,7 @@ return AvatarService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="39">
+    <Item class="ModuleScript" referent="41">
       <Properties>
         <string name="Name">DuelService</string>
         <string name="Source"><![CDATA[--!strict
@@ -2587,7 +2942,7 @@ return DuelService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="40">
+    <Item class="ModuleScript" referent="42">
       <Properties>
         <string name="Name">GameServer</string>
         <string name="Source"><![CDATA[--!strict
@@ -2605,6 +2960,7 @@ local NpcInteractService = require(script.Parent.NpcInteractService)
 local RemoteValidation = require(ReplicatedStorage.Shared.RemoteValidation)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
+local QuestTable = require(ReplicatedStorage.Config.QuestTable)
 local Economy = require(ReplicatedStorage.Shared.Economy)
 local EndingScenes = require(ReplicatedStorage.Config.EndingScenes)
 local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
@@ -2767,7 +3123,14 @@ function GameServer.setupRemotes()
 		elseif action == "cemetery_job" then
 			ok = StoryHandlers.handleCemeteryJob(profile)
 		elseif action == "duel_start" then
-			if profile.story.activeQuestId == "q_initiation_duel" then
+			local ms = profile.story.activeQuestId == QuestTable.MS_CH1
+			local msDuel = ms
+				and (
+					profile.story.activeStepId == "ms_razor_resolved"
+						and profile.story.decisions["ms_razor_path"] == "beat"
+					or profile.story.activeStepId == "ms_tower_duel"
+				)
+			if profile.story.activeQuestId == "q_initiation_duel" or msDuel then
 				local started, state = DuelService.startDuel(player.UserId, "npc_razor")
 				if started and state then
 					duelUpdate:FireClient(player, state)
@@ -2861,6 +3224,21 @@ function GameServer.setupRemotes()
 			end
 		elseif action == "pay_initiation" then
 			ok = StoryHandlers.handleEvent(profile, "event:pay_initiation_fee")
+		elseif action == "ms_razor_choice" then
+			local path = RemoteValidation.validateEnum(payload, { "beat", "outwit", "negotiate" })
+			if path then
+				ok = StoryHandlers.handleMsRazorChoice(profile, path)
+			end
+		elseif action == "ms_symbol" then
+			local mark = RemoteValidation.validateEnum(payload, { "house", "chain", "spark" })
+			if mark then
+				ok = StoryHandlers.handleMsSymbol(profile, mark)
+			end
+		elseif action == "ms_fork" then
+			local fork = RemoteValidation.validateEnum(payload, { "wrong", "right" })
+			if fork then
+				ok = StoryHandlers.handleMsFork(profile, fork)
+			end
 		end
 
 		if ok then
@@ -2927,7 +3305,7 @@ return GameServer
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="41">
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">MonetizationService</string>
         <string name="Source"><![CDATA[--!strict
@@ -2986,7 +3364,7 @@ return MonetizationService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">NpcAnimator</string>
         <string name="Source"><![CDATA[--!strict
@@ -3000,7 +3378,7 @@ return {
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">NpcInteractService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3028,7 +3406,7 @@ return NpcInteractService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">ProfileService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3149,7 +3527,7 @@ return ProfileService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">RigFactory</string>
         <string name="Source"><![CDATA[--!strict
@@ -3212,7 +3590,7 @@ return RigFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">StoryHandlers</string>
         <string name="Source"><![CDATA[--!strict
@@ -3230,8 +3608,11 @@ local CryptBuildEngine = require(ReplicatedStorage.Shared.CryptBuildEngine)
 local TowerPuzzle = require(ReplicatedStorage.Shared.TowerPuzzle)
 local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local WorldState = require(script.Parent.WorldState)
+local MissingSignalEngine = require(ReplicatedStorage.Shared.MissingSignalEngine)
 
 local StoryHandlers = {}
+
+local MS = QuestTable.MS_CH1
 
 local function applyGrants(profile: ProfileSchema.Profile, grant: QuestEngine.GrantResult)
 	if grant.granted then
@@ -3242,8 +3623,104 @@ local function applyGrants(profile: ProfileSchema.Profile, grant: QuestEngine.Gr
 	end
 end
 
+local function tryMissingSignal(story: QuestEngine.StoryState, eventId: string): boolean?
+	if story.activeQuestId ~= MS then
+		return nil
+	end
+	if eventId == "ms_lamp_done" then
+		story.flags["writing_seen"] = true
+	elseif eventId == "ms_companion_meet" then
+		story.flags["companion"] = true
+	elseif eventId == "ms_twist_seen" then
+		story.flags["twist_seen"] = true
+	elseif eventId == "ms_generator_on" then
+		story.flags["generator_on"] = true
+	elseif eventId == "ms_ch1_complete" then
+		story.flags["ms_ch1_done"] = true
+	end
+	if eventId == "ms_razor_resolved" then
+		if story.activeStepId ~= "ms_razor_resolved" then
+			return false
+		end
+		local path = story.decisions["ms_razor_path"]
+		if path == "beat" and not story.flags["ms_duel_won"] then
+			return false
+		end
+		if path == "negotiate" and not story.flags["writing_seen"] then
+			return false
+		end
+	end
+	return nil
+end
+
+function StoryHandlers.handleMsRazorChoice(profile: ProfileSchema.Profile, path: string): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS or story.activeStepId ~= "ms_razor_choice" then
+		return false
+	end
+	if not MissingSignalEngine.isRazorPath(path) then
+		return false
+	end
+	if not QuestEngine.setDecision(story, "ms_razor_path", path) then
+		return false
+	end
+	local ok, grant = QuestEngine.tryCompleteEvent(story, "ms_razor_path_picked")
+	if ok and grant then
+		applyGrants(profile, grant)
+	end
+	return ok
+end
+
+function StoryHandlers.handleMsSymbol(profile: ProfileSchema.Profile, mark: string): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS or story.activeStepId ~= "ms_symbols" then
+		return false
+	end
+	local ok, progress = MissingSignalEngine.submitSymbol(story.msSymbolProgress, mark)
+	if not ok then
+		story.msSymbolProgress = 0
+		return false
+	end
+	story.msSymbolProgress = progress
+	if MissingSignalEngine.symbolsComplete(progress) then
+		return QuestEngine.tryCompleteEvent(story, "ms_symbols_ok") ~= false
+	end
+	return true
+end
+
+function StoryHandlers.handleMsFork(profile: ProfileSchema.Profile, choice: string): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS or story.activeStepId ~= "ms_fork" then
+		return false
+	end
+	if choice ~= "wrong" and choice ~= "right" then
+		return false
+	end
+	QuestEngine.setDecision(story, "ms_fork", choice)
+	if choice == "wrong" then
+		story.flags["hint_wrong_followed"] = true
+	end
+	return QuestEngine.tryCompleteEvent(story, "ms_fork_chosen") ~= false
+end
+
+function StoryHandlers.handleMsDuelWin(profile: ProfileSchema.Profile): boolean
+	local story = profile.story
+	if story.activeQuestId ~= MS then
+		return false
+	end
+	story.flags["ms_duel_won"] = true
+	if story.activeStepId == "ms_razor_resolved" then
+		return QuestEngine.tryCompleteEvent(story, "ms_razor_resolved") ~= false
+	end
+	if story.activeStepId == "ms_tower_duel" then
+		return QuestEngine.tryCompleteEvent(story, "ms_tower_duel_done") ~= false
+	end
+	return false
+end
+
 function StoryHandlers.handleEvent(profile: ProfileSchema.Profile, eventId: string): boolean
 	local story = profile.story
+	local _ = tryMissingSignal(story, eventId)
 	if eventId == "event:pay_initiation_fee" then
 		if profile.coins < 150 then
 			return false
@@ -3293,6 +3770,9 @@ end
 
 function StoryHandlers.handleDuelWin(profile: ProfileSchema.Profile): boolean
 	local story = profile.story
+	if story.activeQuestId == MS then
+		return StoryHandlers.handleMsDuelWin(profile)
+	end
 	if story.activeQuestId == "q_initiation_duel" then
 		local ok, grant = QuestEngine.tryCompleteEvent(story, "event:duel_razor_win")
 		if ok and grant then
@@ -3512,7 +3992,7 @@ return StoryHandlers
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">WorldBuilder</string>
         <string name="Source"><![CDATA[--!strict
@@ -3597,6 +4077,25 @@ function WorldBuilder.build(parent: Folder)
 	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(18, 0, 8), "Talk")
 	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-18, 0, -8), "Pet")
 
+	local function addMsProp(parent: Instance, name: string, position: Vector3, eventId: string, label: string)
+		local post = makePart({
+			Name = name,
+			Size = Vector3.new(3, 3, 1),
+			Position = position,
+			Color = Color3.fromRGB(255, 180, 120),
+			Parent = parent,
+		})
+		post:SetAttribute("MsEvent", eventId)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = label
+		prompt.ObjectText = "Missing Signal"
+		prompt.MaxActivationDistance = 12
+		prompt.Parent = post
+	end
+	addMsProp(house, "ms_phone", Vector3.new(-10, 2, -14), "ms_phone_done", "Смотреть телефон")
+	addMsProp(house, "ms_lamp", Vector3.new(5, 2, -8), "ms_lamp_done", "Лампа")
+	addMsProp(house, "ms_blackout_trigger", Vector3.new(0, 2, 0), "ms_blackout_done", "Темнота")
+
 	local street = Instance.new("Folder")
 	street.Name = "Street"
 	street.Parent = parent
@@ -3628,6 +4127,11 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(50, 50, 55),
 		Parent = city,
 	})
+	RigFactory.spawnNpc(city, "npc_spark", Vector3.new(85, 0, -55), "Talk")
+	addMsProp(city, "ms_stall", Vector3.new(78, 2, -58), "ms_radio_found", "Ларёк / радио")
+	addMsProp(city, "ms_generator", Vector3.new(82, 2, -72), "ms_generator_on", "Генератор")
+	addMsProp(city, "ms_tower_screen", Vector3.new(88, 6, -65), "ms_twist_seen", "Башня")
+	addMsProp(city, "ms_finale", Vector3.new(86, 2, -62), "ms_ch1_complete", "Финал гл.1")
 
 	local flyers = Instance.new("Folder")
 	flyers.Name = "FlyerSpots"
@@ -3660,6 +4164,16 @@ function WorldBuilder.build(parent: Folder)
 	})
 	RigFactory.spawnNpc(cemetery, "npc_gravedigger", Vector3.new(-5, 0, 125), "Work")
 	RigFactory.spawnNpc(cemetery, "npc_ghost", Vector3.new(10, 0, 130), "Help")
+	addMsProp(cemetery, "ms_crypt_gate", Vector3.new(5, 2, 118), "ms_crypt_entered", "Войти в ход")
+	makePart({
+		Name = "ms_symbols",
+		Size = Vector3.new(6, 4, 1),
+		Position = Vector3.new(-8, 2, 135),
+		Color = Color3.fromRGB(120, 100, 180),
+		Parent = cemetery,
+	}):SetAttribute("ZoneId", "ms_symbols")
+	addMsProp(cemetery, "ms_cctv", Vector3.new(12, 3, 128), "ms_cctv_seen", "Камера")
+	addMsProp(cemetery, "ms_earpiece", Vector3.new(0, 2, 132), "ms_comms_done", "Наушник")
 	local crypt = makePart({
 		Name = "obj_crypt_site",
 		Size = Vector3.new(12, 2, 12),
@@ -3765,7 +4279,7 @@ return WorldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">WorldState</string>
         <string name="Source"><![CDATA[--!strict
@@ -3797,31 +4311,31 @@ return WorldState
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="49">
+  <Item class="ServerStorage" referent="51">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
   </Item>
-  <Item class="SoundService" referent="50">
+  <Item class="SoundService" referent="52">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="51">
+  <Item class="StarterGui" referent="53">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="52">
+  <Item class="StarterPlayer" referent="54">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="53">
+    <Item class="StarterPlayerScripts" referent="55">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="54">
+      <Item class="LocalScript" referent="56">
         <Properties>
           <string name="Name">ClientBootstrap</string>
           <string name="Source"><![CDATA[--!strict
@@ -3830,17 +4344,20 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local AngelinaLines = require(ReplicatedStorage.Shared.AngelinaLines)
-local AvatarPresets = require(ReplicatedStorage.Config.AvatarPresets)
+local ClientTouch = require(ReplicatedStorage.Shared.ClientTouch)
 local QuestTable = require(ReplicatedStorage.Config.QuestTable)
+local AvatarPresets = require(ReplicatedStorage.Config.AvatarPresets)
 local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
+local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local profile: any = nil
-local lookedRoom = false
 local interactDone = false
+local coldOpenDone = false
+local onboardTimerStarted = false
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local profileUpdated = remotes:WaitForChild("ProfileUpdated") :: RemoteEvent
@@ -3852,8 +4369,9 @@ screen.ResetOnSpawn = false
 screen.Parent = playerGui
 
 local questLabel = Instance.new("TextLabel")
-questLabel.Size = UDim2.new(0, 360, 0, 72)
+questLabel.Size = UDim2.new(0, 360, 0, 88)
 questLabel.Position = UDim2.new(0, 10, 0, 10)
+questLabel.Name = "QuestObjective"
 questLabel.BackgroundTransparency = 0.25
 questLabel.BackgroundColor3 = Color3.fromRGB(10, 10, 15)
 questLabel.TextColor3 = Color3.new(1, 1, 1)
@@ -3893,7 +4411,7 @@ duelHint.Parent = screen
 
 local angelinaFrame = Instance.new("Frame")
 angelinaFrame.Size = UDim2.new(0, 300, 0, 110)
-angelinaFrame.Position = UDim2.new(1, -310, 1, -120)
+angelinaFrame.Position = UDim2.new(1, -310, 1, -170)
 angelinaFrame.BackgroundColor3 = Color3.fromRGB(25, 20, 35)
 angelinaFrame.Parent = screen
 
@@ -3930,6 +4448,66 @@ for i, preset in AvatarPresets.list do
 	btn.MouseButton1Click:Connect(function()
 		requestAction:FireServer("set_avatar", preset.id)
 		picker.Visible = false
+	end)
+end
+
+local msChoiceFrame = Instance.new("Frame")
+msChoiceFrame.Size = UDim2.new(0, 320, 0, 150)
+msChoiceFrame.Position = UDim2.new(0.5, -160, 0.55, 0)
+msChoiceFrame.BackgroundColor3 = Color3.fromRGB(28, 18, 40)
+msChoiceFrame.Visible = false
+msChoiceFrame.Parent = screen
+
+local function addMsChoice(text: string, path: string)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -16, 0, 36)
+	b.Position = UDim2.new(0, 8, 0, 8 + (#msChoiceFrame:GetChildren() - 1) * 40)
+	b.Text = text
+	b.Parent = msChoiceFrame
+	ClientTouch.stylePrimaryButton(b)
+	b.MouseButton1Click:Connect(function()
+		requestAction:FireServer("ms_razor_choice", path)
+		msChoiceFrame.Visible = false
+	end)
+end
+addMsChoice("Бить (дуэль)", "beat")
+addMsChoice("Перехитрить (нашивка)", "outwit")
+addMsChoice("Показать запись с лампы", "negotiate")
+
+local msForkFrame = Instance.new("Frame")
+msForkFrame.Size = UDim2.new(0, 300, 0, 100)
+msForkFrame.Position = UDim2.new(0.5, -150, 0.6, 0)
+msForkFrame.BackgroundColor3 = Color3.fromRGB(20, 15, 30)
+msForkFrame.Visible = false
+msForkFrame.Parent = screen
+for _, pair in { { "Проверить кухню", "wrong" }, { "К площади / башне", "right" } } do
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -12, 0, 36)
+	b.Text = pair[1]
+	b.Parent = msForkFrame
+	ClientTouch.stylePrimaryButton(b)
+	b.MouseButton1Click:Connect(function()
+		requestAction:FireServer("ms_fork", pair[2])
+		msForkFrame.Visible = false
+	end)
+end
+
+local msSymbolFrame = Instance.new("Frame")
+msSymbolFrame.Size = UDim2.new(0, 280, 0, 120)
+msSymbolFrame.Position = UDim2.new(0.5, -140, 0.5, 0)
+msSymbolFrame.BackgroundColor3 = Color3.fromRGB(18, 15, 28)
+msSymbolFrame.Visible = false
+msSymbolFrame.Parent = screen
+for i, sym in { "house", "chain", "spark" } do
+	local labels = { house = "Дом", chain = "Цепь", spark = "Искра" }
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0.3, -8, 0, 40)
+	b.Position = UDim2.new((i - 1) * 0.33, 6, 0, 40)
+	b.Text = labels[sym]
+	b.Parent = msSymbolFrame
+	ClientTouch.stylePrimaryButton(b)
+	b.MouseButton1Click:Connect(function()
+		requestAction:FireServer("ms_symbol", sym)
 	end)
 end
 
@@ -3988,12 +4566,71 @@ for i, item in ShopCatalog.list do
 	end)
 end
 
-task.delay(1.5, function()
-	if not lookedRoom then
-		lookedRoom = true
-		requestAction:FireServer("quest_event", "ch0_look_room")
-	end
+local coldFrame = Instance.new("Frame")
+coldFrame.Size = UDim2.new(0.85, 0, 0, 140)
+coldFrame.Position = UDim2.new(0.075, 0, 0.35, 0)
+coldFrame.BackgroundColor3 = Color3.fromRGB(10, 8, 18)
+coldFrame.Visible = false
+coldFrame.Parent = screen
+
+local coldTitle = Instance.new("TextLabel")
+coldTitle.Size = UDim2.new(1, -16, 0, 80)
+coldTitle.Position = UDim2.new(0, 8, 0, 8)
+coldTitle.BackgroundTransparency = 1
+coldTitle.TextWrapped = true
+coldTitle.TextColor3 = Color3.fromRGB(255, 120, 150)
+coldTitle.Font = Enum.Font.GothamBold
+coldTitle.TextSize = 20
+coldTitle.Text = "АНГЕЛИНА ПРОПАЛА.\nПОСЛЕДНИЙ СИГНАЛ — ДОМ 13"
+coldTitle.Parent = coldFrame
+
+local coldBtn = Instance.new("TextButton")
+coldBtn.Size = UDim2.new(0, 160, 0, 40)
+coldBtn.Position = UDim2.new(0.5, -80, 1, -48)
+coldBtn.Text = "Дальше"
+coldBtn.AutoButtonColor = false
+coldBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 70)
+coldBtn.Parent = coldFrame
+ClientTouch.stylePrimaryButton(coldBtn)
+
+task.delay(7, function()
+	coldBtn.AutoButtonColor = true
+	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
 end)
+
+coldBtn.MouseButton1Click:Connect(function()
+	if coldBtn.AutoButtonColor == false then
+		return
+	end
+	if coldOpenDone then
+		return
+	end
+	coldOpenDone = true
+	coldFrame.Visible = false
+	requestAction:FireServer("quest_event", "ms_cold_open_done")
+end)
+
+local touchInteract = Instance.new("TextButton")
+touchInteract.Size = UDim2.new(0, 88, 0, 88)
+touchInteract.Position = UDim2.new(0, 16, 1, -104)
+touchInteract.Text = "E"
+touchInteract.Visible = false
+touchInteract.Parent = screen
+ClientTouch.stylePrimaryButton(touchInteract)
+
+local function startOnboardTimer()
+	if onboardTimerStarted then
+		return
+	end
+	onboardTimerStarted = true
+	say("ms_cold")
+	task.delay(12, function()
+		say("ms_controls")
+	end)
+	task.delay(50, function()
+		say("ms_goal")
+	end)
+end
 
 local endingFrame = Instance.new("Frame")
 endingFrame.Size = UDim2.new(0, 320, 0, 140)
@@ -4044,6 +4681,14 @@ local function refreshQuest()
 		if step.angelina then
 			say(step.angelina :: AngelinaLines.Context)
 		end
+		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
+		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
+		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
+		msForkFrame.Visible = st.activeStepId == "ms_fork"
+		msSymbolFrame.Visible = st.activeStepId == "ms_symbols"
+		if st.activeStepId == "ms_cold_open" and not onboardTimerStarted then
+			startOnboardTimer()
+		end
 	else
 		questLabel.Text = st.activeQuestId .. " / " .. st.activeStepId
 	end
@@ -4088,6 +4733,17 @@ local function bindPrompt(prompt: ProximityPrompt)
 		end
 		local st = profile.story
 		local parent = prompt.Parent
+		local msEvent = parent and parent:GetAttribute("MsEvent")
+		if type(msEvent) == "string" and st.activeQuestId == QuestTable.MS_CH1 then
+			if msEvent == "ms_radio_found" and st.activeStepId == "ms_companion_meet" then
+				requestAction:FireServer("quest_event", "ms_companion_meet")
+			elseif msEvent == "ms_radio_found" and st.activeStepId == "ms_radio" then
+				requestAction:FireServer("quest_event", "ms_radio_found")
+			elseif QuestEngine.stepExpectsEvent(st, msEvent) then
+				requestAction:FireServer("quest_event", msEvent)
+			end
+			return
+		end
 		local npcId = parent and parent:GetAttribute("NpcId")
 		if not interactDone then
 			interactDone = true
@@ -4098,13 +4754,32 @@ local function bindPrompt(prompt: ProximityPrompt)
 		elseif npcId == "npc_shnurok" then
 			requestAction:FireServer("quest_event", "ch0_pet_shnurok")
 		elseif npcId == "npc_razor" then
-			if st.activeStepId == "ch0_s_razor" then
+			if st.activeQuestId == QuestTable.MS_CH1 then
+				if st.activeStepId == "ms_chains" then
+					requestAction:FireServer("quest_event", "ms_chains_heard")
+				elseif st.activeStepId == "ms_conflict" then
+					requestAction:FireServer("quest_event", "ms_conflict_done")
+				elseif st.activeStepId == "ms_warning" then
+					requestAction:FireServer("quest_event", "ms_warning_heard")
+				elseif st.activeStepId == "ms_razor_resolved" then
+					local path = st.decisions and st.decisions["ms_razor_path"]
+					if path == "outwit" or path == "negotiate" then
+						requestAction:FireServer("quest_event", "ms_razor_resolved")
+					elseif path == "beat" then
+						requestAction:FireServer("duel_start")
+					end
+				elseif st.activeStepId == "ms_tower_duel" then
+					requestAction:FireServer("duel_start")
+				end
+			elseif st.activeStepId == "ch0_s_razor" then
 				requestAction:FireServer("quest_event", "ch0_razor_talk")
 			elseif st.activeQuestId == "q_initiation_pay" and st.activeStepId == "s2" then
 				requestAction:FireServer("pay_initiation")
 			elseif st.activeQuestId == "q_initiation_duel" then
 				requestAction:FireServer("duel_start")
 			end
+		elseif npcId == "npc_spark" and st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_sparks" then
+			requestAction:FireServer("quest_event", "ms_sparks_heard")
 		elseif npcId == "npc_gravedigger" then
 			requestAction:FireServer("cemetery_job")
 		elseif npcId == "npc_zoya" then
@@ -4212,6 +4887,9 @@ RunService.Heartbeat:Connect(function()
 	if st.activeStepId == "ch0_s_street" and hrp.Position.X > 55 then
 		requestAction:FireServer("quest_event", "ch0_enter_street")
 	end
+	if st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_street" and hrp.Position.X > 55 then
+		requestAction:FireServer("quest_event", "ms_enter_street")
+	end
 	if st.activeQuestId == "q_ch4_castle" and st.activeStepId == "ch4_s_enter" and hrp.Position.X < -50 then
 		requestAction:FireServer("ch4_enter")
 	end
@@ -4237,7 +4915,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="55">
+      <Item class="LocalScript" referent="57">
         <Properties>
           <string name="Name">ClientMechanics</string>
           <string name="Source"><![CDATA[--!strict
@@ -4441,7 +5119,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="56">
+      <Item class="LocalScript" referent="58">
         <Properties>
           <string name="Name">ClientMinigames</string>
           <string name="Source"><![CDATA[--!strict
@@ -4645,7 +5323,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="57">
+      <Item class="LocalScript" referent="59">
         <Properties>
           <string name="Name">SceneDirector</string>
           <string name="Source"><![CDATA[--!strict
@@ -4785,13 +5463,13 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="58">
+  <Item class="Workspace" referent="60">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">true</bool>
     </Properties>
-    <Item class="Folder" referent="59">
+    <Item class="Folder" referent="61">
       <Properties>
         <string name="Name">World</string>
       </Properties>
