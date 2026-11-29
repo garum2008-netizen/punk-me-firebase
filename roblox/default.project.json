@@ -69,10 +69,10 @@
       "Sky": {
         "$className": "Sky",
         "$properties": {
-          "StarCount": 0,
+          "StarCount": 3000,
           "CelestialBodiesShown": true,
-          "MoonAngularSize": 11,
-          "SunAngularSize": 10
+          "MoonAngularSize": 18,
+          "SunAngularSize": 8
         }
       }
     },

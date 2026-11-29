@@ -19,11 +19,16 @@ local Economy = require(ReplicatedStorage.Shared.Economy)
 local EndingScenes = require(ReplicatedStorage.Config.EndingScenes)
 local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
 local SceneTriggers = require(ReplicatedStorage.Shared.SceneTriggers)
+local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
 local GameServer = {}
 
 local function teleportToHouse13(player: Player, worldFolder: Folder)
 	local house = worldFolder:FindFirstChild("House13")
 	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	if not spawn or spawn.Enabled == false then
+		local vista = worldFolder:FindFirstChild("Ch1SpawnVista")
+		spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation")
+	end
 	if not spawn then
 		warn("[PunkMeServer] No SpawnLocation in House13")
 		return
@@ -191,6 +196,12 @@ function GameServer.setupRemotes()
 			local eventId = RemoteValidation.validateString(payload, 64)
 			if eventId then
 				ok = StoryHandlers.handleEvent(profile, eventId)
+				if ok then
+					local world = workspace:FindFirstChild("World") :: Folder?
+					if world then
+						Ch1SceneTransitions.afterQuestEvent(player, world, profile.story, eventId)
+					end
+				end
 			end
 		elseif action == "house_zone" then
 			local zone = RemoteValidation.validateString(payload, 32)
@@ -374,6 +385,7 @@ function GameServer.onPlayerAdded(player: Player)
 	end
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
+	local storySnap = session.profile.story
 	local world = workspace:FindFirstChild("World") :: Folder?
 	if world and (workspace:GetAttribute("PunkMeWorldBuilt") == true or world:FindFirstChild("House13") ~= nil) then
 		task.defer(function()
@@ -381,6 +393,10 @@ function GameServer.onPlayerAdded(player: Player)
 				player.CharacterAdded:Wait()
 			end
 			teleportToHouse13(player, world)
+			Ch1SceneTransitions.onPlayerJoin(player, world, storySnap)
+			if storySnap.activeQuestId == QuestTable.MS_CH1 then
+				Ch1SceneTransitions.applyForStep(player, world, storySnap.activeStepId)
+			end
 		end)
 	end
 end

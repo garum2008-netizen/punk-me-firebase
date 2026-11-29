@@ -1,0 +1,23 @@
+{
+  "className": "Part",
+  "properties": {
+    "Transparency": 0.15,
+    "Position": [
+      0,
+      0.1,
+      -18
+    ],
+    "Color": [
+      0.08627450980392157,
+      0.09411764705882353,
+      0.12549019607843137
+    ],
+    "Material": "Glass",
+    "Anchored": true,
+    "Size": [
+      22,
+      0.35,
+      128
+    ]
+  }
+}

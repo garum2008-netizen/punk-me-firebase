@@ -55,7 +55,24 @@ else
 	screencapture -x "$FRAME"
 fi
 echo "FRAME=$FRAME"
-sleep "$((PLAY_SEC - 8))"
+SCENE_DIR="$ARTIFACT/ch1-scenes-${STAMP}"
+mkdir -p "$SCENE_DIR"
+scene_i=1
+end=$((SECONDS + PLAY_SEC - 10))
+while [[ $SECONDS -lt $end ]]; do
+	sleep 8
+	focus
+	winid=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to id of front window" 2>/dev/null || true)
+	scene_out="$SCENE_DIR/$(printf '%02d' "$scene_i")-play.png"
+	if [[ -n "$winid" ]]; then
+		screencapture -x -l"$winid" "$scene_out"
+	else
+		screencapture -x "$scene_out"
+	fi
+	echo "SCENE=$scene_out"
+	scene_i=$((scene_i + 1))
+done
+sleep 2
 focus
 osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to key code 96" 2>/dev/null || true
 kill -INT "$REC" 2>/dev/null || true

@@ -120,6 +120,10 @@ local Enum = {
 		Neon = "Neon",
 		SmoothPlastic = "SmoothPlastic",
 		Asphalt = "Asphalt",
+		Brick = "Brick",
+		Glass = "Glass",
+		Wood = "Wood",
+		Metal = "Metal",
 	},
 	NormalId = { Front = "Front" },
 	Font = { GothamBold = "GothamBold", Gotham = "Gotham" },
@@ -562,6 +566,8 @@ local SSS_ORDER = {
 	"WorldDiagnostics.lua",
 	"CharacterDresser.lua",
 	"RigFactory.lua",
+	"Ch1SpawnVista.lua",
+	"Ch1SceneEnvironments.lua",
 	"WorldBuilder.lua",
 }
 
@@ -689,7 +695,19 @@ local function walkDump(inst: MockInst, parentPath: string)
 		end
 	elseif inst.ClassName == "Part" or inst.ClassName == "SpawnLocation" then
 		local props: { [string]: any } = {}
-		for _, key in { "Size", "Position", "Color", "Material", "Anchored", "Transparency", "CanCollide", "Enabled", "Neutral" } do
+		for _, key in {
+			"Size",
+			"Position",
+			"Color",
+			"Material",
+			"Anchored",
+			"Transparency",
+			"CanCollide",
+			"Enabled",
+			"Neutral",
+			"Reflectance",
+			"Shape",
+		} do
 			local v = inst.Properties[key]
 			if v ~= nil then
 				if typeof(v) == "Color3" then

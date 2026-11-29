@@ -1,6 +1,7 @@
 {
   "className": "Part",
   "properties": {
+    "Anchored": true,
     "Position": [
       6,
       5.2,
@@ -12,7 +13,7 @@
       0.9411764705882353
     ],
     "Material": "Neon",
-    "Anchored": true,
+    "Shape": "Ball",
     "Size": [
       2.2,
       1.4,

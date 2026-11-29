@@ -15,25 +15,51 @@ local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local function focusCameraOnHouse()
+local function applyCh1SceneCamera()
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
 	end
-	local world = workspace:WaitForChild("World", 10)
-	local house = world and world:WaitForChild("House13", 8)
-	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
-	local target = if spawn then spawn.Position + Vector3.new(0, 4, 10) else Vector3.new(-5, 10, 10)
-	cam.CameraType = Enum.CameraType.Custom
-	cam.CFrame = CFrame.new(target, Vector3.new(-5, 4, -5))
+	local world = workspace:FindFirstChild("World")
+	if not world then
+		return
+	end
+	local eyeAttr = world:GetAttribute("Ch1CamEye")
+	local lookAttr = world:GetAttribute("Ch1CamLookAt")
+	if typeof(eyeAttr) == "Vector3" and typeof(lookAttr) == "Vector3" then
+		cam.CameraType = Enum.CameraType.Custom
+		cam.CFrame = CFrame.new(eyeAttr, lookAttr)
+		return
+	end
+	local vista = world:FindFirstChild("Ch1SpawnVista")
+	if world:GetAttribute("Ch1StreetSpawn") == true and vista then
+		local spawn = vista:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
+		local look = world:GetAttribute("Ch1SpawnLookAt")
+		local lookAt = if typeof(look) == "Vector3" then look else Vector3.new(0, 10, 52)
+		local eye = if spawn then spawn.Position + Vector3.new(0, 1.65, 0) else Vector3.new(0, 4, -68)
+		cam.CameraType = Enum.CameraType.Custom
+		cam.CFrame = CFrame.new(eye, lookAt)
+	end
 end
 
-if not RunService:IsRunning() then
-	player.CharacterAdded:Connect(function()
-		task.wait(0.5)
-		focusCameraOnHouse()
+local worldConn: RBXScriptConnection? = nil
+task.defer(function()
+	local world = workspace:WaitForChild("World", 20)
+	if not world then
+		return
+	end
+	worldConn = world.AttributeChanged:Connect(function(attr: string)
+		if attr == "Ch1CamEye" or attr == "Ch1CamLookAt" or attr == "Ch1StreetSpawn" then
+			applyCh1SceneCamera()
+		end
 	end)
-end
+	applyCh1SceneCamera()
+end)
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	applyCh1SceneCamera()
+end)
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
@@ -520,6 +546,7 @@ local function refreshQuest()
 	local coldOpenActive = st.activeStepId == "ms_cold_open" and not coldOpenDone
 	coinsLabel.Visible = not coldOpenActive
 	langRow.Visible = profile ~= nil and not coldOpenActive
+	angelinaFrame.Visible = not coldOpenActive
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
 		local n = FlyerEngine.count(st.flyersPosted)

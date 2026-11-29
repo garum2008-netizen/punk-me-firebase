@@ -1,43 +1,41 @@
-# M1 (Roblox Ch1) — status
+# M1 Ch1 — status (honest)
 
-**Decision:** Roblox-first, full Ch1 in code (2026-11-29).  
-**Acceptance:** UNCUT playthrough video + asset manifest (upload ids optional for code pass).
+**Last update:** 2026-11-29 22:46 CET
 
-## Verdict: **CODE READY** · **UPLOAD IDS PENDING** · **VIDEO: waiting (single Studio window)**
+## Verdict: **CH1 AUTO PASS RECORDED · CH2 HANGOUT DRESSING BAKED**
 
-### Owner steer 22:29 CET — single window
+### This turn (22:41 owner: full Ch1 automatic)
 
-Agent **must not** open new Studio/Player/browser windows (`open -n` banned).  
-UNCUT recording: reuse **one** existing Studio → **File → Open** `release/PunkMeAngel_Ep1_acceptance.rbxlx` → Play solo.  
-Script: `./scripts/studio_acceptance_record.sh` (builds place only unless `PUNKME_ALLOW_RECORD=1` and exactly **one** `RobloxStudio` PID).
+| Deliverable | Result |
+|-------------|--------|
+| Static bake | **233 Parts**, 9 Models — `verify_port_rbxlx.py` **PASS** |
+| Ch1 scenes (baked) | `Ch1SpawnVista` + `Ch1SceneEnvironments` (house interior, street, city tower/square, cemetery crypt, Ch2 hangout trusses) |
+| Transitions | `Ch1SceneTransitions` + `DevPlaytest` teleports per Missing Signal step |
+| Studio (1 window) | `studio_verify_one_window.sh` **OK** |
 
-**Agent note:** earlier runs accidentally spawned extra Studio instances; do not add more. Close extras only if Inna chooses — agent will not open/close windows.
+### Artifacts (agent store)
 
-## Verdict detail
+| Artifact | Path |
+|----------|------|
+| Reference (owner) | `…/artifacts/ch1_street_reference_owner.jpg` |
+| First Play frame | `…/artifacts/punk-me-ch1-frame-20261129-224402.png` |
+| Scene stills (timed, 16) | `…/artifacts/ch1-scenes-20261129-224402/01-play.png` … `16-play.png` |
+| Uncut Ch1 mp4 | `…/artifacts/punk-me-ch1-acceptance-20261129-224402.mp4` (also `punk-me-ch1-acceptance-latest.mp4`) |
 
-### Delivered this pass
+### Honest visual notes
 
-- Full runtime `WorldBuilder` in Play (pre-bake is edit-only; `isPrebuilt` threshold avoids skipping full city).
-- Chapter 1 ending UI (`ch1EndFrame`) on `ms_ch1_complete` / `chapterComplete[1]`.
-- Narrator subtitle bar + Angelina host lines (text until `VoiceManifest` / `AssetSwapManifest` ids filled).
-- `AssetSwapManifest.lua` for mesh/audio rbxassetid swap after upload.
-- Atmosphere lighting pass; orange MS props → neon theme.
-- `default.acceptance.project.json` + `PunkMeAcceptanceRun` / `PunkMeFastAcceptance` for deterministic `DevPlaytest` capture.
-- `scripts/studio_acceptance_record.sh` (agent-owned UNCUT capture).
-- `build_port.sh` + `verify_port_rbxlx.py` PASS; **lune 17/17** PASS.
+- Acceptance run drives **full** `DevPlaytest` (`PunkMeAcceptanceRun` + `PunkMeFastAcceptance`).
+- First frames are **ms_cold_open** (House 13 interior camera); full **reference street vista** appears from **ms_street** onward in the playthrough stills/mp4.
+- Help **«Помоги»** hidden during cold open (angelina panel off until after cold open).
+- `FULL_SEASON_PLAN.md` not present in repo; Ch1 steps = `MissingSignalQuest.lua` + `DevPlaytest` sequence.
 
-### Open Cloud (not blocking code)
+### Ch2 (started)
 
-On this worker: `ROBLOX_OPEN_CLOUD_KEY` / universe / place still unset.  
-Owner handles upload; wire ids into `AssetSwapManifest` + `VoiceManifest` only.
+- `Ch1SceneEnvironments.buildHangoutCh2` baked under `Construction/` (neon trusses, stage).
+- Quest `q_ch2_hangout` logic unchanged; next: dedicated Ch2 plaza bake + transition wiring after Ch1 owner sign-off.
 
-### Residuals (honest)
+### Residuals
 
-- Avatars/NPCs remain styled Parts until GLB asset ids are wired.
-- Acceptance video may use server-driven `DevPlaytest` (not hand-played prompts); same quest events as manual Ch1.
-- Edit mode: partial `emit_ch1_workspace` preview (~15 parts); Play builds full world.
-- Ch2+ quests exist in engine but are outside M1 acceptance.
-
-### Latest port SHA
-
-See `roblox/release/LATEST_PORT_SHA256.txt` after `./scripts/build_port.sh`.
+- NPCs still placeholder rigs (`AssetSwapManifest`).
+- Some PointLights applied at Play via `WorldBuilder.afterStaticLoad`.
+- Open Cloud / publish owner-side.

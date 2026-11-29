@@ -6,6 +6,7 @@ local StoryHandlers = require(script.Parent.StoryHandlers)
 local ProfileService = require(script.Parent.ProfileService)
 local DuelService = require(script.Parent.DuelService)
 local QuestTable = require(ReplicatedStorage.Config.QuestTable)
+local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
 
 local DevPlaytest = {}
 
@@ -50,17 +51,18 @@ local function waitPlayer(): Player
 	return p
 end
 
-local function teleport(player: Player, pos: Vector3)
-	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hrp then
-		hrp.CFrame = CFrame.new(pos)
-	end
-end
-
 local function prof(player: Player)
 	local session = ProfileService.getSession(player.UserId)
 	return if session then session.profile else nil
+end
+
+local function worldFolder(): Folder
+	return workspace:WaitForChild("World") :: Folder
+end
+
+local function go(player: Player, stepId: string)
+	Ch1SceneTransitions.applyForStep(player, worldFolder(), stepId)
+	beatWait()
 end
 
 local function fire(player: Player, eventId: string)
@@ -71,6 +73,9 @@ local function fire(player: Player, eventId: string)
 	local ok = StoryHandlers.handleEvent(p, eventId)
 	sync(player)
 	log(p.story.activeQuestId .. "/" .. p.story.activeStepId .. " evt=" .. eventId .. " ok=" .. tostring(ok))
+	if ok then
+		Ch1SceneTransitions.afterQuestEvent(player, worldFolder(), p.story, eventId)
+	end
 	beatWait()
 end
 
@@ -99,28 +104,32 @@ function DevPlaytest.run()
 	task.wait(3)
 	local player = waitPlayer()
 	log("start")
-	teleport(player, Vector3.new(-5, 4, -5))
+	go(player, "ms_cold_open")
 	fire(player, "ms_cold_open_done")
-	teleport(player, Vector3.new(-10, 4, -14))
+	go(player, "ms_phone")
 	fire(player, "ms_phone_done")
 	fire(player, "ms_blackout_done")
 	fire(player, "ms_lamp_done")
-	teleport(player, Vector3.new(70, 4, 5))
+	go(player, "ms_street")
 	fire(player, "ms_enter_street")
+	go(player, "ms_chains")
 	fire(player, "ms_chains_heard")
-	teleport(player, Vector3.new(85, 4, -55))
+	go(player, "ms_sparks")
 	fire(player, "ms_sparks_heard")
+	go(player, "ms_conflict")
 	fire(player, "ms_conflict_done")
+	go(player, "ms_razor_choice")
 	local p = prof(player)
 	if p then
 		StoryHandlers.handleMsRazorChoice(p, "negotiate")
 		sync(player)
 		log("razor_negotiate")
+		Ch1SceneTransitions.afterQuestEvent(player, worldFolder(), p.story, "ms_razor_path_picked")
 		beatWait()
 	end
-	teleport(player, Vector3.new(70, 4, 5))
+	go(player, "ms_razor_resolved")
 	fire(player, "ms_razor_resolved")
-	teleport(player, Vector3.new(5, 4, 118))
+	go(player, "ms_crypt")
 	fire(player, "ms_crypt_entered")
 	p = prof(player)
 	if p then
@@ -130,23 +139,29 @@ function DevPlaytest.run()
 			beatWait()
 		end
 	end
+	go(player, "ms_cctv")
 	fire(player, "ms_cctv_seen")
+	go(player, "ms_comms")
 	fire(player, "ms_comms_done")
+	go(player, "ms_fork")
 	p = prof(player)
 	if p then
 		StoryHandlers.handleMsFork(p, "right")
 		sync(player)
+		Ch1SceneTransitions.afterQuestEvent(player, worldFolder(), p.story, "ms_fork_chosen")
 		beatWait()
 	end
-	teleport(player, Vector3.new(78, 4, -58))
+	go(player, "ms_companion")
 	fire(player, "ms_companion_meet")
 	fire(player, "ms_radio_found")
+	go(player, "ms_generator")
 	fire(player, "ms_generator_on")
 	runDuel(player)
-	teleport(player, Vector3.new(70, 4, 5))
+	go(player, "ms_warning")
 	fire(player, "ms_warning_heard")
-	teleport(player, Vector3.new(88, 8, -65))
+	go(player, "ms_twist")
 	fire(player, "ms_twist_seen")
+	go(player, "ms_finale")
 	fire(player, "ms_ch1_complete")
 	log("finale_done")
 	workspace:SetAttribute("PlaytestComplete", true)
