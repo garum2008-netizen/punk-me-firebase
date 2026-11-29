@@ -1,0 +1,22 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      -15,
+      1,
+      140
+    ],
+    "Color": [
+      0.19607843137254902,
+      0.17647058823529413,
+      0.21568627450980393
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      12,
+      2,
+      12
+    ]
+  }
+}

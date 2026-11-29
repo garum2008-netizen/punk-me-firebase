@@ -1,0 +1,27 @@
+{
+  "className": "SpawnLocation",
+  "properties": {
+    "Enabled": true,
+    "Transparency": 1,
+    "Position": [
+      0,
+      3.2,
+      -68
+    ],
+    "Color": [
+      0.11764705882352941,
+      0.10980392156862745,
+      0.14901960784313725
+    ],
+    "Anchored": true,
+    "Neutral": true,
+    "Size": [
+      6,
+      1,
+      6
+    ]
+  },
+  "attributes": {
+    "Ch1VistaSpawn": true
+  }
+}

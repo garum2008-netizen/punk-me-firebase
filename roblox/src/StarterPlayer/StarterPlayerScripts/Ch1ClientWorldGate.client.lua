@@ -80,6 +80,15 @@ local function polishStreetMaterials()
 			inst.Material = Enum.Material.Neon
 			inst.Color = Color3.fromRGB(255, 178, 95)
 			inst.Transparency = 0.12
+			local fz = inst:GetAttribute("PunkMeFaceZ")
+			local fx = inst:GetAttribute("PunkMeFaceX")
+			if type(fz) == "number" and math.abs(fz) > 0.5 then
+				inst.Size = Vector3.new(2, 3, 0.2)
+				inst.CFrame = CFrame.lookAt(inst.Position, inst.Position + Vector3.new(0, 0, fz))
+			elseif type(fx) == "number" and math.abs(fx) > 0.5 then
+				inst.Size = Vector3.new(0.2, 3, 2)
+				inst.CFrame = CFrame.lookAt(inst.Position, inst.Position + Vector3.new(fx, 0, 0))
+			end
 		elseif n == "fog_mat" then
 			inst.Transparency = 0.92
 		elseif n:match("^neon_") or n:match("^graf_") then

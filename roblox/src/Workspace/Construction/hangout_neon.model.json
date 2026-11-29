@@ -1,0 +1,25 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      102,
+      1,
+      80
+    ],
+    "Color": [
+      0.47058823529411764,
+      0.27450980392156865,
+      0.35294117647058826
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      8,
+      2,
+      8
+    ]
+  },
+  "attributes": {
+    "HangoutStage": "neon"
+  }
+}

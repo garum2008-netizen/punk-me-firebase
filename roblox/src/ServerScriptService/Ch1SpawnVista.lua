@@ -82,18 +82,14 @@ end
 local function addFacadeWindow(parent: Instance, name: string, pos: Vector3, faceNormal: Vector3)
 	local win = Instance.new("Part")
 	win.Name = name
-	local cf = CFrame.new(pos)
 	local size = Vector3.new(0.2, 3, 2)
 	if math.abs(faceNormal.Z) > math.abs(faceNormal.X) then
 		size = Vector3.new(2, 3, 0.2)
-		if faceNormal.Z > 0 then
-			cf = cf * CFrame.Angles(0, math.pi, 0)
-		end
-	elseif faceNormal.X < 0 then
-		cf = cf * CFrame.Angles(0, math.pi, 0)
 	end
 	win.Size = size
-	win.CFrame = cf
+	win.Position = pos
+	win:SetAttribute("PunkMeFaceX", faceNormal.X)
+	win:SetAttribute("PunkMeFaceZ", faceNormal.Z)
 	win.Color = Color3.fromRGB(255, 185, 105)
 	win.Material = Enum.Material.Neon
 	win.Transparency = 0.1

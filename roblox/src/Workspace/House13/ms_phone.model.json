@@ -1,0 +1,25 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      -12,
+      5,
+      -17
+    ],
+    "Color": [
+      0.11764705882352941,
+      0.11764705882352941,
+      0.13725490196078433
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      1.2,
+      0.2,
+      2
+    ]
+  },
+  "attributes": {
+    "MsEvent": "ms_phone_done"
+  }
+}
