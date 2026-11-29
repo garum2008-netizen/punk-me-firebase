@@ -8,6 +8,18 @@ local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 
 local WorldBuilder = {}
 
+function WorldBuilder.isPrebuilt(parent: Folder): boolean
+	if parent:GetAttribute("PunkMePrebaked") == true and parent:FindFirstChild("House13") ~= nil then
+		return true
+	end
+	-- Rojo-baked tree: attribute on World plus non-trivial geometry
+	if parent:FindFirstChild("House13") and #parent:GetChildren() >= 1 then
+		local house = parent:FindFirstChild("House13") :: Folder
+		return house:FindFirstChild("Floor") ~= nil or house:FindFirstChildWhichIsA("SpawnLocation") ~= nil
+	end
+	return false
+end
+
 local function makePart(props: {
 	Name: string,
 	Size: Vector3,
@@ -92,6 +104,11 @@ local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 end
 
 function WorldBuilder.build(parent: Folder)
+	if WorldBuilder.isPrebuilt(parent) then
+		print("[PunkMeServer] WorldBuilder: pre-baked world present, skip rebuild")
+		WorldDiagnostics.publish(parent)
+		return
+	end
 	print("[PunkMeServer] WorldBuilder.build")
 	parent:ClearAllChildren()
 

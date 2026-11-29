@@ -1,0 +1,26 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "ms_tower_screen",
+    "Anchored": true,
+    "Size": [
+      3,
+      3,
+      1
+    ],
+    "Position": [
+      88,
+      6,
+      -65
+    ],
+    "Color": [
+      1.0,
+      0.7058823529411765,
+      0.47058823529411764
+    ],
+    "Material": "Concrete"
+  },
+  "attributes": {
+    "MsEvent": "ms_twist_seen"
+  }
+}

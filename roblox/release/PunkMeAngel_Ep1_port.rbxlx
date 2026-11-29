@@ -2,9 +2,21 @@
   <Item class="Lighting" referent="0">
     <Properties>
       <string name="Name">Lighting</string>
-      <float name="Brightness">2</float>
+      <Color3 name="Ambient">
+        <R>0.176</R>
+        <G>0.098</G>
+        <B>0.216</B>
+      </Color3>
+      <float name="Brightness">3</float>
       <float name="ClockTime">21</float>
+      <float name="EnvironmentDiffuseScale">0.6</float>
+      <float name="EnvironmentSpecularScale">0.4</float>
       <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.118</R>
+        <G>0.078</G>
+        <B>0.157</B>
+      </Color3>
     </Properties>
   </Item>
   <Item class="ReplicatedStorage" referent="1">
@@ -2885,6 +2897,7 @@ return AvatarService
         <string name="Name">Bootstrap</string>
         <token name="RunContext">0</token>
         <string name="Source"><![CDATA[--!strict
+print("[PunkMeServer] Bootstrap.server.lua running")
 local RunService = game:GetService("RunService")
 local GameServer = require(script.Parent.GameServer)
 GameServer.start()
@@ -3560,15 +3573,30 @@ function GameServer.setupRemotes()
 end
 
 function GameServer.onPlayerAdded(player: Player)
+	local RunService = game:GetService("RunService")
 	local session, err = ProfileService.startSession(player.UserId)
-	if not session then
+	if not session and RunService:IsStudio() then
+		warn("[PunkMeServer] Profile load failed in Studio, using default profile:", err)
+		local ProfileSchema = require(game.ReplicatedStorage.Shared.ProfileSchema)
+		local SessionRegistry = require(game.ReplicatedStorage.Shared.SessionRegistry)
+		local fresh = ProfileSchema.defaultProfile()
+		if workspace:GetAttribute("PunkMeResetStory") == true then
+			fresh = ProfileSchema.defaultProfile()
+		end
+		session = {
+			profile = fresh,
+			locked = true,
+			userId = player.UserId,
+		}
+		SessionRegistry.startSession(player.UserId, session)
+	elseif not session then
 		player:Kick("Save load failed: " .. tostring(err))
 		return
 	end
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
 	local world = workspace:FindFirstChild("World") :: Folder?
-	if world and workspace:GetAttribute("PunkMeWorldBuilt") == true then
+	if world and (workspace:GetAttribute("PunkMeWorldBuilt") == true or world:FindFirstChild("House13") ~= nil) then
 		task.defer(function()
 			if not player.Character then
 				player.CharacterAdded:Wait()
@@ -3589,6 +3617,7 @@ end
 
 function GameServer.start()
 	print("[PunkMeServer] GameServer.start")
+	local prebuilt = false
 	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
@@ -3598,12 +3627,15 @@ function GameServer.start()
 		worldFolder.Name = "World"
 		worldFolder.Parent = workspace
 	end
+	prebuilt = WorldBuilder.isPrebuilt(worldFolder)
 	WorldBuilder.build(worldFolder)
 	local preview = workspace:FindFirstChild("EditPreview")
 	if preview and preview:IsA("Folder") then
 		preview:Destroy()
 	end
 	workspace:SetAttribute("PunkMeWorldBuilt", true)
+	workspace:SetAttribute("PunkMeServerBooted", true)
+	print("[PunkMeServer] World ready; prebuilt=", prebuilt)
 	print("[PunkMeServer] World built", #worldFolder:GetDescendants(), "instances")
 	GameServer.setupRemotes()
 	Players.PlayerAdded:Connect(GameServer.onPlayerAdded)
@@ -4349,6 +4381,18 @@ local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 
 local WorldBuilder = {}
 
+function WorldBuilder.isPrebuilt(parent: Folder): boolean
+	if parent:GetAttribute("PunkMePrebaked") == true and parent:FindFirstChild("House13") ~= nil then
+		return true
+	end
+	-- Rojo-baked tree: attribute on World plus non-trivial geometry
+	if parent:FindFirstChild("House13") and #parent:GetChildren() >= 1 then
+		local house = parent:FindFirstChild("House13") :: Folder
+		return house:FindFirstChild("Floor") ~= nil or house:FindFirstChildWhichIsA("SpawnLocation") ~= nil
+	end
+	return false
+end
+
 local function makePart(props: {
 	Name: string,
 	Size: Vector3,
@@ -4433,6 +4477,11 @@ local function addFlyerSpot(parent: Instance, spotId: string, position: Vector3)
 end
 
 function WorldBuilder.build(parent: Folder)
+	if WorldBuilder.isPrebuilt(parent) then
+		print("[PunkMeServer] WorldBuilder: pre-baked world present, skip rebuild")
+		WorldDiagnostics.publish(parent)
+		return
+	end
 	print("[PunkMeServer] WorldBuilder.build")
 	parent:ClearAllChildren()
 
@@ -5278,6 +5327,7 @@ local function seedHudFromQuestDefaults()
 		else
 			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
 		end
+		coldFrame.Visible = step.id == "ms_cold_open"
 	end
 end
 seedHudFromQuestDefaults()
@@ -6211,67 +6261,357 @@ end)
     </Properties>
     <Item class="Folder" referent="67">
       <Properties>
-        <string name="Name">EditPreview</string>
-      </Properties>
-      <Item class="Part" referent="68">
-        <Properties>
-          <string name="Name">DomSign</string>
-          <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">1312799</Color3uint8>
-          <token name="Material">288</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>7</Y>
-            <Z>-20</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>10</X>
-            <Y>2.5</Y>
-            <Z>0.4</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="69">
-        <Properties>
-          <string name="Name">Floor</string>
-          <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">1312799</Color3uint8>
-          <token name="Material">816</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>-0.5</Y>
-            <Z>0</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>48</X>
-            <Y>1</Y>
-            <Z>48</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-      <Item class="Part" referent="70">
-        <Properties>
-          <string name="Name">Rug</string>
-          <bool name="Anchored">true</bool>
-          <Color3uint8 name="Color3uint8">10362739</Color3uint8>
-          <token name="Material">288</token>
-          <Vector3 name="Position">
-            <X>0</X>
-            <Y>0.2</Y>
-            <Z>0</Z>
-          </Vector3>
-          <Vector3 name="size">
-            <X>16</X>
-            <Y>0.2</Y>
-            <Z>12</Z>
-          </Vector3>
-        </Properties>
-      </Item>
-    </Item>
-    <Item class="Folder" referent="71">
-      <Properties>
         <string name="Name">World</string>
+        <BinaryString name="AttributesSerialize">AQAAAA4AAABQdW5rTWVQcmViYWtlZAMB</BinaryString>
       </Properties>
+      <Item class="Folder" referent="68">
+        <Properties>
+          <string name="Name">Cemetery</string>
+        </Properties>
+        <Item class="Part" referent="69">
+          <Properties>
+            <string name="Name">CemeteryGround</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">2306600</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">CemeteryGround</string>
+            <Vector3 name="Position">
+              <X>0</X>
+              <Y>0</Y>
+              <Z>120</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>50</X>
+              <Y>1</Y>
+              <Z>50</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Folder" referent="70">
+        <Properties>
+          <string name="Name">City</string>
+        </Properties>
+        <Item class="Part" referent="71">
+          <Properties>
+            <string name="Name">CityFloor</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">3289655</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">CityFloor</string>
+            <Vector3 name="Position">
+              <X>80</X>
+              <Y>0</Y>
+              <Z>-60</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>40</X>
+              <Y>1</Y>
+              <Z>40</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="72">
+          <Properties>
+            <string name="Name">ms_stall</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">16722060</Color3uint8>
+            <token name="Material">288</token>
+            <string name="Name">ms_stall</string>
+            <Vector3 name="Position">
+              <X>78</X>
+              <Y>2</Y>
+              <Z>-58</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>5</X>
+              <Y>4</Y>
+              <Z>4</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="73">
+          <Properties>
+            <string name="Name">ms_tower_screen</string>
+            <bool name="Anchored">true</bool>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNc0V2ZW50Ag0AAABtc190d2lzdF9zZWVu</BinaryString>
+            <Color3uint8 name="Color3uint8">16757880</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">ms_tower_screen</string>
+            <Vector3 name="Position">
+              <X>88</X>
+              <Y>6</Y>
+              <Z>-65</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>3</X>
+              <Y>3</Y>
+              <Z>1</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Folder" referent="74">
+        <Properties>
+          <string name="Name">House13</string>
+        </Properties>
+        <Item class="Part" referent="75">
+          <Properties>
+            <string name="Name">Floor</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">1181724</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">Floor</string>
+            <Vector3 name="Position">
+              <X>0</X>
+              <Y>0</Y>
+              <Z>0</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>40</X>
+              <Y>1</Y>
+              <Z>40</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="SpawnLocation" referent="76">
+          <Properties>
+            <string name="Name">SpawnLocation</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">16737996</Color3uint8>
+            <bool name="Enabled">true</bool>
+            <token name="Material">288</token>
+            <string name="Name">SpawnLocation</string>
+            <bool name="Neutral">true</bool>
+            <Vector3 name="Position">
+              <X>-5</X>
+              <Y>3</Y>
+              <Z>-5</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>6</X>
+              <Y>1</Y>
+              <Z>6</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="77">
+          <Properties>
+            <string name="Name">ms_lamp</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">16777200</Color3uint8>
+            <token name="Material">288</token>
+            <string name="Name">ms_lamp</string>
+            <Vector3 name="Position">
+              <X>6</X>
+              <Y>5.2</Y>
+              <Z>-8</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>2.2</X>
+              <Y>1.4</Y>
+              <Z>2.2</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="78">
+          <Properties>
+            <string name="Name">ms_phone</string>
+            <bool name="Anchored">true</bool>
+            <BinaryString name="AttributesSerialize">AQAAAAcAAABNc0V2ZW50Ag0AAABtc19waG9uZV9kb25l</BinaryString>
+            <Color3uint8 name="Color3uint8">1973795</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">ms_phone</string>
+            <Vector3 name="Position">
+              <X>-12</X>
+              <Y>5</Y>
+              <Z>-17</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>1.2</X>
+              <Y>0.2</Y>
+              <Z>2</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="79">
+          <Properties>
+            <string name="Name">rug</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">10493560</Color3uint8>
+            <token name="Material">288</token>
+            <string name="Name">rug</string>
+            <Vector3 name="Position">
+              <X>-2</X>
+              <Y>0.6</Y>
+              <Z>-6</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>14</X>
+              <Y>0.2</Y>
+              <Z>10</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="80">
+          <Properties>
+            <string name="Name">sign_dom13</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">1181724</Color3uint8>
+            <token name="Material">288</token>
+            <string name="Name">sign_dom13</string>
+            <Vector3 name="Position">
+              <X>-5</X>
+              <Y>7</Y>
+              <Z>-20</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>6</X>
+              <Y>2</Y>
+              <Z>0.4</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="81">
+          <Properties>
+            <string name="Name">wall_back</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">2100272</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">wall_back</string>
+            <Vector3 name="Position">
+              <X>0</X>
+              <Y>7</Y>
+              <Z>-20</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>40</X>
+              <Y>14</Y>
+              <Z>1</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="82">
+          <Properties>
+            <string name="Name">wall_left</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">2100272</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">wall_left</string>
+            <Vector3 name="Position">
+              <X>-20</X>
+              <Y>7</Y>
+              <Z>0</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>1</X>
+              <Y>14</Y>
+              <Z>40</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="83">
+          <Properties>
+            <string name="Name">wall_right</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">2100272</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">wall_right</string>
+            <Vector3 name="Position">
+              <X>20</X>
+              <Y>7</Y>
+              <Z>0</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>1</X>
+              <Y>14</Y>
+              <Z>40</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Folder" referent="84">
+        <Properties>
+          <string name="Name">Street</string>
+        </Properties>
+        <Item class="Part" referent="85">
+          <Properties>
+            <string name="Name">StreetFloor</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">1841698</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">StreetFloor</string>
+            <Vector3 name="Position">
+              <X>80</X>
+              <Y>0</Y>
+              <Z>0</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>60</X>
+              <Y>1</Y>
+              <Z>30</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="86">
+          <Properties>
+            <string name="Name">building_1</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">2100272</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">building_1</string>
+            <Vector3 name="Position">
+              <X>65</X>
+              <Y>8</Y>
+              <Z>12</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>18</X>
+              <Y>16</Y>
+              <Z>14</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+        <Item class="Part" referent="87">
+          <Properties>
+            <string name="Name">building_2</string>
+            <bool name="Anchored">true</bool>
+            <Color3uint8 name="Color3uint8">2100272</Color3uint8>
+            <token name="Material">816</token>
+            <string name="Name">building_2</string>
+            <Vector3 name="Position">
+              <X>95</X>
+              <Y>10</Y>
+              <Z>-8</Z>
+            </Vector3>
+            <Vector3 name="size">
+              <X>18</X>
+              <Y>16</Y>
+              <Z>14</Z>
+            </Vector3>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Camera" referent="88">
+        <Properties>
+          <string name="Name">StudioCamera</string>
+          <CoordinateFrame name="CFrame">
+            <X>-8</X>
+            <Y>12</Y>
+            <Z>10</Z>
+            <R00>0.866</R00>
+            <R01>-0.223</R01>
+            <R02>0.447</R02>
+            <R10>0</R10>
+            <R11>0.894</R11>
+            <R12>0.447</R12>
+            <R20>-0.5</R20>
+            <R21>-0.387</R21>
+            <R22>0.774</R22>
+          </CoordinateFrame>
+          <string name="Name">StudioCamera</string>
+        </Properties>
+      </Item>
     </Item>
   </Item>
 </roblox>

@@ -1,0 +1,23 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "sign_dom13",
+    "Anchored": true,
+    "Size": [
+      6,
+      2,
+      0.4
+    ],
+    "Position": [
+      -5,
+      7,
+      -20
+    ],
+    "Color": [
+      0.07058823529411765,
+      0.03137254901960784,
+      0.10980392156862745
+    ],
+    "Material": "Neon"
+  }
+}

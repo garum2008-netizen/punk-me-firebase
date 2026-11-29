@@ -1,0 +1,25 @@
+{
+  "className": "SpawnLocation",
+  "properties": {
+    "Name": "SpawnLocation",
+    "Anchored": true,
+    "Enabled": true,
+    "Neutral": true,
+    "Size": [
+      6,
+      1,
+      6
+    ],
+    "Position": [
+      -5,
+      3,
+      -5
+    ],
+    "Color": [
+      1,
+      0.4,
+      0.8
+    ],
+    "Material": "Neon"
+  }
+}

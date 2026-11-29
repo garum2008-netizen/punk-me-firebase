@@ -1,134 +1,59 @@
 # Manual Studio checklist — Punk Me Angel Ch1 (Missing Signal)
 
-**Owner only.** No upload, publish, or asset pipeline. Prefer **one** Studio window to avoid “Low System Resources.”
+**Owner only.** No upload / publish. Rebuild port: `roblox/scripts/build_port.sh` (must pass `verify_port_rbxlx.py`).
 
 ## File to open
-
-Use the latest stamped port (or rebuild with Rojo first):
 
 | Item | Path |
 |------|------|
 | **Place file** | `/Users/innakragh/Developer/worktrees/punk-me-roblox/roblox/release/PunkMeAngel_Ep1_port.rbxlx` |
-| **SHA-256** | See `roblox/release/LATEST_PORT_SHA256.txt` |
-| **Optional live sync** | From `roblox/`: `rojo serve default.project.json` → Studio **Rojo plugin** → Connect (do not run both stale `.rbxlx` and unsynced edits unless intentional) |
-
-**Close other Studio places first** if the machine showed low resources (Kids/Talk&Grow can stay open only if you accept the memory cost).
+| **SHA-256** | `roblox/release/LATEST_PORT_SHA256.txt` |
 
 ---
 
-## Pre-Play (Edit mode) — quick structure
+## Step 1 — Open (Edit mode, **no Play yet**)
 
-1. Open the place file above (double-click or Studio → **File → Open**).
-2. **View → Explorer**:
-   - `Workspace.StreamingEnabled` = **false** (set in Rojo project).
-   - `Workspace` attributes: `PunkMeResetStory` = **true**, `PunkMeAutoPlaytest` = **false**.
-3. Before Play you may see `Workspace.EditPreview` (editor-only floor). That is **not** the runtime world.
+1. Open `PunkMeAngel_Ep1_port.rbxlx`.
+2. **Explorer → Workspace → World → House13** — you must see **Floor**, **rug**, walls, **SpawnLocation** (pink), etc. **Not** empty sky only.
+3. **Workspace** attributes: `PunkMeResetStory` = true, `PunkMeAutoPlaytest` = false.
+4. **ServerScriptService** must contain **Script `Bootstrap`** (not a root-level Script named `ServerScriptService`).
+
+**FAIL (do not Play):** only starfield in viewport, or `World` empty, or no `Bootstrap` under `ServerScriptService`.
 
 ---
 
-## Play (F5) — server must build world
+## Step 2 — Play (F5)
 
-1. **View → Output** (filter: leave default).
-2. Press **F5** (Play). Use **Stop** (not closing Studio) when done.
-3. **Do not** enable auto-upload / publish / “Save to Roblox.”
+1. **View → Output**.
+2. Press **F5**. Wait for spawn (should be seconds, not minutes).
 
-### Expected server Output (order may vary slightly)
-
-Look for these **substrings** (copy/paste into Output search):
+### Expected Output
 
 ```
 [PunkMeServer] Bootstrap.server.lua running
 [PunkMeServer] GameServer.start
-[PunkMeServer] WorldBuilder.build
-[PunkMeServer] World built
-[PunkMeDiag] World parent=Workspace.World
-[PunkMeDiag] House13 children=
-[PunkMeDiag] World BasePart count=
-[PunkMeDiag] World AABB min=
-[PunkMeDiag] World AABB max=
+[PunkMeServer] WorldBuilder: pre-baked world present, skip rebuild
+[PunkMeServer] World ready; prebuilt= true
 [PunkMeDiag] SpawnLocation=(-5.0, 3.0, -5.0)
-[PunkMeServer] Spawned
+[PunkMeServer] Spawned … at (-5.x, …)
 ```
 
-**Static expectation (from source):**
+### Screen (cold open `ms_cold_open`, quest `q_ms_missing_signal`)
 
-- `SpawnLocation` position **`(-5, 3, -5)`** under `Workspace.World.House13`.
-- House floor part `Floor` at **`(0, 0, 0)`**, size **40×1×40** (violet).
-- `House13` is parented to **`Workspace.World`** (not `ServerStorage`).
+- House 13 room visible (violet floor, magenta rug, walls).
+- Top-left objective: **«АНГЕЛИНА ПРОПАЛА. Последний сигнал — Дом 13…»** — not `Label`, not «Башня» as first objective.
+- Center cold-open card; Angelina panel text; RU/UK/EN/DA row.
 
-**FAIL if:** only starfield + a single orange block, no violet floor/walls, or `SpawnLocation` missing under `House13`.
+**Controls:** W A S D, Space, E (or touch E button).
 
-### Expected client Output
+### FAIL
 
-After world build replicates:
-
-```
-[PunkMeClient]
-[PunkMeDiag] ...
-```
-
-(same `PunkMeDiag` block as server, via `workspace.PunkMeDiagReport` attribute)
+- Starfield only after Play (server never booted — wrong port file or missing Bootstrap).
+- Void + single orange block + «Башня» prompt (old save/wrong spawn) — stop, note Output.
+- HUD stuck on Roblox default **`Label`**.
 
 ---
 
-## Explorer during Play (server view)
+## Step 3 — Stop
 
-1. Expand **`Workspace` → `World` → `House13`**.
-2. Confirm children include at minimum: `Floor`, `rug`, `wall_back`, `wall_left`, `wall_right`, neon windows, `ms_phone`, `ms_lamp`, **`SpawnLocation`** (hot pink), `zone_room`, etc.
-3. Select **`SpawnLocation`** — Properties → Position **(-5, 3, -5)**.
-4. Avatar should stand **inside** the room (violet floor/magenta rug), **not** at city coords (~88, 6, -65) near `ms_tower_screen`.
-
----
-
-## What the screen should show (cold open `ms_cold_open`)
-
-**Quest / HUD (top-left `QuestObjective`):**
-
-- Russian (default): starts with **«АНГЕЛИНА ПРОПАЛА. Последний сигнал — Дом 13…»**
-- **Not** «Башня» as the **objective** line on first load.
-- **No** default Roblox placeholder **`Label`** on quest or Angelina panels.
-
-**Angelina panel (bottom-right):**
-
-- Text from **`ms_cold`** Angelina line (not empty, not `Label`).
-
-**Center cold-open card:**
-
-- Title: **«АНГЕЛИНА ПРОПАЛА. ПОСЛЕДНИЙ СИГНАЛ — ДОМ 13»**
-- Button **«Дальше»** (enabled after ~7s).
-
-**Language row:** RU / UK / EN / DA buttons visible.
-
-**World visuals (approximate, not art-final):**
-
-- Enclosed room: **dark violet floor**, **magenta rug**, **purple walls**, **cyan/pink neon window strips**, lamp/phone props — **not** empty starfield void.
-
-**Proximity prompt at spawn:**
-
-- Should **not** be **Missing Signal · Башня** on first frame (that prop is far away in `City`).
-
----
-
-## Optional: verify quest state in Output
-
-With `PunkMeResetStory = true`, new Play session should start **`q_ms_missing_signal` / `ms_cold_open`** (check `ProfileUpdated` / quest HUD after cold card).
-
----
-
-## Stop
-
-1. **Stop** Play (Shift+F5 or Stop button).
-2. Do **not** close other owners’ Studio sessions unless you intend to.
-
----
-
-## If something fails
-
-| Symptom | Likely cause | Check |
-|--------|----------------|-------|
-| Void + starfield | Server scripts not running | `ServerScriptService.Bootstrap` exists; Output has `Bootstrap.server.lua running` |
-| Orange block only, «Башня» prompt | Old save / wrong position | `PunkMeResetStory=true`; look for `[PunkMeServer] Spawned at (-5.x, …)` |
-| HUD still `Label` | Client bootstrap not running | `StarterPlayerScripts.ClientBootstrap`; quest text seeded before profile |
-| No `World` folder | `GameServer.start` failed | Errors above `WorldBuilder.build` in Output |
-
-No automated Play from agents until owner explicitly re-authorizes Studio.
+Stop Play (Shift+F5). Keep one Studio window open to save memory.

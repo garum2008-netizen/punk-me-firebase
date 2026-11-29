@@ -29,6 +29,19 @@ check "Studio profile reset attr" 'PunkMeResetStory' \
   src/ServerScriptService/ProfileService.lua
 check "HUD seed function" 'seedHudFromQuestDefaults' \
   src/StarterPlayer/StarterPlayerScripts/ClientBootstrap.client.lua
+check "prebuilt world skip" 'WorldBuilder.isPrebuilt' \
+  src/ServerScriptService/WorldBuilder.lua
+check "bootstrap log" 'Bootstrap.server.lua running' \
+  src/ServerScriptService/Bootstrap.server.lua
+
+if ! python3 scripts/verify_port_rbxlx.py release/PunkMeAngel_Ep1_port.rbxlx 2>/dev/null; then
+  if [ -f release/PunkMeAngel_Ep1_port.rbxlx ]; then
+    echo "[FAIL] verify_port_rbxlx (rebuild with scripts/build_port.sh)"
+    fail=1
+  else
+    echo "[skip] verify_port_rbxlx (no port yet)"
+  fi
+fi
 check "ms_cold_open objective in config" 'ms_cold_open' \
   src/ReplicatedStorage/Config/MissingSignalQuest.lua
 check "default story ms_cold_open" 'activeStepId = "ms_cold_open"' \

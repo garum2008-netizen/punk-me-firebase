@@ -1,4 +1,5 @@
 --!strict
+print("[PunkMeServer] Bootstrap.server.lua running")
 local RunService = game:GetService("RunService")
 local GameServer = require(script.Parent.GameServer)
 GameServer.start()

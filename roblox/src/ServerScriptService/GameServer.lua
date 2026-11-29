@@ -352,15 +352,30 @@ function GameServer.setupRemotes()
 end
 
 function GameServer.onPlayerAdded(player: Player)
+	local RunService = game:GetService("RunService")
 	local session, err = ProfileService.startSession(player.UserId)
-	if not session then
+	if not session and RunService:IsStudio() then
+		warn("[PunkMeServer] Profile load failed in Studio, using default profile:", err)
+		local ProfileSchema = require(game.ReplicatedStorage.Shared.ProfileSchema)
+		local SessionRegistry = require(game.ReplicatedStorage.Shared.SessionRegistry)
+		local fresh = ProfileSchema.defaultProfile()
+		if workspace:GetAttribute("PunkMeResetStory") == true then
+			fresh = ProfileSchema.defaultProfile()
+		end
+		session = {
+			profile = fresh,
+			locked = true,
+			userId = player.UserId,
+		}
+		SessionRegistry.startSession(player.UserId, session)
+	elseif not session then
 		player:Kick("Save load failed: " .. tostring(err))
 		return
 	end
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
 	local world = workspace:FindFirstChild("World") :: Folder?
-	if world and workspace:GetAttribute("PunkMeWorldBuilt") == true then
+	if world and (workspace:GetAttribute("PunkMeWorldBuilt") == true or world:FindFirstChild("House13") ~= nil) then
 		task.defer(function()
 			if not player.Character then
 				player.CharacterAdded:Wait()
@@ -381,6 +396,7 @@ end
 
 function GameServer.start()
 	print("[PunkMeServer] GameServer.start")
+	local prebuilt = false
 	LightingSetup.apply()
 	MonetizationService.bind()
 	AvatarService.start()
@@ -390,12 +406,15 @@ function GameServer.start()
 		worldFolder.Name = "World"
 		worldFolder.Parent = workspace
 	end
+	prebuilt = WorldBuilder.isPrebuilt(worldFolder)
 	WorldBuilder.build(worldFolder)
 	local preview = workspace:FindFirstChild("EditPreview")
 	if preview and preview:IsA("Folder") then
 		preview:Destroy()
 	end
 	workspace:SetAttribute("PunkMeWorldBuilt", true)
+	workspace:SetAttribute("PunkMeServerBooted", true)
+	print("[PunkMeServer] World ready; prebuilt=", prebuilt)
 	print("[PunkMeServer] World built", #worldFolder:GetDescendants(), "instances")
 	GameServer.setupRemotes()
 	Players.PlayerAdded:Connect(GameServer.onPlayerAdded)
