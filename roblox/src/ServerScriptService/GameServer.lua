@@ -23,14 +23,14 @@ local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
 local GameServer = {}
 
 local function teleportToHouse13(player: Player, worldFolder: Folder)
-	local house = worldFolder:FindFirstChild("House13")
-	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
+	local vista = workspace:FindFirstChild("Ch1SpawnVista") or worldFolder:FindFirstChild("Ch1SpawnVista")
+	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation")
 	if not spawn or spawn.Enabled == false then
-		local vista = worldFolder:FindFirstChild("Ch1SpawnVista")
-		spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation")
+		local house = workspace:FindFirstChild("House13") or worldFolder:FindFirstChild("House13")
+		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation")
 	end
 	if not spawn then
-		warn("[PunkMeServer] No SpawnLocation in House13")
+		warn("[PunkMeServer] No SpawnLocation in World")
 		return
 	end
 	local char = player.Character
@@ -395,7 +395,8 @@ function GameServer.onPlayerAdded(player: Player)
 			teleportToHouse13(player, world)
 			Ch1SceneTransitions.onPlayerJoin(player, world, storySnap)
 			if storySnap.activeQuestId == QuestTable.MS_CH1 then
-				Ch1SceneTransitions.applyForStep(player, world, storySnap.activeStepId)
+				local step = if storySnap.activeStepId == "ms_cold_open" then "ms_cold_open" else storySnap.activeStepId
+				Ch1SceneTransitions.applyForStep(player, world, step)
 			end
 		end)
 	end
@@ -423,7 +424,24 @@ function GameServer.start()
 		worldFolder.Parent = workspace
 	end
 	prebuilt = WorldBuilder.isPrebuilt(worldFolder)
+	if not prebuilt then
+		warn("[PunkMeServer] World not prebuilt — running full WorldBuilder (slow)")
+	end
 	WorldBuilder.build(worldFolder)
+	-- Replication/M1: hoist large baked folders to Workspace root so Client tab sees geometry.
+	for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
+		local folder = worldFolder:FindFirstChild(name)
+		if folder and folder:IsA("Folder") then
+			folder.Parent = workspace
+		end
+	end
+	local partCount = 0
+	for _, d in worldFolder:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
+			partCount += 1
+		end
+	end
+	worldFolder:SetAttribute("PunkMeWorldPartCount", partCount)
 	local preview = workspace:FindFirstChild("EditPreview")
 	if preview and preview:IsA("Folder") then
 		preview:Destroy()

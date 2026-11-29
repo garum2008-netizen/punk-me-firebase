@@ -30,6 +30,19 @@ local function part(
 	return p
 end
 
+local function attachPointLight(parent: Instance, brightness: number, range: number, color: Color3)
+	local ok, light = pcall(function()
+		return Instance.new("PointLight")
+	end)
+	if not ok or not light then
+		return
+	end
+	light.Brightness = brightness
+	light.Range = range
+	light.Color = color
+	light.Parent = parent
+end
+
 local function lamp(parent: Instance, position: Vector3)
 	local pole = part(parent, "street_lamp", Vector3.new(0.6, 11, 0.6), position + Vector3.new(0, 5.5, 0), Color3.fromRGB(35, 35, 42))
 	local head = part(
@@ -41,6 +54,7 @@ local function lamp(parent: Instance, position: Vector3)
 		Enum.Material.Neon
 	)
 	head:SetAttribute("PunkMeStreetLamp", true)
+	attachPointLight(head, 2.8, 28, Color3.fromRGB(255, 185, 95))
 	return head
 end
 
@@ -49,6 +63,60 @@ local function graffitiBurst(parent: Instance, name: string, position: Vector3, 
 		local g = part(parent, name .. "_" .. i, Vector3.new(1.2, 1.2, 0.35), position + off, color, Enum.Material.Neon)
 		g.Transparency = 0.05
 	end
+end
+
+local function denseBlockRow(
+	parent: Instance,
+	prefix: string,
+	baseZ: number,
+	side: number,
+	height: number,
+	depth: number,
+	width: number
+)
+	local x = side * 23
+	local brick = Color3.fromRGB(46 + (baseZ % 7) * 2, 32, 42)
+	part(parent, prefix .. "_shell", Vector3.new(width, height, depth), Vector3.new(x, height / 2, baseZ), brick, Enum.Material.Brick)
+	part(parent, prefix .. "_trim", Vector3.new(width + 0.4, 0.5, depth + 0.4), Vector3.new(x, height + 0.25, baseZ), Color3.fromRGB(30, 28, 35))
+	local rows = math.floor(height / 3.2)
+	local cols = math.floor(depth / 2.5)
+	for row = 1, rows do
+		for col = 1, cols do
+			local wy = 2 + (row - 1) * 3
+			local wz = baseZ - depth / 2 + 1.2 + (col - 1) * 2.4
+			local win = part(
+				parent,
+				prefix .. "_w" .. row .. "_" .. col,
+				Vector3.new(1.8, 2.2, 0.25),
+				Vector3.new(x + side * (-width / 2 - 0.18), wy, wz),
+				Color3.fromRGB(255, 205, 135),
+				Enum.Material.Neon
+			)
+			win.Transparency = 0.12
+			win:SetAttribute("PunkMeWindowLight", true)
+			attachPointLight(win, 0.8, 10, Color3.fromRGB(255, 210, 150))
+			local win2 = part(
+				parent,
+				prefix .. "_wr" .. row .. "_" .. col,
+				Vector3.new(0.25, 2.2, 1.8),
+				Vector3.new(x + side * (width / 2 + 0.18), wy, wz),
+				Color3.fromRGB(255, 205, 135),
+				Enum.Material.Neon
+			)
+			win2.Transparency = 0.12
+			win2:SetAttribute("PunkMeWindowLight", true)
+		end
+	end
+	local neonBand = part(
+		parent,
+		prefix .. "_neon_band",
+		Vector3.new(width * 0.7, 0.4, 0.35),
+		Vector3.new(x + side * (-width / 2 - 0.25), height * 0.55, baseZ + depth / 2 - 0.3),
+		if side < 0 then WorldTheme.NeonPink else WorldTheme.NeonCyan,
+		Enum.Material.Neon
+	)
+	neonBand.Transparency = 0.05
+	attachPointLight(neonBand, 1.2, 14, neonBand.Color)
 end
 
 function Ch1SpawnVista.houseCenter(): Vector3
@@ -128,9 +196,13 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		Vector3.new(-0.6, 0.4, 0.5),
 	})
 
-	for _, z in { -62, -35, -8, 20 } do
+	for z = -74, 44, 6 do
 		lamp(vista, Vector3.new(-12, 0, z))
 		lamp(vista, Vector3.new(12, 0, z))
+	end
+	for z = -72, 40, 8 do
+		denseBlockRow(vista, "dense_L_" .. z, z, -1, 12 + (z % 9), 11, 13)
+		denseBlockRow(vista, "dense_R_" .. z, z + 2, 1, 11 + (z % 7), 10, 12)
 	end
 
 	for i = 0, 3 do
@@ -190,6 +262,7 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	)
 	beacon.Transparency = 0.35
 	beacon.Material = Enum.Material.Neon
+	attachPointLight(beacon, 6, 50, Color3.fromRGB(160, 70, 255))
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "SpawnLocation"
@@ -197,7 +270,7 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	spawn.Position = Vector3.new(0, 3.2, -68)
 	spawn.Anchored = true
 	spawn.Neutral = true
-	spawn.Enabled = false
+	spawn.Enabled = true
 	spawn.BrickColor = BrickColor.new("Hot pink")
 	spawn.Material = Enum.Material.Neon
 	spawn.Parent = vista

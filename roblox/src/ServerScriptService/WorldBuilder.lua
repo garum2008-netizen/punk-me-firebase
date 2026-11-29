@@ -11,17 +11,23 @@ local Ch1SceneEnvironments = require(script.Parent.Ch1SceneEnvironments)
 local WorldBuilder = {}
 
 function WorldBuilder.isPrebuilt(parent: Folder): boolean
-	if parent:GetAttribute("PunkMePrebaked") ~= true then
-		return false
-	end
 	local parts = 0
 	for _, d in parent:GetDescendants() do
 		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
 			parts += 1
 		end
 	end
-	-- Partial Rojo bake (~15 parts) is for Edit preview only; Play must run full builder (M1).
-	return parts >= 80 and parent:FindFirstChild("House13") ~= nil
+	local hasHouse = parent:FindFirstChild("House13") ~= nil
+	local hasVista = parent:FindFirstChild("Ch1SpawnVista") ~= nil
+	-- Dense static bake: never ClearAllChildren when file already materialized (attribute may be missing in rbxlx).
+	if parts >= 800 and hasHouse and hasVista then
+		parent:SetAttribute("PunkMePrebaked", true)
+		return true
+	end
+	if parent:GetAttribute("PunkMePrebaked") == true and parts >= 80 and hasHouse then
+		return true
+	end
+	return false
 end
 
 local function makePart(props: {
@@ -121,6 +127,8 @@ function WorldBuilder.build(parent: Folder)
 	vista.Name = "Ch1SpawnVista"
 	vista.Parent = parent
 	Ch1SpawnVista.build(vista, parent)
+	RigFactory.spawnNpc(vista, "npc_vienna", Vector3.new(6, 0, -58), "Ангелина")
+	RigFactory.spawnNpc(vista, "npc_razor", Vector3.new(-7, 0, -52), "Razor")
 
 	local house = Instance.new("Folder")
 	house.Name = "House13"

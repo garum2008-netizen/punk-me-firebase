@@ -75,7 +75,10 @@ def main() -> None:
     cam = payload.get("studioCamera")
     if cam:
         write_model(WS / "StudioCamera.model.json", cam)
+    # Rojo attributes on World root may not land in rbxlx — server also keys off part count.
     print(f"[materialize] parts={part_count} folders={len(folders_written)}")
+    if part_count < 800:
+        raise SystemExit(f"Dense Ch1 bake required ({part_count} parts)")
 
 
 if __name__ == "__main__":

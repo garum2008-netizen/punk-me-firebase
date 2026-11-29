@@ -1,7 +1,7 @@
 {
   "className": "SpawnLocation",
   "properties": {
-    "Enabled": false,
+    "Enabled": true,
     "Neutral": true,
     "Position": [
       0,

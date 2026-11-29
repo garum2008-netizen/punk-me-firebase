@@ -46,7 +46,21 @@ REC=$!
 sleep 1
 focus
 osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to key code 96"
-sleep 8
+sleep 22
+# Ensure Client test tab (not Server) before captures
+osascript <<'APPLESCRIPT' 2>/dev/null || true
+tell application "System Events"
+  tell (first process whose name is "RobloxStudio")
+    try
+      click (first button of toolbar 1 of first window whose subrole is "AXStandardWindow" whose name contains "RobloxStudio" whose description contains "Client")
+    end try
+    try
+      click (first radio button of toolbar 1 of first window whose name is "Client")
+    end try
+  end tell
+end tell
+APPLESCRIPT
+sleep 6
 focus
 WINID=$(osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to id of front window" 2>/dev/null || true)
 if [[ -n "$WINID" ]]; then
@@ -55,6 +69,10 @@ else
 	screencapture -x "$FRAME"
 fi
 echo "FRAME=$FRAME"
+REF="${CH1_REFERENCE:-$ARTIFACT/ch1_street_reference_owner.jpg}"
+if [[ -f "$REF" && -f "$FRAME" ]]; then
+	python3 "$ROOT/scripts/compare_ch1_frame.py" "$REF" "$FRAME" || true
+fi
 SCENE_DIR="$ARTIFACT/ch1-scenes-${STAMP}"
 mkdir -p "$SCENE_DIR"
 scene_i=1

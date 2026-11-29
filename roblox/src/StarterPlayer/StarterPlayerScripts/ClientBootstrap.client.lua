@@ -11,11 +11,12 @@ local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
+local Ch1SceneAnchors = require(ReplicatedStorage.Config.Ch1SceneAnchors)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local function applyCh1SceneCamera()
+local function applyCh1SceneCamera(stepId: string?)
 	local cam = workspace.CurrentCamera
 	if not cam then
 		return
@@ -24,6 +25,7 @@ local function applyCh1SceneCamera()
 	if not world then
 		return
 	end
+	local anchor = if stepId then Ch1SceneAnchors.get(stepId) else nil
 	local eyeAttr = world:GetAttribute("Ch1CamEye")
 	local lookAttr = world:GetAttribute("Ch1CamLookAt")
 	if typeof(eyeAttr) == "Vector3" and typeof(lookAttr) == "Vector3" then
@@ -31,15 +33,15 @@ local function applyCh1SceneCamera()
 		cam.CFrame = CFrame.new(eyeAttr, lookAttr)
 		return
 	end
-	local vista = world:FindFirstChild("Ch1SpawnVista")
-	if world:GetAttribute("Ch1StreetSpawn") == true and vista then
-		local spawn = vista:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
-		local look = world:GetAttribute("Ch1SpawnLookAt")
-		local lookAt = if typeof(look) == "Vector3" then look else Vector3.new(0, 10, 52)
-		local eye = if spawn then spawn.Position + Vector3.new(0, 1.65, 0) else Vector3.new(0, 4, -68)
+	if anchor then
+		local eye = anchor.position + Vector3.new(0, 1.65, 0)
 		cam.CameraType = Enum.CameraType.Custom
-		cam.CFrame = CFrame.new(eye, lookAt)
+		cam.CFrame = CFrame.new(eye, anchor.lookAt)
+		return
 	end
+	local eye = Ch1SceneAnchors.STREET_SPAWN + Vector3.new(0, 1.65, 0)
+	cam.CameraType = Enum.CameraType.Custom
+	cam.CFrame = CFrame.new(eye, Ch1SceneAnchors.STREET_LOOK)
 end
 
 local worldConn: RBXScriptConnection? = nil
@@ -49,16 +51,17 @@ task.defer(function()
 		return
 	end
 	worldConn = world.AttributeChanged:Connect(function(attr: string)
-		if attr == "Ch1CamEye" or attr == "Ch1CamLookAt" or attr == "Ch1StreetSpawn" then
-			applyCh1SceneCamera()
+		if attr == "Ch1CamEye" or attr == "Ch1CamLookAt" or attr == "Ch1StreetSpawn" or attr == "Ch1CamStep" then
+			applyCh1SceneCamera(nil)
 		end
 	end)
-	applyCh1SceneCamera()
+	applyCh1SceneCamera("ms_cold_open")
 end)
 
 player.CharacterAdded:Connect(function()
 	task.wait(0.5)
-	applyCh1SceneCamera()
+	local step = if profile and profile.story then profile.story.activeStepId else "ms_cold_open"
+	applyCh1SceneCamera(step)
 end)
 local profile: any = nil
 local interactDone = false
@@ -140,7 +143,11 @@ local helpBtn = Instance.new("TextButton")
 helpBtn.Size = UDim2.new(0, 90, 0, 28)
 helpBtn.Position = UDim2.new(0, 5, 1, -32)
 helpBtn.Text = "Помоги"
+helpBtn.Visible = false
 helpBtn.Parent = angelinaFrame
+
+local questStepSince = tick()
+local questStepKey = ""
 
 local picker = Instance.new("Frame")
 picker.Size = UDim2.new(0, 280, 0, 220)
@@ -281,6 +288,7 @@ local coldFrame = Instance.new("Frame")
 coldFrame.Size = UDim2.new(0.85, 0, 0, 140)
 coldFrame.Position = UDim2.new(0.075, 0, 0.35, 0)
 coldFrame.BackgroundColor3 = Color3.fromRGB(10, 8, 18)
+coldFrame.BackgroundTransparency = 0.35
 coldFrame.Visible = false
 coldFrame.Parent = screen
 
@@ -324,6 +332,15 @@ local function seedHudFromQuestDefaults()
 	end
 end
 seedHudFromQuestDefaults()
+
+if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
+	task.delay(2.5, function()
+		if not coldOpenDone then
+			coldOpenDone = true
+			coldFrame.Visible = false
+		end
+	end)
+end
 
 workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
 	local report = workspace:GetAttribute("PunkMeDiagReport")
@@ -531,7 +548,10 @@ local function refreshQuest()
 		else
 			narratorBar.Visible = false
 		end
-		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
+		if st.activeStepId ~= "ms_cold_open" then
+			coldOpenDone = true
+		end
+		coldFrame.Visible = st.activeStepId == "ms_cold_open"
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
 		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
 		msForkFrame.Visible = st.activeStepId == "ms_fork"
@@ -543,10 +563,19 @@ local function refreshQuest()
 		questLabel.Text = st.activeQuestId .. " / " .. st.activeStepId
 	end
 	coinsLabel.Text = "🪙 " .. tostring(profile.coins)
-	local coldOpenActive = st.activeStepId == "ms_cold_open" and not coldOpenDone
+	local coldOpenActive = st.activeStepId == "ms_cold_open"
 	coinsLabel.Visible = not coldOpenActive
 	langRow.Visible = profile ~= nil and not coldOpenActive
-	angelinaFrame.Visible = not coldOpenActive
+	local stepKey = st.activeQuestId .. "/" .. st.activeStepId
+	if stepKey ~= questStepKey then
+		questStepKey = stepKey
+		questStepSince = tick()
+	end
+	helpBtn.Visible = (tick() - questStepSince) > 60
+	angelinaFrame.Visible = (tick() - questStepSince) > 60
+	if st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId ~= "ms_cold_open" then
+		applyCh1SceneCamera(st.activeStepId)
+	end
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
 		local n = FlyerEngine.count(st.flyersPosted)

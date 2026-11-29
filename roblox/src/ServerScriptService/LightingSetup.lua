@@ -16,10 +16,10 @@ function LightingSetup.apply()
 		sky.Name = "PunkMeSky"
 		sky.Parent = Lighting
 	end
-	sky.StarCount = 0
+	sky.StarCount = 3000
 	sky.CelestialBodiesShown = true
-	sky.SunAngularSize = 10
-	sky.MoonAngularSize = 11
+	sky.SunAngularSize = 8
+	sky.MoonAngularSize = 18
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not atmosphere then
 		atmosphere = Instance.new("Atmosphere")
