@@ -54,7 +54,10 @@ local function playMusic(slot: string?)
 		return
 	end
 	local id = (MusicCatalog :: any)[slot]
-	if type(id) ~= "string" or id == "" then
+	if type(id) ~= "string" or id == "" or id == "0" then
+		return
+	end
+	if not id:match("^%d+$") then
 		return
 	end
 	local s = Instance.new("Sound")

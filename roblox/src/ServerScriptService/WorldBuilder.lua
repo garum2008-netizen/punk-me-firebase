@@ -9,15 +9,17 @@ local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 local WorldBuilder = {}
 
 function WorldBuilder.isPrebuilt(parent: Folder): boolean
-	if parent:GetAttribute("PunkMePrebaked") == true and parent:FindFirstChild("House13") ~= nil then
-		return true
+	if parent:GetAttribute("PunkMePrebaked") ~= true then
+		return false
 	end
-	-- Rojo-baked tree: attribute on World plus non-trivial geometry
-	if parent:FindFirstChild("House13") and #parent:GetChildren() >= 1 then
-		local house = parent:FindFirstChild("House13") :: Folder
-		return house:FindFirstChild("Floor") ~= nil or house:FindFirstChildWhichIsA("SpawnLocation") ~= nil
+	local parts = 0
+	for _, d in parent:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
+			parts += 1
+		end
 	end
-	return false
+	-- Partial Rojo bake (~15 parts) is for Edit preview only; Play must run full builder (M1).
+	return parts >= 80 and parent:FindFirstChild("House13") ~= nil
 end
 
 local function makePart(props: {
