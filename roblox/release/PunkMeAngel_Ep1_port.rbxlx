@@ -206,7 +206,8 @@ local function house(localPos: Vector3): Vector3
 end
 
 local STREET_SPAWN = Vector3.new(0, 4, -68)
-local STREET_LOOK = HOUSE_CENTER + Vector3.new(0, 12, -6)
+local STREET_LOOK = Vector3.new(0, 13, 54)
+local STREET_CAM_EYE = Vector3.new(0, 5.8, -78)
 
 local byStep: { [string]: Anchor } = {
 	ms_cold_open = { position = STREET_SPAWN, lookAt = STREET_LOOK, streetCam = true },
@@ -237,6 +238,7 @@ return {
 	HOUSE_CENTER = HOUSE_CENTER,
 	STREET_SPAWN = STREET_SPAWN,
 	STREET_LOOK = STREET_LOOK,
+	STREET_CAM_EYE = STREET_CAM_EYE,
 	byStep = byStep,
 	get = function(stepId: string): Anchor?
 		return byStep[stepId]
@@ -3045,7 +3047,8 @@ local GameServer = require(script.Parent.GameServer)
 GameServer.start()
 if RunService:IsStudio() then
 	if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
-		task.delay(4, function()
+		local hold = tonumber(workspace:GetAttribute("PunkMeStreetStillSec")) or 38
+		task.delay(hold, function()
 			task.spawn(require(script.Parent.DevPlaytest).run)
 		end)
 	elseif workspace:GetAttribute("PunkMeAutoPlaytest") == true then
@@ -3299,10 +3302,19 @@ local function setStreetSpawns(world: Folder, useStreet: boolean)
 end
 
 local function applyCameraAttrs(world: Folder, anchor: Ch1SceneAnchors.Anchor)
-	local eye = anchor.position + Vector3.new(0, 1.65, 0)
+	local eye: Vector3
+	local lookAt: Vector3
+	if anchor.streetCam == true then
+		eye = Ch1SceneAnchors.STREET_CAM_EYE
+		lookAt = Ch1SceneAnchors.STREET_LOOK
+	else
+		eye = anchor.position + Vector3.new(0, 1.65, 0)
+		lookAt = anchor.lookAt
+	end
 	world:SetAttribute("Ch1CamEye", eye)
-	world:SetAttribute("Ch1CamLookAt", anchor.lookAt)
+	world:SetAttribute("Ch1CamLookAt", lookAt)
 	world:SetAttribute("Ch1StreetCam", anchor.streetCam == true)
+	workspace:SetAttribute("PunkMeCh1StreetCam", anchor.streetCam == true)
 	world:SetAttribute("Ch1CamStep", workspace:GetServerTimeNow())
 end
 
@@ -3434,7 +3446,7 @@ local function lamp(parent: Instance, position: Vector3)
 		Enum.Material.Neon
 	)
 	head:SetAttribute("PunkMeStreetLamp", true)
-	attachPointLight(head, 2.8, 28, Color3.fromRGB(255, 185, 95))
+	attachPointLight(head, 1.1, 16, Color3.fromRGB(255, 185, 95))
 	return head
 end
 
@@ -3474,7 +3486,7 @@ local function denseBlockRow(
 			)
 			win.Transparency = 0.12
 			win:SetAttribute("PunkMeWindowLight", true)
-			attachPointLight(win, 0.8, 10, Color3.fromRGB(255, 210, 150))
+			attachPointLight(win, 0.35, 8, Color3.fromRGB(255, 210, 150))
 			local win2 = part(
 				parent,
 				prefix .. "_wr" .. row .. "_" .. col,
@@ -3496,7 +3508,7 @@ local function denseBlockRow(
 		Enum.Material.Neon
 	)
 	neonBand.Transparency = 0.05
-	attachPointLight(neonBand, 1.2, 14, neonBand.Color)
+	attachPointLight(neonBand, 0.55, 12, neonBand.Color)
 end
 
 function Ch1SpawnVista.houseCenter(): Vector3
@@ -3511,11 +3523,11 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		"ch1_road",
 		Vector3.new(22, 0.35, STREET_Z1 - STREET_Z0 + 8),
 		Vector3.new(0, 0.1, (STREET_Z0 + STREET_Z1) / 2),
-		Color3.fromRGB(22, 24, 32),
-		Enum.Material.Glass
+		Color3.fromRGB(18, 20, 28),
+		Enum.Material.Asphalt
 	)
-	road.Reflectance = 0.35
-	road.Transparency = 0.15
+	road.Reflectance = 0.12
+	road.Transparency = 0
 
 	for _, side in { -1, 1 } do
 		part(
@@ -3616,9 +3628,9 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	local facade = part(
 		vista,
 		"house13_facade",
-		Vector3.new(26, 16, 10),
-		HOUSE_CENTER + Vector3.new(0, 8, 0),
-		Color3.fromRGB(40, 28, 50),
+		Vector3.new(28, 22, 12),
+		HOUSE_CENTER + Vector3.new(0, 11, 0),
+		Color3.fromRGB(58, 36, 48),
 		Enum.Material.Brick
 	)
 	for _, digit in { { "neon_one", -4, Vector3.new(2, 6, 0.6) }, { "neon_three", 4, Vector3.new(3, 6, 0.8) } } do
@@ -3642,7 +3654,7 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	)
 	beacon.Transparency = 0.35
 	beacon.Material = Enum.Material.Neon
-	attachPointLight(beacon, 6, 50, Color3.fromRGB(160, 70, 255))
+	attachPointLight(beacon, 1.2, 22, Color3.fromRGB(160, 70, 255))
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "SpawnLocation"
@@ -3651,8 +3663,9 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Enabled = true
-	spawn.BrickColor = BrickColor.new("Hot pink")
-	spawn.Material = Enum.Material.Neon
+	spawn.Material = Enum.Material.Slate
+	spawn.Transparency = 1
+	spawn.Color = Color3.fromRGB(30, 28, 38)
 	spawn.Parent = vista
 	spawn:SetAttribute("Ch1VistaSpawn", true)
 
@@ -4468,33 +4481,58 @@ local Lighting = game:GetService("Lighting")
 local LightingSetup = {}
 
 function LightingSetup.apply()
-	Lighting.ClockTime = 21
-	Lighting.Brightness = 4.25
-	Lighting.Ambient = Color3.fromRGB(85, 60, 100)
-	Lighting.OutdoorAmbient = Color3.fromRGB(70, 55, 90)
-	Lighting.EnvironmentDiffuseScale = 0.6
-	Lighting.EnvironmentSpecularScale = 0.4
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 1.25
+	Lighting.Ambient = Color3.fromRGB(40, 30, 70)
+	Lighting.OutdoorAmbient = Color3.fromRGB(38, 28, 65)
+	Lighting.EnvironmentDiffuseScale = 0.35
+	Lighting.EnvironmentSpecularScale = 0.25
+	pcall(function()
+		(Lighting :: any).ExposureCompensation = -0.65
+	end)
+
 	local sky = Lighting:FindFirstChildOfClass("Sky")
 	if not sky then
 		sky = Instance.new("Sky")
 		sky.Name = "PunkMeSky"
 		sky.Parent = Lighting
 	end
-	sky.StarCount = 3000
+	sky.StarCount = 4500
 	sky.CelestialBodiesShown = true
-	sky.SunAngularSize = 8
-	sky.MoonAngularSize = 18
+	sky.SunAngularSize = 6
+	sky.MoonAngularSize = 20
+
 	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not atmosphere then
 		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Parent = Lighting
 	end
 	atmosphere.Density = 0.35
-	atmosphere.Offset = 0.15
-	atmosphere.Color = Color3.fromRGB(120, 60, 140)
-	atmosphere.Decay = Color3.fromRGB(80, 40, 100)
-	atmosphere.Glare = 0.15
-	atmosphere.Haze = 1.2
+	atmosphere.Offset = 0.2
+	atmosphere.Color = Color3.fromRGB(110, 50, 130)
+	atmosphere.Decay = Color3.fromRGB(70, 35, 95)
+	atmosphere.Glare = 0.08
+	atmosphere.Haze = 0.85
+
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if not cc then
+		cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "PunkMeColorGrade"
+		cc.Parent = Lighting
+	end
+	cc.Saturation = 0.2
+	cc.Contrast = 0.05
+	cc.Brightness = 0
+
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+	if not bloom then
+		bloom = Instance.new("BloomEffect")
+		bloom.Name = "PunkMeBloom"
+		bloom.Parent = Lighting
+	end
+	bloom.Intensity = 0.22
+	bloom.Size = 18
+	bloom.Threshold = 1.15
 end
 
 return LightingSetup</string>
@@ -5772,16 +5810,16 @@ function WorldBuilder.afterStaticLoad(parent: Folder)
 		for _, inst in vista:GetDescendants() do
 			if inst:IsA("BasePart") then
 				if inst:GetAttribute("PunkMeWindowLight") == true then
-					attachLight(inst, 1.8, 12, Color3.fromRGB(255, 210, 140))
+					attachLight(inst, 0.4, 8, Color3.fromRGB(255, 210, 140))
 				end
 				if inst:GetAttribute("PunkMeStreetLamp") == true then
-					attachLight(inst, 3, 28, Color3.fromRGB(255, 190, 100))
+					attachLight(inst, 1, 16, Color3.fromRGB(255, 190, 100))
 				end
 				if inst.Name == "house13_beacon" then
-					attachLight(inst, 6, 45, Color3.fromRGB(180, 80, 255))
+					attachLight(inst, 1.1, 20, Color3.fromRGB(180, 80, 255))
 				end
 				if inst.Name:match("^neon_") then
-					attachLight(inst, 2, 14, WorldTheme.NeonPink)
+					attachLight(inst, 0.6, 12, WorldTheme.NeonPink)
 				end
 			end
 		end
@@ -5838,10 +5876,21 @@ end
 function WorldDiagnostics.summarize(world: Folder): string
 	local house = workspace:FindFirstChild("House13", true)
 		or world:FindFirstChild("House13", true)
-	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
-		or world:FindFirstChild("Ch1SpawnVista", true)
-	local spawn = (vista and vista:FindFirstChildWhichIsA("SpawnLocation", true))
-		or (house and house:FindFirstChildWhichIsA("SpawnLocation", true))
+	local spawn: SpawnLocation? = nil
+	for _, inst in workspace:GetDescendants() do
+		if inst:IsA("SpawnLocation") and inst:GetAttribute("Ch1VistaSpawn") == true then
+			spawn = inst
+			break
+		end
+	end
+	if not spawn then
+		local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
+			or world:FindFirstChild("Ch1SpawnVista", true)
+		spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation", true) or nil
+	end
+	if not spawn and house then
+		spawn = house:FindFirstChildWhichIsA("SpawnLocation", true)
+	end
 	local houseChildCount = if house then #house:GetChildren() else 0
 	local worldParts = 0
 	local minV = Vector3.new(math.huge, math.huge, math.huge)
@@ -6011,6 +6060,10 @@ return WorldTheme</string>
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
+local StarterGui = game:GetService("StarterGui")
+
+local Ch1SceneAnchors = require(ReplicatedStorage.Config.Ch1SceneAnchors)
+
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 
@@ -6024,28 +6077,108 @@ local function partCount(): number
 	return n
 end
 
-local function softenAtmosphere()
+local function clampSceneLights()
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("PointLight") then
+			d.Brightness = math.min(d.Brightness, 0.9)
+			d.Range = math.min(d.Range, 14)
+		elseif d:IsA("SurfaceLight") then
+			d.Brightness = math.min(d.Brightness, 0.7)
+			d.Range = math.min(d.Range, 12)
+		end
+	end
+end
+
+local function polishStreetMaterials()
+	for _, inst in workspace:GetDescendants() do
+		if not inst:IsA("BasePart") then
+			continue
+		end
+		local n = inst.Name
+		if n:match("^blk_") or n:match("^dense_.*_shell") or n == "house13_facade" then
+			inst.Material = Enum.Material.Brick
+			local c = inst.Color
+			inst.Color = Color3.new(math.max(c.R, 0.18), math.max(c.G, 0.1), math.max(c.B, 0.14))
+		elseif n == "ch1_road" then
+			inst.Material = Enum.Material.Asphalt
+			inst.Color = Color3.fromRGB(22, 24, 30)
+			inst.Reflectance = 0.18
+		elseif n:match("^sidewalk_") then
+			inst.Material = Enum.Material.Concrete
+			inst.Color = Color3.fromRGB(72, 70, 78)
+		elseif inst:GetAttribute("PunkMeWindowLight") == true then
+			inst.Material = Enum.Material.Neon
+			inst.Color = Color3.fromRGB(255, 198, 120)
+			inst.Transparency = 0.08
+		elseif n == "fog_mat" then
+			inst.Transparency = 0.92
+		elseif n:match("^neon_") or n:match("^graf_") then
+			inst.Material = Enum.Material.Neon
+		end
+	end
+end
+
+local function applyReferenceLighting()
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 1.35
+	Lighting.Ambient = Color3.fromRGB(40, 30, 70)
+	Lighting.OutdoorAmbient = Color3.fromRGB(38, 28, 65)
+	pcall(function()
+		(Lighting :: any).ExposureCompensation = -0.65
+	end)
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	if atmo then
-		atmo.Density = math.min(atmo.Density, 0.22)
-		atmo.Haze = math.min(atmo.Haze, 0.6)
+		atmo.Density = 0.35
+		atmo.Color = Color3.fromRGB(110, 50, 130)
+		atmo.Decay = Color3.fromRGB(70, 35, 95)
+		atmo.Haze = 0.85
+		atmo.Glare = 0.08
 	end
-	Lighting.Brightness = math.max(Lighting.Brightness, 5)
-	Lighting.Ambient = Color3.fromRGB(110, 100, 130)
-	Lighting.OutdoorAmbient = Color3.fromRGB(95, 88, 115)
-	pcall(function()
-		(Lighting :: any).ExposureCompensation = 0.35
-	end)
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	if not cc then
+		cc = Instance.new("ColorCorrectionEffect")
+		cc.Parent = Lighting
+	end
+	cc.Saturation = 0.2
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+	if not bloom then
+		bloom = Instance.new("BloomEffect")
+		bloom.Parent = Lighting
+	end
+	bloom.Intensity = 0.2
+	bloom.Threshold = 1.15
+	clampSceneLights()
+end
+
+local function hideSpawnFlare()
+	for _, inst in workspace:GetDescendants() do
+		if inst:IsA("SpawnLocation") and inst:GetAttribute("Ch1VistaSpawn") == true then
+			inst.Transparency = 1
+			inst.Material = Enum.Material.Slate
+			local light = inst:FindFirstChildOfClass("PointLight")
+			if light then
+				light:Destroy()
+			end
+		end
+	end
+end
+
+local function shouldStreetCam(world: Folder): boolean
+	if world:GetAttribute("Ch1StreetCam") == true then
+		return true
+	end
+	return workspace:GetAttribute("PunkMeAcceptanceRun") == true
 end
 
 local function readStreetCam(world: Folder)
-	if world:GetAttribute("Ch1StreetCam") ~= true or not camera then
+	if not shouldStreetCam(world) or not camera then
 		return
 	end
 	local eye = world:GetAttribute("Ch1CamEye")
 	local lookAt = world:GetAttribute("Ch1CamLookAt")
 	if typeof(eye) ~= "Vector3" or typeof(lookAt) ~= "Vector3" then
-		return
+		eye = Ch1SceneAnchors.STREET_CAM_EYE
+		lookAt = Ch1SceneAnchors.STREET_LOOK
 	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.new(eye, lookAt)
@@ -6064,7 +6197,6 @@ local function bindThirdPersonStreetCamera(character: Model)
 	camera.CameraSubject = hum
 	camera.CameraType = Enum.CameraType.Custom
 	camera.FieldOfView = 70
-	-- Let Roblox drive Custom camera (no Scriptable / per-frame CFrame — avoids black Client view).
 end
 
 local function waitWorldReady(): number
@@ -6089,6 +6221,9 @@ local function bindWorldCameraSignals()
 	if not world or not world:IsA("Folder") then
 		return
 	end
+	if world:GetAttribute("Ch1CamStep") == nil then
+		world:GetAttributeChangedSignal("Ch1CamStep"):Wait()
+	end
 	readStreetCam(world)
 	world:GetAttributeChangedSignal("Ch1CamStep"):Connect(function()
 		readStreetCam(world)
@@ -6104,33 +6239,61 @@ local function bindWorldCameraSignals()
 	end)
 end
 
+local streetCamConn: RBXScriptConnection?
+local function keepStreetCamera(world: Folder)
+	if streetCamConn then
+		streetCamConn:Disconnect()
+	end
+	streetCamConn = game:GetService("RunService").RenderStepped:Connect(function()
+		if shouldStreetCam(world) and camera then
+			local eye = world:GetAttribute("Ch1CamEye")
+			local lookAt = world:GetAttribute("Ch1CamLookAt")
+			if typeof(eye) ~= "Vector3" or typeof(lookAt) ~= "Vector3" then
+				eye = Ch1SceneAnchors.STREET_CAM_EYE
+				lookAt = Ch1SceneAnchors.STREET_LOOK
+			end
+			camera.CFrame = CFrame.new(eye, lookAt)
+		end
+	end)
+end
+
 task.defer(function()
-	softenAtmosphere()
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+	end)
+	applyReferenceLighting()
+	hideSpawnFlare()
 	waitWorldReady()
-	bindWorldCameraSignals()
+	polishStreetMaterials()
+	clampSceneLights()
+	local world = workspace:WaitForChild("World", 30)
+	if world and world:IsA("Folder") then
+		if shouldStreetCam(world) then
+			readStreetCam(world)
+			keepStreetCamera(world)
+		else
+			bindWorldCameraSignals()
+		end
+	end
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BillboardGui") and d.Name:match("NeonLabel") then
+			d.Enabled = false
+		end
+	end
 end)
 
 player.CharacterAdded:Connect(function(char)
 	task.wait(0.35)
-	softenAtmosphere()
+	applyReferenceLighting()
+	clampSceneLights()
+	hideSpawnFlare()
 	local world = workspace:FindFirstChild("World")
 	if world and world:GetAttribute("Ch1StreetCam") == true then
 		readStreetCam(world)
 	else
 		bindThirdPersonStreetCamera(char)
 	end
-end)
-
-if player.Character then
-	task.defer(function()
-		local world = workspace:FindFirstChild("World")
-		if world and world:GetAttribute("Ch1StreetCam") == true then
-			readStreetCam(world)
-		else
-			bindThirdPersonStreetCamera(player.Character)
-		end
-	end)
-end</string>
+end)</string>
         </Properties>
       </Item>
       <Item class="LocalScript" referent="70">
@@ -6406,30 +6569,52 @@ task.delay(7, function()
 	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
 end)
 
+local narratorBar = Instance.new("TextLabel")
+narratorBar.Size = UDim2.new(1, -32, 0, 34)
+narratorBar.Position = UDim2.new(0, 16, 1, -44)
+narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
+narratorBar.BackgroundTransparency = 0.35
+narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
+narratorBar.TextWrapped = true
+narratorBar.Font = Enum.Font.GothamMedium
+narratorBar.TextSize = 14
+narratorBar.Text = ""
+narratorBar.Visible = false
+narratorBar.Parent = screen
+
 local function seedHudFromQuestDefaults()
 	local langCode: AngelinaLines.Lang = "ru"
 	local ms = QuestTable.get(QuestTable.MS_CH1)
 	local step = if ms and ms.steps[1] then ms.steps[1] else nil
-	if step then
-		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
-		if step.angelina then
-			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-		else
-			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+	if step and step.id == "ms_cold_open" then
+		questLabel.Visible = false
+		questLabel.Text = ""
+		coldFrame.Visible = true
+		narratorBar.Visible = false
+		angelinaFrame.Visible = false
+	else
+		if step then
+			questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+			questLabel.Visible = true
 		end
-		coldFrame.Visible = step.id == "ms_cold_open"
 	end
 end
 seedHudFromQuestDefaults()
 
-if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
-	task.delay(2.5, function()
-		if not coldOpenDone then
+local function autoDismissColdOpen()
+	task.delay(3.5, function()
+		if not coldOpenDone and coldFrame.Visible then
 			coldOpenDone = true
 			coldFrame.Visible = false
+			narratorBar.Text = AngelinaLines.forContext("ms_cold", "ru")
+			narratorBar.Visible = true
+			if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
+				requestAction:FireServer("quest_event", "ms_cold_open_done")
+			end
 		end
 	end)
 end
+autoDismissColdOpen()
 
 workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
 	local report = workspace:GetAttribute("PunkMeDiagReport")
@@ -6508,19 +6693,6 @@ local function startOnboardTimer()
 		say("ms_goal")
 	end)
 end
-
-local narratorBar = Instance.new("TextLabel")
-narratorBar.Size = UDim2.new(0.8, 0, 0, 72)
-narratorBar.Position = UDim2.new(0.1, 0, 0.72, 0)
-narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
-narratorBar.BackgroundTransparency = 0.2
-narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
-narratorBar.TextWrapped = true
-narratorBar.Font = Enum.Font.GothamMedium
-narratorBar.TextSize = 16
-narratorBar.Text = ""
-narratorBar.Visible = false
-narratorBar.Parent = screen
 
 local ch1EndFrame = Instance.new("Frame")
 ch1EndFrame.Size = UDim2.new(0.92, 0, 0, 220)
@@ -6620,32 +6792,34 @@ local function refreshQuest()
 		return
 	end
 	if step then
-		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
-		if step.angelina then
-			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
-			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
-		end
-		if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
-			local obj = step.objective[langCode] or step.objective.en or ""
-			if #obj > 0 then
-				narratorBar.Text = "Повествование: " .. obj
-				narratorBar.Visible = true
+		local isCold = st.activeStepId == "ms_cold_open"
+		if isCold then
+			questLabel.Visible = false
+			questLabel.Text = ""
+			coldFrame.Visible = true
+			narratorBar.Visible = false
+			angelinaFrame.Visible = false
+		else
+			questLabel.Visible = true
+			questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
+			coldFrame.Visible = false
+			coldOpenDone = true
+			if step.angelina then
+				angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+			end
+			if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
+				local obj = step.objective[langCode] or step.objective.en or ""
+				narratorBar.Text = obj
+				narratorBar.Visible = #obj > 0
 			else
 				narratorBar.Visible = false
 			end
-		else
-			narratorBar.Visible = false
 		end
-		if st.activeStepId ~= "ms_cold_open" then
-			coldOpenDone = true
-		end
-		coldFrame.Visible = st.activeStepId == "ms_cold_open"
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
 		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
 		msForkFrame.Visible = st.activeStepId == "ms_fork"
 		msSymbolFrame.Visible = st.activeStepId == "ms_symbols"
-		if st.activeStepId == "ms_cold_open" and not onboardTimerStarted then
+		if st.activeStepId == "ms_phone" and not onboardTimerStarted then
 			startOnboardTimer()
 		end
 	else
@@ -8239,9 +8413,8 @@ end)
             <string name="Name">SpawnLocation</string>
             <bool name="Anchored">true</bool>
             <BinaryString name="AttributesSerialize">AQAAAA0AAABDaDFWaXN0YVNwYXduAwE=</BinaryString>
-            <Color3uint8 name="Color3uint8">10724005</Color3uint8>
+            <Color3uint8 name="Color3uint8">1973286</Color3uint8>
             <bool name="Enabled">true</bool>
-            <token name="Material">288</token>
             <bool name="Neutral">true</bool>
             <Vector3 name="Position">
               <X>0</X>
@@ -8253,6 +8426,7 @@ end)
               <Y>1</Y>
               <Z>6</Z>
             </Vector3>
+            <float name="Transparency">1</float>
           </Properties>
         </Item>
         <Item class="Part" referent="124">
@@ -9115,8 +9289,8 @@ end)
           <Properties>
             <string name="Name">ch1_road</string>
             <bool name="Anchored">true</bool>
-            <Color3uint8 name="Color3uint8">1447968</Color3uint8>
-            <token name="Material">1568</token>
+            <Color3uint8 name="Color3uint8">1184796</Color3uint8>
+            <token name="Material">1376</token>
             <Vector3 name="Position">
               <X>0</X>
               <Y>0.1</Y>
@@ -9127,7 +9301,7 @@ end)
               <Y>0.35</Y>
               <Z>128</Z>
             </Vector3>
-            <float name="Transparency">0.15</float>
+            <float name="Transparency">0</float>
           </Properties>
         </Item>
         <Item class="Part" referent="169">
@@ -32030,17 +32204,17 @@ end)
           <Properties>
             <string name="Name">house13_facade</string>
             <bool name="Anchored">true</bool>
-            <Color3uint8 name="Color3uint8">2628658</Color3uint8>
+            <Color3uint8 name="Color3uint8">3810352</Color3uint8>
             <token name="Material">848</token>
             <Vector3 name="Position">
               <X>0</X>
-              <Y>8</Y>
+              <Y>11</Y>
               <Z>52</Z>
             </Vector3>
             <Vector3 name="size">
-              <X>26</X>
-              <Y>16</Y>
-              <Z>10</Z>
+              <X>28</X>
+              <Y>22</Y>
+              <Z>12</Z>
             </Vector3>
           </Properties>
         </Item>

@@ -573,16 +573,16 @@ function WorldBuilder.afterStaticLoad(parent: Folder)
 		for _, inst in vista:GetDescendants() do
 			if inst:IsA("BasePart") then
 				if inst:GetAttribute("PunkMeWindowLight") == true then
-					attachLight(inst, 1.8, 12, Color3.fromRGB(255, 210, 140))
+					attachLight(inst, 0.4, 8, Color3.fromRGB(255, 210, 140))
 				end
 				if inst:GetAttribute("PunkMeStreetLamp") == true then
-					attachLight(inst, 3, 28, Color3.fromRGB(255, 190, 100))
+					attachLight(inst, 1, 16, Color3.fromRGB(255, 190, 100))
 				end
 				if inst.Name == "house13_beacon" then
-					attachLight(inst, 6, 45, Color3.fromRGB(180, 80, 255))
+					attachLight(inst, 1.1, 20, Color3.fromRGB(180, 80, 255))
 				end
 				if inst.Name:match("^neon_") then
-					attachLight(inst, 2, 14, WorldTheme.NeonPink)
+					attachLight(inst, 0.6, 12, WorldTheme.NeonPink)
 				end
 			end
 		end

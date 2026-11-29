@@ -5,7 +5,8 @@ local GameServer = require(script.Parent.GameServer)
 GameServer.start()
 if RunService:IsStudio() then
 	if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
-		task.delay(4, function()
+		local hold = tonumber(workspace:GetAttribute("PunkMeStreetStillSec")) or 38
+		task.delay(hold, function()
 			task.spawn(require(script.Parent.DevPlaytest).run)
 		end)
 	elseif workspace:GetAttribute("PunkMeAutoPlaytest") == true then

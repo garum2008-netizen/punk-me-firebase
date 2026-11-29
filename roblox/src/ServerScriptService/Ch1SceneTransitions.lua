@@ -29,10 +29,19 @@ local function setStreetSpawns(world: Folder, useStreet: boolean)
 end
 
 local function applyCameraAttrs(world: Folder, anchor: Ch1SceneAnchors.Anchor)
-	local eye = anchor.position + Vector3.new(0, 1.65, 0)
+	local eye: Vector3
+	local lookAt: Vector3
+	if anchor.streetCam == true then
+		eye = Ch1SceneAnchors.STREET_CAM_EYE
+		lookAt = Ch1SceneAnchors.STREET_LOOK
+	else
+		eye = anchor.position + Vector3.new(0, 1.65, 0)
+		lookAt = anchor.lookAt
+	end
 	world:SetAttribute("Ch1CamEye", eye)
-	world:SetAttribute("Ch1CamLookAt", anchor.lookAt)
+	world:SetAttribute("Ch1CamLookAt", lookAt)
 	world:SetAttribute("Ch1StreetCam", anchor.streetCam == true)
+	workspace:SetAttribute("PunkMeCh1StreetCam", anchor.streetCam == true)
 	world:SetAttribute("Ch1CamStep", workspace:GetServerTimeNow())
 end
 

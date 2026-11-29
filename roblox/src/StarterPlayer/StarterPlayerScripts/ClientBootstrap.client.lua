@@ -268,30 +268,52 @@ task.delay(7, function()
 	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
 end)
 
+local narratorBar = Instance.new("TextLabel")
+narratorBar.Size = UDim2.new(1, -32, 0, 34)
+narratorBar.Position = UDim2.new(0, 16, 1, -44)
+narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
+narratorBar.BackgroundTransparency = 0.35
+narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
+narratorBar.TextWrapped = true
+narratorBar.Font = Enum.Font.GothamMedium
+narratorBar.TextSize = 14
+narratorBar.Text = ""
+narratorBar.Visible = false
+narratorBar.Parent = screen
+
 local function seedHudFromQuestDefaults()
 	local langCode: AngelinaLines.Lang = "ru"
 	local ms = QuestTable.get(QuestTable.MS_CH1)
 	local step = if ms and ms.steps[1] then ms.steps[1] else nil
-	if step then
-		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
-		if step.angelina then
-			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-		else
-			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+	if step and step.id == "ms_cold_open" then
+		questLabel.Visible = false
+		questLabel.Text = ""
+		coldFrame.Visible = true
+		narratorBar.Visible = false
+		angelinaFrame.Visible = false
+	else
+		if step then
+			questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+			questLabel.Visible = true
 		end
-		coldFrame.Visible = step.id == "ms_cold_open"
 	end
 end
 seedHudFromQuestDefaults()
 
-if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
-	task.delay(2.5, function()
-		if not coldOpenDone then
+local function autoDismissColdOpen()
+	task.delay(3.5, function()
+		if not coldOpenDone and coldFrame.Visible then
 			coldOpenDone = true
 			coldFrame.Visible = false
+			narratorBar.Text = AngelinaLines.forContext("ms_cold", "ru")
+			narratorBar.Visible = true
+			if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
+				requestAction:FireServer("quest_event", "ms_cold_open_done")
+			end
 		end
 	end)
 end
+autoDismissColdOpen()
 
 workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
 	local report = workspace:GetAttribute("PunkMeDiagReport")
@@ -370,19 +392,6 @@ local function startOnboardTimer()
 		say("ms_goal")
 	end)
 end
-
-local narratorBar = Instance.new("TextLabel")
-narratorBar.Size = UDim2.new(0.8, 0, 0, 72)
-narratorBar.Position = UDim2.new(0.1, 0, 0.72, 0)
-narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
-narratorBar.BackgroundTransparency = 0.2
-narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
-narratorBar.TextWrapped = true
-narratorBar.Font = Enum.Font.GothamMedium
-narratorBar.TextSize = 16
-narratorBar.Text = ""
-narratorBar.Visible = false
-narratorBar.Parent = screen
 
 local ch1EndFrame = Instance.new("Frame")
 ch1EndFrame.Size = UDim2.new(0.92, 0, 0, 220)
@@ -482,32 +491,34 @@ local function refreshQuest()
 		return
 	end
 	if step then
-		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
-		if step.angelina then
-			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
-			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
-		end
-		if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
-			local obj = step.objective[langCode] or step.objective.en or ""
-			if #obj > 0 then
-				narratorBar.Text = "Повествование: " .. obj
-				narratorBar.Visible = true
+		local isCold = st.activeStepId == "ms_cold_open"
+		if isCold then
+			questLabel.Visible = false
+			questLabel.Text = ""
+			coldFrame.Visible = true
+			narratorBar.Visible = false
+			angelinaFrame.Visible = false
+		else
+			questLabel.Visible = true
+			questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
+			coldFrame.Visible = false
+			coldOpenDone = true
+			if step.angelina then
+				angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+			end
+			if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
+				local obj = step.objective[langCode] or step.objective.en or ""
+				narratorBar.Text = obj
+				narratorBar.Visible = #obj > 0
 			else
 				narratorBar.Visible = false
 			end
-		else
-			narratorBar.Visible = false
 		end
-		if st.activeStepId ~= "ms_cold_open" then
-			coldOpenDone = true
-		end
-		coldFrame.Visible = st.activeStepId == "ms_cold_open"
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
 		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
 		msForkFrame.Visible = st.activeStepId == "ms_fork"
 		msSymbolFrame.Visible = st.activeStepId == "ms_symbols"
-		if st.activeStepId == "ms_cold_open" and not onboardTimerStarted then
+		if st.activeStepId == "ms_phone" and not onboardTimerStarted then
 			startOnboardTimer()
 		end
 	else

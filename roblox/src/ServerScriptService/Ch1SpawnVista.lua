@@ -54,7 +54,7 @@ local function lamp(parent: Instance, position: Vector3)
 		Enum.Material.Neon
 	)
 	head:SetAttribute("PunkMeStreetLamp", true)
-	attachPointLight(head, 2.8, 28, Color3.fromRGB(255, 185, 95))
+	attachPointLight(head, 1.1, 16, Color3.fromRGB(255, 185, 95))
 	return head
 end
 
@@ -94,7 +94,7 @@ local function denseBlockRow(
 			)
 			win.Transparency = 0.12
 			win:SetAttribute("PunkMeWindowLight", true)
-			attachPointLight(win, 0.8, 10, Color3.fromRGB(255, 210, 150))
+			attachPointLight(win, 0.35, 8, Color3.fromRGB(255, 210, 150))
 			local win2 = part(
 				parent,
 				prefix .. "_wr" .. row .. "_" .. col,
@@ -116,7 +116,7 @@ local function denseBlockRow(
 		Enum.Material.Neon
 	)
 	neonBand.Transparency = 0.05
-	attachPointLight(neonBand, 1.2, 14, neonBand.Color)
+	attachPointLight(neonBand, 0.55, 12, neonBand.Color)
 end
 
 function Ch1SpawnVista.houseCenter(): Vector3
@@ -131,11 +131,11 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		"ch1_road",
 		Vector3.new(22, 0.35, STREET_Z1 - STREET_Z0 + 8),
 		Vector3.new(0, 0.1, (STREET_Z0 + STREET_Z1) / 2),
-		Color3.fromRGB(22, 24, 32),
-		Enum.Material.Glass
+		Color3.fromRGB(18, 20, 28),
+		Enum.Material.Asphalt
 	)
-	road.Reflectance = 0.35
-	road.Transparency = 0.15
+	road.Reflectance = 0.12
+	road.Transparency = 0
 
 	for _, side in { -1, 1 } do
 		part(
@@ -236,9 +236,9 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	local facade = part(
 		vista,
 		"house13_facade",
-		Vector3.new(26, 16, 10),
-		HOUSE_CENTER + Vector3.new(0, 8, 0),
-		Color3.fromRGB(40, 28, 50),
+		Vector3.new(28, 22, 12),
+		HOUSE_CENTER + Vector3.new(0, 11, 0),
+		Color3.fromRGB(58, 36, 48),
 		Enum.Material.Brick
 	)
 	for _, digit in { { "neon_one", -4, Vector3.new(2, 6, 0.6) }, { "neon_three", 4, Vector3.new(3, 6, 0.8) } } do
@@ -262,7 +262,7 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	)
 	beacon.Transparency = 0.35
 	beacon.Material = Enum.Material.Neon
-	attachPointLight(beacon, 6, 50, Color3.fromRGB(160, 70, 255))
+	attachPointLight(beacon, 1.2, 22, Color3.fromRGB(160, 70, 255))
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "SpawnLocation"
@@ -271,8 +271,9 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Enabled = true
-	spawn.BrickColor = BrickColor.new("Hot pink")
-	spawn.Material = Enum.Material.Neon
+	spawn.Material = Enum.Material.Slate
+	spawn.Transparency = 1
+	spawn.Color = Color3.fromRGB(30, 28, 38)
 	spawn.Parent = vista
 	spawn:SetAttribute("Ch1VistaSpawn", true)
 

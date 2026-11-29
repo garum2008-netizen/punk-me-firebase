@@ -40,6 +40,7 @@
       "$attributes": {
         "PunkMeAutoPlaytest": false,
         "PunkMeAcceptanceRun": true,
+        "PunkMeStreetStillSec": 40,
         "PunkMeFastAcceptance": true,
         "PunkMeResetStory": true
       },

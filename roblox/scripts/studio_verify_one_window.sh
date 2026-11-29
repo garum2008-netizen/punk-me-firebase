@@ -73,7 +73,7 @@ REC=$!
 sleep 1
 focus
 osascript -e "tell application \"System Events\" to tell (first process whose unix id is $PID) to key code 96"
-sleep 22
+sleep 28
 # Ensure Client test tab (not Server) before captures
 osascript <<'APPLESCRIPT' 2>/dev/null || true
 tell application "System Events"

@@ -14,7 +14,8 @@ local function house(localPos: Vector3): Vector3
 end
 
 local STREET_SPAWN = Vector3.new(0, 4, -68)
-local STREET_LOOK = HOUSE_CENTER + Vector3.new(0, 12, -6)
+local STREET_LOOK = Vector3.new(0, 13, 54)
+local STREET_CAM_EYE = Vector3.new(0, 5.8, -78)
 
 local byStep: { [string]: Anchor } = {
 	ms_cold_open = { position = STREET_SPAWN, lookAt = STREET_LOOK, streetCam = true },
@@ -45,6 +46,7 @@ return {
 	HOUSE_CENTER = HOUSE_CENTER,
 	STREET_SPAWN = STREET_SPAWN,
 	STREET_LOOK = STREET_LOOK,
+	STREET_CAM_EYE = STREET_CAM_EYE,
 	byStep = byStep,
 	get = function(stepId: string): Anchor?
 		return byStep[stepId]
