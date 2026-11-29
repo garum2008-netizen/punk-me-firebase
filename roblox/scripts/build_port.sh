@@ -12,6 +12,7 @@ rm -rf "${ROOT}/src/Workspace"
 mkdir -p "${ROOT}/src/Workspace"
 "$LUNE" run scripts/bake_world.luau
 python3 scripts/materialize_bake_json.py
+python3 scripts/generate_plugin_bundle.py
 
 echo "[build_port] rojo build…"
 "$ROJO" build default.project.json -o "$OUT"
