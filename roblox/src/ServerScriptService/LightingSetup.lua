@@ -15,6 +15,17 @@ function LightingSetup.apply()
 	if sky then
 		sky.StarCount = 0
 	end
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		atmosphere = Instance.new("Atmosphere")
+		atmosphere.Parent = Lighting
+	end
+	atmosphere.Density = 0.35
+	atmosphere.Offset = 0.15
+	atmosphere.Color = Color3.fromRGB(120, 60, 140)
+	atmosphere.Decay = Color3.fromRGB(80, 40, 100)
+	atmosphere.Glare = 0.15
+	atmosphere.Haze = 1.2
 end
 
 return LightingSetup

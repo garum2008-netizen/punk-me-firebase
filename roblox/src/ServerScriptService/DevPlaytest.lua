@@ -11,6 +11,11 @@ local DevPlaytest = {}
 
 local logFolder: Folder
 
+local function beatWait()
+	local waitSec = if workspace:GetAttribute("PunkMeFastAcceptance") == true then 0.75 else 2.5
+	task.wait(waitSec)
+end
+
 local function log(line: string)
 	print("[PunkMePlaytest]", line)
 	if logFolder then
@@ -66,7 +71,7 @@ local function fire(player: Player, eventId: string)
 	local ok = StoryHandlers.handleEvent(p, eventId)
 	sync(player)
 	log(p.story.activeQuestId .. "/" .. p.story.activeStepId .. " evt=" .. eventId .. " ok=" .. tostring(ok))
-	task.wait(3)
+	beatWait()
 end
 
 local function runDuel(player: Player)
@@ -84,7 +89,7 @@ local function runDuel(player: Player)
 		sync(player)
 	end
 	log("duel_complete")
-	task.wait(3)
+	beatWait()
 end
 
 function DevPlaytest.run()
@@ -111,7 +116,7 @@ function DevPlaytest.run()
 		StoryHandlers.handleMsRazorChoice(p, "negotiate")
 		sync(player)
 		log("razor_negotiate")
-		task.wait(3)
+		beatWait()
 	end
 	teleport(player, Vector3.new(70, 4, 5))
 	fire(player, "ms_razor_resolved")
@@ -122,7 +127,7 @@ function DevPlaytest.run()
 		for _, mark in { "house", "chain", "spark" } do
 			StoryHandlers.handleMsSymbol(p, mark)
 			sync(player)
-			task.wait(2)
+			beatWait()
 		end
 	end
 	fire(player, "ms_cctv_seen")
@@ -131,7 +136,7 @@ function DevPlaytest.run()
 	if p then
 		StoryHandlers.handleMsFork(p, "right")
 		sync(player)
-		task.wait(3)
+		beatWait()
 	end
 	teleport(player, Vector3.new(78, 4, -58))
 	fire(player, "ms_companion_meet")

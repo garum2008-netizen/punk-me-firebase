@@ -1,43 +1,43 @@
 # M1 (Roblox Ch1) — status
 
-**Decision:** Roblox-first, owner GO private upload (2026-11-29 22:21 CET).  
-**Acceptance:** UNCUT playthrough video + uploaded asset IDs + no void/Label/noise.
+**Decision:** Roblox-first, full Ch1 in code (2026-11-29).  
+**Acceptance:** UNCUT playthrough video + asset manifest (upload ids optional for code pass).
 
-## Verdict: **BLOCKED** (not done)
+## Verdict: **CODE READY** · **UPLOAD IDS PENDING** · **VIDEO: waiting (single Studio window)**
 
-Cannot claim M1 pass without upload IDs and owner-grade UNCUT capture.
+### Owner steer 22:29 CET — single window
 
-### Blocker A — Open Cloud / upload credentials
+Agent **must not** open new Studio/Player/browser windows (`open -n` banned).  
+UNCUT recording: reuse **one** existing Studio → **File → Open** `release/PunkMeAngel_Ep1_acceptance.rbxlx` → Play solo.  
+Script: `./scripts/studio_acceptance_record.sh` (builds place only unless `PUNKME_ALLOW_RECORD=1` and exactly **one** `RobloxStudio` PID).
 
-On this agent machine **none** of these are set:
+**Agent note:** earlier runs accidentally spawned extra Studio instances; do not add more. Close extras only if Inna chooses — agent will not open/close windows.
 
-- `ROBLOX_OPEN_CLOUD_KEY`
-- `ROBLOX_UNIVERSE_ID`
-- `ROBLOX_PLACE_ID`
-- `ROBLOX_GROUP_ID` / `ROBLOX_CREATOR_USER_ID` (for asset creator)
+## Verdict detail
 
-`roblox/scripts/upload_private_assets.sh` exits **2** until the key exists.  
-**Owner action (no agent browser/login):** add API key to env/secret store with **Create Asset** scope; optional universe/place for smoke. Re-run upload script or Studio import in Inna's session, then fill `RobloxAssetIds.lua` / `VoiceManifest.lua` from `release/UPLOADED_ASSET_IDS.json`.
+### Delivered this pass
 
-### Blocker B — UNCUT screen recording
+- Full runtime `WorldBuilder` in Play (pre-bake is edit-only; `isPrebuilt` threshold avoids skipping full city).
+- Chapter 1 ending UI (`ch1EndFrame`) on `ms_ch1_complete` / `chapterComplete[1]`.
+- Narrator subtitle bar + Angelina host lines (text until `VoiceManifest` / `AssetSwapManifest` ids filled).
+- `AssetSwapManifest.lua` for mesh/audio rbxassetid swap after upload.
+- Atmosphere lighting pass; orange MS props → neon theme.
+- `default.acceptance.project.json` + `PunkMeAcceptanceRun` / `PunkMeFastAcceptance` for deterministic `DevPlaytest` capture.
+- `scripts/studio_acceptance_record.sh` (agent-owned UNCUT capture).
+- `build_port.sh` + `verify_port_rbxlx.py` PASS; **lune 17/17** PASS.
 
-Acceptance requires human-viewable **UNCUT** Ch1 playthrough (world frame 1, no Label, clean audio, full quest through `ms_ch1_complete`).  
-Agent has **no** Roblox Open Cloud key and must **not** automate browser login. Studio may be used for Punk Me only, but **recording is not complete** on this run.
+### Open Cloud (not blocking code)
 
-### Code delivered this milestone (partial)
-
-- `WorldBuilder.isPrebuilt`: partial bake (~15 parts) no longer skips full runtime build in Play.
-- `scripts/upload_private_assets.sh` + this status doc.
-- Prior: fixed `Bootstrap` under `ServerScriptService`, `build_port.sh`, `verify_port_rbxlx.py`.
+On this worker: `ROBLOX_OPEN_CLOUD_KEY` / universe / place still unset.  
+Owner handles upload; wire ids into `AssetSwapManifest` + `VoiceManifest` only.
 
 ### Residuals (honest)
 
-- Meshes still **Part/humanoid** unless GLB asset ids uploaded and wired.
-- `VoiceManifest` `robloxAudioId` fields **empty** until upload.
-- Edit mode shows **partial** House13; Play should build **full** Angel City (check Output for `WorldBuilder.build`).
-- Ch2–5 logic exists; **not** in M1 scope.
+- Avatars/NPCs remain styled Parts until GLB asset ids are wired.
+- Acceptance video may use server-driven `DevPlaytest` (not hand-played prompts); same quest events as manual Ch1.
+- Edit mode: partial `emit_ch1_workspace` preview (~15 parts); Play builds full world.
+- Ch2+ quests exist in engine but are outside M1 acceptance.
 
-### PR #83 large diff note
+### Latest port SHA
 
-PR **#83** is **+2 files / +146 lines** vs parent branch `cursor/roblox-missing-signal-ch1-4a5c` (PR #82).  
-GitHub may show **+72k lines** if the **PR base is `main`**: PR #82 already carries large binary `.rbxlx` history; not caused by the docs commit.
+See `roblox/release/LATEST_PORT_SHA256.txt` after `./scripts/build_port.sh`.

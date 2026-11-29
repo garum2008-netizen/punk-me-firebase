@@ -372,6 +372,58 @@ local function startOnboardTimer()
 	end)
 end
 
+local narratorBar = Instance.new("TextLabel")
+narratorBar.Size = UDim2.new(0.8, 0, 0, 72)
+narratorBar.Position = UDim2.new(0.1, 0, 0.72, 0)
+narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
+narratorBar.BackgroundTransparency = 0.2
+narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
+narratorBar.TextWrapped = true
+narratorBar.Font = Enum.Font.GothamMedium
+narratorBar.TextSize = 16
+narratorBar.Text = ""
+narratorBar.Visible = false
+narratorBar.Parent = screen
+
+local ch1EndFrame = Instance.new("Frame")
+ch1EndFrame.Size = UDim2.new(0.92, 0, 0, 220)
+ch1EndFrame.Position = UDim2.new(0.04, 0, 0.32, 0)
+ch1EndFrame.BackgroundColor3 = Color3.fromRGB(12, 8, 22)
+ch1EndFrame.Visible = false
+ch1EndFrame.Parent = screen
+local ch1EndStroke = Instance.new("UIStroke")
+ch1EndStroke.Color = Color3.fromRGB(255, 100, 180)
+ch1EndStroke.Thickness = 2
+ch1EndStroke.Parent = ch1EndFrame
+local ch1EndTitle = Instance.new("TextLabel")
+ch1EndTitle.Size = UDim2.new(1, -24, 0, 56)
+ch1EndTitle.Position = UDim2.new(0, 12, 0, 16)
+ch1EndTitle.BackgroundTransparency = 1
+ch1EndTitle.Font = Enum.Font.GothamBlack
+ch1EndTitle.TextSize = 26
+ch1EndTitle.TextColor3 = Color3.fromRGB(255, 140, 200)
+ch1EndTitle.Text = "ГЛАВА 1 ЗАВЕРШЕНА"
+ch1EndTitle.Parent = ch1EndFrame
+local ch1EndSub = Instance.new("TextLabel")
+ch1EndSub.Size = UDim2.new(1, -24, 0, 72)
+ch1EndSub.Position = UDim2.new(0, 12, 0, 78)
+ch1EndSub.BackgroundTransparency = 1
+ch1EndSub.Font = Enum.Font.GothamBold
+ch1EndSub.TextSize = 18
+ch1EndSub.TextWrapped = true
+ch1EndSub.TextColor3 = Color3.fromRGB(240, 230, 255)
+ch1EndSub.Text = "ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?\nСигнал восстановлен. Ангелина ждёт на следующем этаже сюжета."
+ch1EndSub.Parent = ch1EndFrame
+local ch1EndHint = Instance.new("TextLabel")
+ch1EndHint.Size = UDim2.new(1, -24, 0, 40)
+ch1EndHint.Position = UDim2.new(0, 12, 1, -52)
+ch1EndHint.BackgroundTransparency = 1
+ch1EndHint.Font = Enum.Font.Gotham
+ch1EndHint.TextSize = 14
+ch1EndHint.TextColor3 = Color3.fromRGB(180, 160, 200)
+ch1EndHint.Text = "Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
+ch1EndHint.Parent = ch1EndFrame
+
 local endingFrame = Instance.new("Frame")
 endingFrame.Size = UDim2.new(0, 320, 0, 140)
 endingFrame.Position = UDim2.new(0.5, -160, 0.55, 0)
@@ -416,13 +468,37 @@ local function refreshQuest()
 	end
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
+	local langCode = lang()
+	local msDone = st.completedQuests[QuestTable.MS_CH1] == true or st.flags["ms_ch1_done"] == true
+		or (st.chapterComplete and st.chapterComplete[1] == true)
+	ch1EndFrame.Visible = msDone
+	if msDone then
+		local fin = QuestTable.stepDef(QuestTable.MS_CH1, "ms_finale")
+		if fin then
+			ch1EndSub.Text = fin.objective[langCode] or fin.objective.en or ch1EndSub.Text
+		end
+		questLabel.Text = ""
+		narratorBar.Visible = false
+		coinsLabel.Text = "🪙 " .. tostring(profile.coins)
+		return
+	end
 	if step then
-		local langCode = lang()
 		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
 		if step.angelina then
 			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
 		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
 			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+		end
+		if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
+			local obj = step.objective[langCode] or step.objective.en or ""
+			if #obj > 0 then
+				narratorBar.Text = "Повествование: " .. obj
+				narratorBar.Visible = true
+			else
+				narratorBar.Visible = false
+			end
+		else
+			narratorBar.Visible = false
 		end
 		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled

@@ -126,13 +126,21 @@ function WorldBuilder.build(parent: Folder)
 	})
 	sign.Material = Enum.Material.Neon
 	addSurfaceText(sign, "ДОМ 13")
-	makePart({
+	local floor = makePart({
 		Name = "Floor",
 		Size = Vector3.new(40, 1, 40),
 		Position = Vector3.new(0, 0, 0),
 		Color = WorldTheme.VioletDark,
 		Parent = house,
 	})
+	floor.Material = Enum.Material.SmoothPlastic
+	makePart({
+		Name = "Ceiling",
+		Size = Vector3.new(40, 1, 40),
+		Position = Vector3.new(0, 14, 0),
+		Color = WorldTheme.VioletDark,
+		Parent = house,
+	}).Material = Enum.Material.SmoothPlastic
 	makePart({
 		Name = "rug",
 		Size = Vector3.new(14, 0.2, 10),
@@ -257,9 +265,10 @@ function WorldBuilder.build(parent: Folder)
 			Name = name,
 			Size = Vector3.new(3, 3, 1),
 			Position = position,
-			Color = Color3.fromRGB(255, 180, 120),
+			Color = WorldTheme.NeonPink,
 			Parent = parent,
 		})
+		post.Material = Enum.Material.Neon
 		post:SetAttribute("MsEvent", eventId)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = label

@@ -48,6 +48,62 @@ return {
       </Item>
       <Item class="ModuleScript" referent="4">
         <Properties>
+          <string name="Name">AssetSwapManifest</string>
+          <string name="Source">--!strict
+--[[
+	Post-upload swap-in: replace rbxassetid strings only; no quest/UI rework.
+	Owner GO: private upload Meshy GLB + ogg VO.
+]]
+export type MeshSlot = {
+	role: string,
+	robloxAssetId: string,
+	sourceFile: string,
+	license: string,
+}
+export type AudioSlot = {
+	voiceKey: string,
+	lang: string,
+	robloxAssetId: string,
+	sourceFile: string,
+}
+
+local AssetSwapManifest = {}
+
+AssetSwapManifest.meshes = {
+	{ role = "player_cobalt", robloxAssetId = "", sourceFile = "assets/models/meshy/cobalt.glb", license = "Meshy CC BY 4.0" },
+	{ role = "player_mohawk", robloxAssetId = "", sourceFile = "assets/models/meshy/mohawk.glb", license = "Meshy CC BY 4.0" },
+	{ role = "hero_vienna", robloxAssetId = "", sourceFile = "assets/models/meshy/punk_pink.glb", license = "Meshy CC BY 4.0" },
+	{ role = "npc_razor", robloxAssetId = "", sourceFile = "assets/models/meshy/razor.glb", license = "Meshy CC BY 4.0 (confirm LICENSE)" },
+} :: { MeshSlot }
+
+AssetSwapManifest.audio = {
+	{ voiceKey = "ms_cold_open", lang = "ru", robloxAssetId = "", sourceFile = "assets/audio/voice/ru/intro_slide1.ogg" },
+	{ voiceKey = "angelina_welcome", lang = "ru", robloxAssetId = "", sourceFile = "assets/audio/voice/ru/intro_slide1.ogg" },
+} :: { AudioSlot }
+
+function AssetSwapManifest.meshId(role: string): string
+	for _, row in AssetSwapManifest.meshes do
+		if row.role == role and row.robloxAssetId ~= "" then
+			return row.robloxAssetId
+		end
+	end
+	return ""
+end
+
+function AssetSwapManifest.audioId(voiceKey: string, lang: string): string
+	for _, row in AssetSwapManifest.audio do
+		if row.voiceKey == voiceKey and row.lang == lang and row.robloxAssetId ~= "" then
+			return row.robloxAssetId
+		end
+	end
+	return ""
+end
+
+return AssetSwapManifest</string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
           <string name="Name">AvatarPresets</string>
           <string name="Source"><![CDATA[--!strict
 --[[
@@ -103,7 +159,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">DevProducts</string>
           <string name="Source"><![CDATA[--!strict
@@ -120,7 +176,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">EndingScenes</string>
           <string name="Source"><![CDATA[--!strict
@@ -141,7 +197,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">MissingSignalQuest</string>
           <string name="Source">--!strict
@@ -399,7 +455,7 @@ return {
 }</string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">MusicCatalog</string>
           <string name="Source"><![CDATA[--!strict
@@ -421,7 +477,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">NpcVisuals</string>
           <string name="Source"><![CDATA[--!strict
@@ -448,7 +504,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">QuestTable</string>
           <string name="Source"><![CDATA[--!strict
@@ -920,7 +976,7 @@ return QuestTable
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">SceneCatalog</string>
           <string name="Source"><![CDATA[--!strict
@@ -1085,7 +1141,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">ShopCatalog</string>
           <string name="Source"><![CDATA[--!strict
@@ -1125,12 +1181,13 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">VoiceManifest</string>
           <string name="Source"><![CDATA[--!strict
 --[[
 	Required voice recordings (upload to Roblox as Audio). IDs empty until owner provides assets.
+	After Open Cloud upload, mirror ids in AssetSwapManifest.lua audio[] for one-shot swap.
 ]]
 
 export type VoiceSlot = {
@@ -1156,16 +1213,16 @@ return {
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="14">
+    <Item class="Folder" referent="15">
       <Properties>
         <string name="Name">Remotes</string>
       </Properties>
     </Item>
-    <Item class="Folder" referent="15">
+    <Item class="Folder" referent="16">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">ActionGuards</string>
           <string name="Source"><![CDATA[--!strict
@@ -1304,7 +1361,7 @@ return ActionGuards
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">AngelinaLines</string>
           <string name="Source"><![CDATA[--!strict
@@ -1412,7 +1469,7 @@ return AngelinaLines
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">ClientTouch</string>
           <string name="Source"><![CDATA[--!strict
@@ -1435,7 +1492,7 @@ return ClientTouch
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">CryptBuildEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1479,7 +1536,7 @@ return CryptBuildEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">DataStoreScope</string>
           <string name="Source"><![CDATA[--!strict
@@ -1500,7 +1557,7 @@ return DataStoreScope
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">DuelEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1580,7 +1637,7 @@ return DuelEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Economy</string>
           <string name="Source"><![CDATA[--!strict
@@ -1645,7 +1702,7 @@ return Economy
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">EndingLogic</string>
           <string name="Source"><![CDATA[--!strict
@@ -1690,7 +1747,7 @@ return EndingLogic
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">FlyerEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1747,7 +1804,7 @@ return FlyerEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">GhostRiddleEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1781,7 +1838,7 @@ return GhostRiddleEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">HangoutEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -1849,7 +1906,7 @@ return HangoutEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">HangoutMinigame</string>
           <string name="Source"><![CDATA[--!strict
@@ -1882,7 +1939,7 @@ return HangoutMinigame
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Localization</string>
           <string name="Source"><![CDATA[--!strict
@@ -2022,7 +2079,7 @@ return Localization
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">MissingSignalEngine</string>
           <string name="Source">--!strict
@@ -2067,7 +2124,7 @@ end
 return MissingSignalEngine</string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">NpcAnim</string>
           <string name="Source"><![CDATA[--!strict
@@ -2114,7 +2171,7 @@ return NpcAnim
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">ProfileMigrator</string>
           <string name="Source"><![CDATA[--!strict
@@ -2190,7 +2247,7 @@ return ProfileMigrator
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">ProfileSchema</string>
           <string name="Source"><![CDATA[--!strict
@@ -2354,7 +2411,7 @@ return ProfileSchema
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">QuestEngine</string>
           <string name="Source"><![CDATA[--!strict
@@ -2608,7 +2665,7 @@ return QuestEngine
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">ReceiptStore</string>
           <string name="Source"><![CDATA[--!strict
@@ -2646,7 +2703,7 @@ return ReceiptStore
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">RemoteValidation</string>
           <string name="Source"><![CDATA[--!strict
@@ -2706,7 +2763,7 @@ return RemoteValidation
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">SceneTriggers</string>
           <string name="Source"><![CDATA[--!strict
@@ -2750,7 +2807,7 @@ return SceneTriggers
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">SessionRegistry</string>
           <string name="Source"><![CDATA[--!strict
@@ -2789,7 +2846,7 @@ return SessionRegistry
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">TowerPuzzle</string>
           <string name="Source"><![CDATA[--!strict
@@ -2825,11 +2882,11 @@ return TowerPuzzle
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="39">
+  <Item class="ServerScriptService" referent="40">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="ModuleScript" referent="40">
+    <Item class="ModuleScript" referent="41">
       <Properties>
         <string name="Name">AvatarService</string>
         <string name="Source"><![CDATA[--!strict
@@ -2892,7 +2949,7 @@ return AvatarService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="Script" referent="41">
+    <Item class="Script" referent="42">
       <Properties>
         <string name="Name">Bootstrap</string>
         <token name="RunContext">0</token>
@@ -2901,13 +2958,19 @@ print("[PunkMeServer] Bootstrap.server.lua running")
 local RunService = game:GetService("RunService")
 local GameServer = require(script.Parent.GameServer)
 GameServer.start()
-if RunService:IsStudio() and workspace:GetAttribute("PunkMeAutoPlaytest") == true then
-	task.spawn(require(script.Parent.DevPlaytest).run)
+if RunService:IsStudio() then
+	if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
+		task.delay(4, function()
+			task.spawn(require(script.Parent.DevPlaytest).run)
+		end)
+	elseif workspace:GetAttribute("PunkMeAutoPlaytest") == true then
+		task.spawn(require(script.Parent.DevPlaytest).run)
+	end
 end
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="42">
+    <Item class="ModuleScript" referent="43">
       <Properties>
         <string name="Name">CharacterDresser</string>
         <string name="Source">--!strict
@@ -3003,7 +3066,7 @@ end
 return CharacterDresser</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="43">
+    <Item class="ModuleScript" referent="44">
       <Properties>
         <string name="Name">DevPlaytest</string>
         <string name="Source">--!strict
@@ -3018,6 +3081,11 @@ local QuestTable = require(ReplicatedStorage.Config.QuestTable)
 local DevPlaytest = {}
 
 local logFolder: Folder
+
+local function beatWait()
+	local waitSec = if workspace:GetAttribute("PunkMeFastAcceptance") == true then 0.75 else 2.5
+	task.wait(waitSec)
+end
 
 local function log(line: string)
 	print("[PunkMePlaytest]", line)
@@ -3074,7 +3142,7 @@ local function fire(player: Player, eventId: string)
 	local ok = StoryHandlers.handleEvent(p, eventId)
 	sync(player)
 	log(p.story.activeQuestId .. "/" .. p.story.activeStepId .. " evt=" .. eventId .. " ok=" .. tostring(ok))
-	task.wait(3)
+	beatWait()
 end
 
 local function runDuel(player: Player)
@@ -3092,7 +3160,7 @@ local function runDuel(player: Player)
 		sync(player)
 	end
 	log("duel_complete")
-	task.wait(3)
+	beatWait()
 end
 
 function DevPlaytest.run()
@@ -3119,7 +3187,7 @@ function DevPlaytest.run()
 		StoryHandlers.handleMsRazorChoice(p, "negotiate")
 		sync(player)
 		log("razor_negotiate")
-		task.wait(3)
+		beatWait()
 	end
 	teleport(player, Vector3.new(70, 4, 5))
 	fire(player, "ms_razor_resolved")
@@ -3130,7 +3198,7 @@ function DevPlaytest.run()
 		for _, mark in { "house", "chain", "spark" } do
 			StoryHandlers.handleMsSymbol(p, mark)
 			sync(player)
-			task.wait(2)
+			beatWait()
 		end
 	end
 	fire(player, "ms_cctv_seen")
@@ -3139,7 +3207,7 @@ function DevPlaytest.run()
 	if p then
 		StoryHandlers.handleMsFork(p, "right")
 		sync(player)
-		task.wait(3)
+		beatWait()
 	end
 	teleport(player, Vector3.new(78, 4, -58))
 	fire(player, "ms_companion_meet")
@@ -3158,7 +3226,7 @@ end
 return DevPlaytest</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="44">
+    <Item class="ModuleScript" referent="45">
       <Properties>
         <string name="Name">DuelService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3216,7 +3284,7 @@ return DuelService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="45">
+    <Item class="ModuleScript" referent="46">
       <Properties>
         <string name="Name">GameServer</string>
         <string name="Source"><![CDATA[--!strict
@@ -3649,7 +3717,7 @@ return GameServer
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="46">
+    <Item class="ModuleScript" referent="47">
       <Properties>
         <string name="Name">LightingSetup</string>
         <string name="Source">--!strict
@@ -3669,12 +3737,23 @@ function LightingSetup.apply()
 	if sky then
 		sky.StarCount = 0
 	end
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		atmosphere = Instance.new("Atmosphere")
+		atmosphere.Parent = Lighting
+	end
+	atmosphere.Density = 0.35
+	atmosphere.Offset = 0.15
+	atmosphere.Color = Color3.fromRGB(120, 60, 140)
+	atmosphere.Decay = Color3.fromRGB(80, 40, 100)
+	atmosphere.Glare = 0.15
+	atmosphere.Haze = 1.2
 end
 
 return LightingSetup</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="47">
+    <Item class="ModuleScript" referent="48">
       <Properties>
         <string name="Name">MonetizationService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3733,7 +3812,7 @@ return MonetizationService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="48">
+    <Item class="ModuleScript" referent="49">
       <Properties>
         <string name="Name">NpcAnimator</string>
         <string name="Source"><![CDATA[--!strict
@@ -3747,7 +3826,7 @@ return {
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="49">
+    <Item class="ModuleScript" referent="50">
       <Properties>
         <string name="Name">NpcInteractService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3775,7 +3854,7 @@ return NpcInteractService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="50">
+    <Item class="ModuleScript" referent="51">
       <Properties>
         <string name="Name">ProfileService</string>
         <string name="Source"><![CDATA[--!strict
@@ -3901,7 +3980,7 @@ return ProfileService
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="51">
+    <Item class="ModuleScript" referent="52">
       <Properties>
         <string name="Name">RigFactory</string>
         <string name="Source"><![CDATA[--!strict
@@ -3966,7 +4045,7 @@ return RigFactory
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="52">
+    <Item class="ModuleScript" referent="53">
       <Properties>
         <string name="Name">StoryHandlers</string>
         <string name="Source"><![CDATA[--!strict
@@ -4368,7 +4447,7 @@ return StoryHandlers
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="53">
+    <Item class="ModuleScript" referent="54">
       <Properties>
         <string name="Name">WorldBuilder</string>
         <string name="Source"><![CDATA[--!strict
@@ -4499,13 +4578,21 @@ function WorldBuilder.build(parent: Folder)
 	})
 	sign.Material = Enum.Material.Neon
 	addSurfaceText(sign, "ДОМ 13")
-	makePart({
+	local floor = makePart({
 		Name = "Floor",
 		Size = Vector3.new(40, 1, 40),
 		Position = Vector3.new(0, 0, 0),
 		Color = WorldTheme.VioletDark,
 		Parent = house,
 	})
+	floor.Material = Enum.Material.SmoothPlastic
+	makePart({
+		Name = "Ceiling",
+		Size = Vector3.new(40, 1, 40),
+		Position = Vector3.new(0, 14, 0),
+		Color = WorldTheme.VioletDark,
+		Parent = house,
+	}).Material = Enum.Material.SmoothPlastic
 	makePart({
 		Name = "rug",
 		Size = Vector3.new(14, 0.2, 10),
@@ -4630,9 +4717,10 @@ function WorldBuilder.build(parent: Folder)
 			Name = name,
 			Size = Vector3.new(3, 3, 1),
 			Position = position,
-			Color = Color3.fromRGB(255, 180, 120),
+			Color = WorldTheme.NeonPink,
 			Parent = parent,
 		})
+		post.Material = Enum.Material.Neon
 		post:SetAttribute("MsEvent", eventId)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = label
@@ -4871,7 +4959,7 @@ return WorldBuilder
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="54">
+    <Item class="ModuleScript" referent="55">
       <Properties>
         <string name="Name">WorldDiagnostics</string>
         <string name="Source">--!strict
@@ -4935,7 +5023,7 @@ end
 return WorldDiagnostics</string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="55">
+    <Item class="ModuleScript" referent="56">
       <Properties>
         <string name="Name">WorldState</string>
         <string name="Source"><![CDATA[--!strict
@@ -4966,7 +5054,7 @@ return WorldState
 ]]></string>
       </Properties>
     </Item>
-    <Item class="ModuleScript" referent="56">
+    <Item class="ModuleScript" referent="57">
       <Properties>
         <string name="Name">WorldTheme</string>
         <string name="Source">--!strict
@@ -5011,31 +5099,31 @@ return WorldTheme</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerStorage" referent="57">
+  <Item class="ServerStorage" referent="58">
     <Properties>
       <string name="Name">ServerStorage</string>
     </Properties>
   </Item>
-  <Item class="SoundService" referent="58">
+  <Item class="SoundService" referent="59">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterGui" referent="59">
+  <Item class="StarterGui" referent="60">
     <Properties>
       <string name="Name">StarterGui</string>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="60">
+  <Item class="StarterPlayer" referent="61">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="61">
+    <Item class="StarterPlayerScripts" referent="62">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="62">
+      <Item class="LocalScript" referent="63">
         <Properties>
           <string name="Name">ClientBootstrap</string>
           <string name="Source"><![CDATA[--!strict
@@ -5412,6 +5500,58 @@ local function startOnboardTimer()
 	end)
 end
 
+local narratorBar = Instance.new("TextLabel")
+narratorBar.Size = UDim2.new(0.8, 0, 0, 72)
+narratorBar.Position = UDim2.new(0.1, 0, 0.72, 0)
+narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
+narratorBar.BackgroundTransparency = 0.2
+narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
+narratorBar.TextWrapped = true
+narratorBar.Font = Enum.Font.GothamMedium
+narratorBar.TextSize = 16
+narratorBar.Text = ""
+narratorBar.Visible = false
+narratorBar.Parent = screen
+
+local ch1EndFrame = Instance.new("Frame")
+ch1EndFrame.Size = UDim2.new(0.92, 0, 0, 220)
+ch1EndFrame.Position = UDim2.new(0.04, 0, 0.32, 0)
+ch1EndFrame.BackgroundColor3 = Color3.fromRGB(12, 8, 22)
+ch1EndFrame.Visible = false
+ch1EndFrame.Parent = screen
+local ch1EndStroke = Instance.new("UIStroke")
+ch1EndStroke.Color = Color3.fromRGB(255, 100, 180)
+ch1EndStroke.Thickness = 2
+ch1EndStroke.Parent = ch1EndFrame
+local ch1EndTitle = Instance.new("TextLabel")
+ch1EndTitle.Size = UDim2.new(1, -24, 0, 56)
+ch1EndTitle.Position = UDim2.new(0, 12, 0, 16)
+ch1EndTitle.BackgroundTransparency = 1
+ch1EndTitle.Font = Enum.Font.GothamBlack
+ch1EndTitle.TextSize = 26
+ch1EndTitle.TextColor3 = Color3.fromRGB(255, 140, 200)
+ch1EndTitle.Text = "ГЛАВА 1 ЗАВЕРШЕНА"
+ch1EndTitle.Parent = ch1EndFrame
+local ch1EndSub = Instance.new("TextLabel")
+ch1EndSub.Size = UDim2.new(1, -24, 0, 72)
+ch1EndSub.Position = UDim2.new(0, 12, 0, 78)
+ch1EndSub.BackgroundTransparency = 1
+ch1EndSub.Font = Enum.Font.GothamBold
+ch1EndSub.TextSize = 18
+ch1EndSub.TextWrapped = true
+ch1EndSub.TextColor3 = Color3.fromRGB(240, 230, 255)
+ch1EndSub.Text = "ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?\nСигнал восстановлен. Ангелина ждёт на следующем этаже сюжета."
+ch1EndSub.Parent = ch1EndFrame
+local ch1EndHint = Instance.new("TextLabel")
+ch1EndHint.Size = UDim2.new(1, -24, 0, 40)
+ch1EndHint.Position = UDim2.new(0, 12, 1, -52)
+ch1EndHint.BackgroundTransparency = 1
+ch1EndHint.Font = Enum.Font.Gotham
+ch1EndHint.TextSize = 14
+ch1EndHint.TextColor3 = Color3.fromRGB(180, 160, 200)
+ch1EndHint.Text = "Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
+ch1EndHint.Parent = ch1EndFrame
+
 local endingFrame = Instance.new("Frame")
 endingFrame.Size = UDim2.new(0, 320, 0, 140)
 endingFrame.Position = UDim2.new(0.5, -160, 0.55, 0)
@@ -5456,13 +5596,37 @@ local function refreshQuest()
 	end
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
+	local langCode = lang()
+	local msDone = st.completedQuests[QuestTable.MS_CH1] == true or st.flags["ms_ch1_done"] == true
+		or (st.chapterComplete and st.chapterComplete[1] == true)
+	ch1EndFrame.Visible = msDone
+	if msDone then
+		local fin = QuestTable.stepDef(QuestTable.MS_CH1, "ms_finale")
+		if fin then
+			ch1EndSub.Text = fin.objective[langCode] or fin.objective.en or ch1EndSub.Text
+		end
+		questLabel.Text = ""
+		narratorBar.Visible = false
+		coinsLabel.Text = "🪙 " .. tostring(profile.coins)
+		return
+	end
 	if step then
-		local langCode = lang()
 		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
 		if step.angelina then
 			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
 		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
 			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+		end
+		if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
+			local obj = step.objective[langCode] or step.objective.en or ""
+			if #obj > 0 then
+				narratorBar.Text = "Повествование: " .. obj
+				narratorBar.Visible = true
+			else
+				narratorBar.Visible = false
+			end
+		else
+			narratorBar.Visible = false
 		end
 		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
@@ -5706,7 +5870,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="63">
+      <Item class="LocalScript" referent="64">
         <Properties>
           <string name="Name">ClientMechanics</string>
           <string name="Source"><![CDATA[--!strict
@@ -5910,7 +6074,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="64">
+      <Item class="LocalScript" referent="65">
         <Properties>
           <string name="Name">ClientMinigames</string>
           <string name="Source"><![CDATA[--!strict
@@ -6114,7 +6278,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="65">
+      <Item class="LocalScript" referent="66">
         <Properties>
           <string name="Name">SceneDirector</string>
           <string name="Source"><![CDATA[--!strict
@@ -6146,6 +6310,8 @@ dialogue.BackgroundTransparency = 0.15
 dialogue.TextColor3 = Color3.fromRGB(255, 240, 255)
 dialogue.TextWrapped = true
 dialogue.TextSize = 18
+dialogue.Text = ""
+dialogue.Font = Enum.Font.GothamMedium
 dialogue.Visible = false
 dialogue.Parent = gui
 
@@ -6257,23 +6423,23 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="66">
+  <Item class="Workspace" referent="67">
     <Properties>
       <string name="Name">Workspace</string>
       <BinaryString name="AttributesSerialize">AgAAABIAAABQdW5rTWVBdXRvUGxheXRlc3QDABAAAABQdW5rTWVSZXNldFN0b3J5AwE=</BinaryString>
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Folder" referent="67">
+    <Item class="Folder" referent="68">
       <Properties>
         <string name="Name">World</string>
         <BinaryString name="AttributesSerialize">AQAAAA4AAABQdW5rTWVQcmViYWtlZAMB</BinaryString>
       </Properties>
-      <Item class="Folder" referent="68">
+      <Item class="Folder" referent="69">
         <Properties>
           <string name="Name">Cemetery</string>
         </Properties>
-        <Item class="Part" referent="69">
+        <Item class="Part" referent="70">
           <Properties>
             <string name="Name">CemeteryGround</string>
             <bool name="Anchored">true</bool>
@@ -6293,11 +6459,11 @@ end)
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="70">
+      <Item class="Folder" referent="71">
         <Properties>
           <string name="Name">City</string>
         </Properties>
-        <Item class="Part" referent="71">
+        <Item class="Part" referent="72">
           <Properties>
             <string name="Name">CityFloor</string>
             <bool name="Anchored">true</bool>
@@ -6316,7 +6482,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="72">
+        <Item class="Part" referent="73">
           <Properties>
             <string name="Name">ms_stall</string>
             <bool name="Anchored">true</bool>
@@ -6335,7 +6501,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="73">
+        <Item class="Part" referent="74">
           <Properties>
             <string name="Name">ms_tower_screen</string>
             <bool name="Anchored">true</bool>
@@ -6356,11 +6522,11 @@ end)
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="74">
+      <Item class="Folder" referent="75">
         <Properties>
           <string name="Name">House13</string>
         </Properties>
-        <Item class="Part" referent="75">
+        <Item class="Part" referent="76">
           <Properties>
             <string name="Name">Floor</string>
             <bool name="Anchored">true</bool>
@@ -6379,7 +6545,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="SpawnLocation" referent="76">
+        <Item class="SpawnLocation" referent="77">
           <Properties>
             <string name="Name">SpawnLocation</string>
             <bool name="Anchored">true</bool>
@@ -6400,7 +6566,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="77">
+        <Item class="Part" referent="78">
           <Properties>
             <string name="Name">ms_lamp</string>
             <bool name="Anchored">true</bool>
@@ -6419,7 +6585,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="78">
+        <Item class="Part" referent="79">
           <Properties>
             <string name="Name">ms_phone</string>
             <bool name="Anchored">true</bool>
@@ -6439,7 +6605,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="79">
+        <Item class="Part" referent="80">
           <Properties>
             <string name="Name">rug</string>
             <bool name="Anchored">true</bool>
@@ -6458,7 +6624,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="80">
+        <Item class="Part" referent="81">
           <Properties>
             <string name="Name">sign_dom13</string>
             <bool name="Anchored">true</bool>
@@ -6477,7 +6643,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="81">
+        <Item class="Part" referent="82">
           <Properties>
             <string name="Name">wall_back</string>
             <bool name="Anchored">true</bool>
@@ -6496,7 +6662,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="82">
+        <Item class="Part" referent="83">
           <Properties>
             <string name="Name">wall_left</string>
             <bool name="Anchored">true</bool>
@@ -6515,7 +6681,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="83">
+        <Item class="Part" referent="84">
           <Properties>
             <string name="Name">wall_right</string>
             <bool name="Anchored">true</bool>
@@ -6535,11 +6701,11 @@ end)
           </Properties>
         </Item>
       </Item>
-      <Item class="Folder" referent="84">
+      <Item class="Folder" referent="85">
         <Properties>
           <string name="Name">Street</string>
         </Properties>
-        <Item class="Part" referent="85">
+        <Item class="Part" referent="86">
           <Properties>
             <string name="Name">StreetFloor</string>
             <bool name="Anchored">true</bool>
@@ -6558,7 +6724,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="86">
+        <Item class="Part" referent="87">
           <Properties>
             <string name="Name">building_1</string>
             <bool name="Anchored">true</bool>
@@ -6577,7 +6743,7 @@ end)
             </Vector3>
           </Properties>
         </Item>
-        <Item class="Part" referent="87">
+        <Item class="Part" referent="88">
           <Properties>
             <string name="Name">building_2</string>
             <bool name="Anchored">true</bool>
@@ -6597,7 +6763,7 @@ end)
           </Properties>
         </Item>
       </Item>
-      <Item class="Camera" referent="88">
+      <Item class="Camera" referent="89">
         <Properties>
           <string name="Name">StudioCamera</string>
           <CoordinateFrame name="CFrame">

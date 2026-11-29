@@ -27,6 +27,8 @@ dialogue.BackgroundTransparency = 0.15
 dialogue.TextColor3 = Color3.fromRGB(255, 240, 255)
 dialogue.TextWrapped = true
 dialogue.TextSize = 18
+dialogue.Text = ""
+dialogue.Font = Enum.Font.GothamMedium
 dialogue.Visible = false
 dialogue.Parent = gui
 
