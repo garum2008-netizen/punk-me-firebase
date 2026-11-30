@@ -1,6 +1,6 @@
 # M1 Ch1 — status
 
-**Last update:** 2026-11-30 09:17 CET (Run 21 + owner screen t1845)
+**Last update:** 2026-11-30 13:31 CET (Run 22, owner t1846)
 
 ## Verdict: **NOT COMPLETE — reference still not matched**
 
@@ -47,6 +47,16 @@ Log (earlier Play on same session): `WorldBuilder.build` + **4974 instances** / 
 - Ch1 uncut MP4 after **matched** still
 - Ch2 hangout visuals in Play
 
+### Run 22 (human pace, PID 97728)
+
+- **Reload `efeb17d`:** slow **File → Open from File** — macOS open sheet stayed on screen; could not confirm disk reload (no new log `open place`).
+- **File → Save to File** once (slow menu).
+- **Play capture:** `punk-me-ch1-frame-20261130-132806.png` is **black** (open dialog covered viewport); **MP4 invalid — not a deliverable**.
+- **Dismissed** stuck dialog (Escape ×2, slow).
+- **Disk after code:** **923 parts** (`efeb17d` + Run 22 → new commit on branch).
+
+**Owner unblock (one action, human):** With dialog cleared, **File → Open from File** → `release/PunkMeAngel_Ep1_acceptance.rbxlx` (latest from git), then **Save to File**. Agent will not relaunch Studio.
+
 ### Branch
 
-`cursor/roblox-m1-ch1-8af2` — see latest commits after this run.
+`cursor/roblox-m1-ch1-8af2` — latest Run 22 commit pushed.
