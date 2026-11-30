@@ -245,9 +245,4 @@ end
 
 local toolbar = plugin:CreateToolbar("PunkMe Dev")
 local btn = toolbar:CreateButton("Sync903Bake", "Reload 903-part bake from disk", "")
-btn.Clicked:Connect(runSync)
-
-task.defer(function()
-	task.wait(1)
-	runSync()
-end)
+btn.Click:Connect(runSync)
