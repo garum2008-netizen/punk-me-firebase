@@ -344,8 +344,10 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		Color3.fromRGB(160, 60, 255),
 		Enum.Material.Neon
 	)
-	beacon.Transparency = 0.28
-	attachPointLight(beacon, 0.9, 18, Color3.fromRGB(160, 70, 255))
+	beacon.Transparency = 0.18
+	attachPointLight(beacon, 1.15, 22, Color3.fromRGB(160, 70, 255))
+	part(vista, "house13_violet_glow", Vector3.new(20, 0.25, 14), Vector3.new(0, 0.35, facadeZ + 6), Color3.fromRGB(120, 50, 200), Enum.Material.Neon).Transparency =
+		0.82
 	pcall(function()
 		local a0 = Instance.new("Attachment")
 		a0.Name = "BeaconBase"

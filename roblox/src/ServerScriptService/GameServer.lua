@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileService = require(script.Parent.ProfileService)
 local WorldBuilder = require(script.Parent.WorldBuilder)
+local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
 local LightingSetup = require(script.Parent.LightingSetup)
 local MonetizationService = require(script.Parent.MonetizationService)
 local StoryHandlers = require(script.Parent.StoryHandlers)
@@ -425,8 +426,22 @@ function GameServer.start()
 		worldFolder.Name = "World"
 		worldFolder.Parent = workspace
 	end
-	prebuilt = WorldBuilder.isPrebuilt(worldFolder)
-	if not prebuilt then
+	local workspacePartCount = 0
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
+			workspacePartCount += 1
+		end
+	end
+	local workspaceBake = workspacePartCount >= 850 and workspace:FindFirstChild("Ch1SpawnVista", true) ~= nil
+	prebuilt = WorldBuilder.isPrebuilt(worldFolder) or workspaceBake
+	if workspaceBake then
+		worldFolder:SetAttribute("PunkMePrebaked", true)
+	end
+	if prebuilt then
+		print("[PunkMeServer] skip WorldBuilder.build (bake present, parts=", workspacePartCount, ")")
+		WorldBuilder.afterStaticLoad(worldFolder)
+		WorldDiagnostics.publish(worldFolder)
+	else
 		warn("[PunkMeServer] World not prebuilt — running full WorldBuilder (slow)")
 		for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
 			local folder = worldFolder:FindFirstChild(name, true)
@@ -434,8 +449,8 @@ function GameServer.start()
 				folder.Parent = workspace
 			end
 		end
+		WorldBuilder.build(worldFolder)
 	end
-	WorldBuilder.build(worldFolder)
 	local partCount = 0
 	for _, d in worldFolder:GetDescendants() do
 		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
