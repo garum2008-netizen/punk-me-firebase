@@ -188,18 +188,52 @@ function Ch1SceneEnvironments.buildCemetery(cemetery: Folder)
 end
 
 function Ch1SceneEnvironments.buildHangoutCh2(construction: Folder)
-	part(construction, "hangout_stage", Vector3.new(28, 0.5, 28), Vector3.new(80, 0.25, 80), Color3.fromRGB(35, 35, 45), Enum.Material.Metal)
+	construction:SetAttribute("PunkMeCh2Hangout", true)
+	local cx, cz = 80, 82
+	part(construction, "hangout_stage", Vector3.new(28, 0.5, 28), Vector3.new(cx, 0.25, cz), Color3.fromRGB(35, 35, 45), Enum.Material.Metal)
+	part(construction, "ch2_backdrop", Vector3.new(32, 16, 1.2), Vector3.new(cx, 8, cz - 18), Color3.fromRGB(32, 28, 42), Enum.Material.Brick)
+	part(construction, "ch2_mural_center", Vector3.new(14, 8, 0.3), Vector3.new(cx, 9, cz - 17.4), WorldTheme.NeonPink, Enum.Material.Neon, {
+		Transparency = 0.08,
+	})
+	graffiti(construction, "ch2_mural_left", Vector3.new(cx - 10, 8, cz - 17.5), WorldTheme.NeonCyan, {
+		Vector3.new(0, 0, 0),
+		Vector3.new(1.5, 1.2, 0),
+		Vector3.new(-1, -1.2, 0),
+	})
+	graffiti(construction, "ch2_mural_right", Vector3.new(cx + 10, 7.5, cz - 17.5), WorldTheme.NeonPink, {
+		Vector3.new(0, 0.5, 0),
+		Vector3.new(1, -0.8, 0),
+		Vector3.new(-1.2, 0.4, 0),
+	})
 	for i = 1, 4 do
 		part(
 			construction,
 			"neon_truss_" .. i,
 			Vector3.new(2, 14, 2),
-			Vector3.new(72 + i * 8, 7, 88),
+			Vector3.new(72 + i * 8, 7, cz + 6),
 			if i % 2 == 0 then WorldTheme.NeonPink else WorldTheme.NeonCyan,
 			Enum.Material.Neon
 		)
 	end
-	part(construction, "hangout_sign", Vector3.new(12, 3, 0.4), Vector3.new(80, 10, 92), WorldTheme.NeonYellow, Enum.Material.Neon)
+	part(construction, "hangout_sign", Vector3.new(12, 3, 0.4), Vector3.new(cx, 10, cz + 10), WorldTheme.NeonYellow, Enum.Material.Neon)
+	part(construction, "ch2_banner_antibully", Vector3.new(10, 1.5, 0.2), Vector3.new(cx, 12.5, cz - 17.2), Color3.fromRGB(255, 120, 180), Enum.Material.Neon, {
+		Transparency = 0.05,
+	})
+	local crowdOffsets = {
+		{ -10, 0, 8, WorldTheme.NeonCyan },
+		{ -4, 0, 12, WorldTheme.NeonPink },
+		{ 6, 0, 10, Color3.fromRGB(200, 180, 255) },
+		{ 12, 0, 6, WorldTheme.NeonCyan },
+	}
+	for i, c in crowdOffsets do
+		part(construction, "ch2_crowd_" .. i .. "_torso", Vector3.new(2, 3.2, 1.2), Vector3.new(cx + c[1], 1.6, cz + c[3]), c[4], Enum.Material.SmoothPlastic, {
+			Transparency = 0.05,
+		})
+		part(construction, "ch2_crowd_" .. i .. "_head", Vector3.new(1.4, 1.4, 1.4), Vector3.new(cx + c[1], 3.6, cz + c[3]), Color3.fromRGB(48, 38, 52), Enum.Material.SmoothPlastic)
+	end
+	part(construction, "ch2_moderator_spot", Vector3.new(3, 0.2, 3), Vector3.new(cx, 0.1, cz + 4), Color3.fromRGB(255, 200, 80), Enum.Material.Neon, {
+		Transparency = 0.4,
+	})
 end
 
 return Ch1SceneEnvironments

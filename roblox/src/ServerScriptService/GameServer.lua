@@ -428,11 +428,11 @@ function GameServer.start()
 	prebuilt = WorldBuilder.isPrebuilt(worldFolder)
 	if not prebuilt then
 		warn("[PunkMeServer] World not prebuilt — running full WorldBuilder (slow)")
-	end
-	for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
-		local folder = worldFolder:FindFirstChild(name, true)
-		if folder and folder:IsA("Folder") and folder.Parent ~= workspace then
-			folder.Parent = workspace
+		for _, name in { "Ch1SpawnVista", "House13", "Street", "City", "Cemetery" } do
+			local folder = worldFolder:FindFirstChild(name, true)
+			if folder and folder:IsA("Folder") and folder.Parent ~= workspace then
+				folder.Parent = workspace
+			end
 		end
 	end
 	WorldBuilder.build(worldFolder)

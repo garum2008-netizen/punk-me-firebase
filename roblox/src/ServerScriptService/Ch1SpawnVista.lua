@@ -90,9 +90,9 @@ local function addFacadeWindow(parent: Instance, name: string, pos: Vector3, fac
 	win.Position = pos
 	win:SetAttribute("PunkMeFaceX", faceNormal.X)
 	win:SetAttribute("PunkMeFaceZ", faceNormal.Z)
-	win.Color = Color3.fromRGB(255, 185, 105)
+	win.Color = Color3.fromRGB(255, 172, 92)
 	win.Material = Enum.Material.Neon
-	win.Transparency = 0.1
+	win.Transparency = 0.16
 	win.Anchored = true
 	win:SetAttribute("PunkMeWindowLight", true)
 	win.Parent = parent
@@ -185,9 +185,20 @@ function Ch1SpawnVista.build(vista: Folder, world: Folder)
 		Color3.fromRGB(18, 20, 28),
 		Enum.Material.Asphalt
 	)
-	road.Reflectance = 0.22
+	road.Reflectance = 0.32
 	road:SetAttribute("PunkMeCh1Road", true)
 	road.Transparency = 0
+	local wet = part(
+		vista,
+		"ch1_road_wet",
+		Vector3.new(22, 0.04, STREET_Z1 - STREET_Z0 + 8),
+		Vector3.new(0, 0.28, (STREET_Z0 + STREET_Z1) / 2),
+		Color3.fromRGB(40, 48, 58),
+		Enum.Material.Glass
+	)
+	wet.Transparency = 0.55
+	wet.CanCollide = false
+	wet.Reflectance = 0.45
 
 	for _, side in { -1, 1 } do
 		part(

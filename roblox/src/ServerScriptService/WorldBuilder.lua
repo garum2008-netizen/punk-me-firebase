@@ -17,8 +17,8 @@ function WorldBuilder.isPrebuilt(parent: Folder): boolean
 			parts += 1
 		end
 	end
-	local hasHouse = parent:FindFirstChild("House13") ~= nil
-	local hasVista = parent:FindFirstChild("Ch1SpawnVista") ~= nil
+	local hasHouse = parent:FindFirstChild("House13", true) ~= nil
+	local hasVista = parent:FindFirstChild("Ch1SpawnVista", true) ~= nil
 	-- Dense static bake: never ClearAllChildren when file already materialized (attribute may be missing in rbxlx).
 	if parts >= 800 and hasHouse and hasVista then
 		parent:SetAttribute("PunkMePrebaked", true)

@@ -1,0 +1,22 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      86,
+      3.6,
+      92
+    ],
+    "Color": [
+      0.18823529411764706,
+      0.14901960784313725,
+      0.20392156862745098
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "Size": [
+      1.4,
+      1.4,
+      1.4
+    ]
+  }
+}

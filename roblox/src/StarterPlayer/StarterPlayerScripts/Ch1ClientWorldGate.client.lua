@@ -158,7 +158,7 @@ local function applyStreetCamera(world: Folder)
 	local eye, lookAt = streetCameraPair(world)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.new(eye, lookAt)
-	camera.FieldOfView = 70
+	camera.FieldOfView = 62
 	camera.CameraSubject = nil
 	player.CameraMode = Enum.CameraMode.Classic
 	print("[PunkMeClient] Street camera", eye.X, eye.Y, eye.Z, "->", lookAt.X, lookAt.Y, lookAt.Z)

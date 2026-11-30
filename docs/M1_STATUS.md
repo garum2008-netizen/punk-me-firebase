@@ -1,54 +1,52 @@
-# M1 Ch1 — status (CEO review response)
+# M1 Ch1 — status
 
-**Last update:** 2026-11-29 23:05 CET
+**Last update:** 2026-11-30 09:17 CET (Run 21 + owner screen t1845)
 
-## Verdict: **NOT COMPLETE — CLIENT STREET NOT VERIFIED**
+## Verdict: **NOT COMPLETE — reference still not matched**
 
-CEO rejection is **correct**. Automated Client-tab captures still show void/gradient/black, not the reference street.
+Owner Studio session **PID 97728**, place `PunkMeAngel_Ep1_acceptance.rbxlx` (903→**922** parts after code polish).
 
-### Root causes found (this pass)
+### One capture pass (owner screen, no relaunch)
 
-| Issue | Fix (in branch) | Verified on Client tab? |
-|-------|-----------------|-------------------------|
-| `WorldBuilder.isPrebuilt` returned false when `PunkMePrebaked` missing → **Play wiped 1377-part bake** | Count parts (≥800) + House13 + Ch1SpawnVista | **No** (still black/void captures) |
-| Client `coldOpenDone` never synced from server → cold-open UI frozen 3+ min | Dismiss overlay when step ≠ `ms_cold_open`; acceptance auto-dismiss 2.5s | Partial |
-| Spawn/camera started in house interior, not street vista | `Ch1SceneAnchors`, vista spawn default, shared anchors | **No** |
-| `LightingSetup` forced `StarCount = 0` | Restored moon/stars | Unknown |
-| Sparse bake (~233) | **1377 parts** dense vista row | In rbxlx yes, Client view no |
-| «Помоги» visible immediately | Hidden until **60s** on same step (whole Angelina panel) | Needs re-check |
+| Artifact | Path |
+|----------|------|
+| Still | `…/artifacts/punk-me-ch1-frame-20261130-091435.png` |
+| MP4 ~130s | `…/artifacts/punk-me-ch1-acceptance-20261130-091435.mp4` |
 
-### Bake / code
+**Honest visual:** Street axis + lamps + neon graffiti visible; camera still **too high** (much sky); window grids read **flat/banded** vs reference; **House 13 neon 13 + violet beacon** not clearly at vanishing point. **No PASS.**
 
-- **Parts in acceptance file:** **1377** (`verify_port_rbxlx.py` PASS ≥800)
-- **Branch:** `cursor/roblox-m1-ch1-8af2` (latest push)
-- **Hoist experiment:** `GameServer.start` moves `Ch1SpawnVista`, `House13`, `Street`, `City`, `Cemetery` to `Workspace` root after load
+Log (earlier Play on same session): `WorldBuilder.build` + **4974 instances** / **2105 client parts** → bake was **rebuilt in Play** (fixed in code: skip hoist when prebuilt).
 
-### Artifacts (latest attempts — **do not treat as PASS**)
+### Code checkpoints (this run)
 
-| Timestamp | Frame / mp4 | Visual (honest) |
-|-----------|-------------|-----------------|
-| 225501 | frame + 15 stills | Still void / cold-open gradient; scene 10 black |
-| 225912 | stills + mp4 | Client tab nearly black; no street/buildings |
+| Change | Purpose |
+|--------|---------|
+| `GameServer` — hoist only when **not** prebuilt | Keep 903/922-part file bake in `World` |
+| `WorldBuilder.isPrebuilt` — `FindFirstChild(..., true)` | Detect baked `House13` / `Ch1SpawnVista` |
+| `Ch1SpawnVista` — wet glass overlay, dimmer windows | Wet asphalt + facade lights |
+| `Ch1ClientWorldGate` — FOV 62 | Eye-level street framing |
+| `Ch1SceneEnvironments.buildHangoutCh2` | Ch2 hangout backdrop, mural, crowd silhouettes |
+| `docs/OWNER_STUDIO_CHECK_CH1.md` | Owner manual Play checklist |
 
-Paths: agent store `…/artifacts/punk-me-ch1-*-20261129-225*.png/mp4`
+### Bake / checks (one pass)
 
-### EXACT BLOCKER for autonomous verify
+- **Parts:** **922** (`build_port`, `verify_port_rbxlx.py` PASS ≥800)
+- **Lune:** 17/17
+- **Rojo:** `default.acceptance.project.json` builds
+- **StyLua/Selene:** not run (`stylua` absent on PATH)
 
-1. **Client viewport** does not show baked geometry despite **1379 parts under `World` in rbxlx** (XML verified). Automated `studio_verify_one_window.sh` captures remain void/black.
-2. Need one manual Play (Client tab) with **Output** lines:
-   - `[PunkMeServer] World ready; prebuilt= true`
-   - `[PunkMeClient] World parts visible: <N>` (`PunkMeClientPartCount` attribute)
-3. If `N >= 400` but viewport still empty → camera/render issue; if `N ~ 0` → replication/load issue (check Rojo live sync, Studio session).
-4. **Studio process count:** verify script requires **exactly 1** `RobloxStudio` PID (had 2 during last run).
+### Owner policy (t1845)
 
-### Not claiming
+- Save place **File → Save to File** after in-session edits (same path).
+- Agent: **commit+push** after each meaningful step; **no** repeat captures.
 
-- Ch1 complete
-- Reference-matched first frame
-- Scene-to-scene visual progression
+### Unverified until owner reopens refreshed acceptance
 
-### Next engineering steps (autonomous)
+- Client still vs `ch1_street_reference_owner.jpg`
+- `pre-baked world present, skip rebuild` on Play
+- Ch1 uncut MP4 after **matched** still
+- Ch2 hangout visuals in Play
 
-1. Confirm client part count via Output / `PunkMeClientPartCount`
-2. If replication OK: lock street `Custom` camera to `Ch1SceneAnchors.STREET_LOOK`; remove competing camera code
-3. Re-run verify only after first frame visually matches reference (side-by-side with `ch1_street_reference_owner.jpg`)
+### Branch
+
+`cursor/roblox-m1-ch1-8af2` — see latest commits after this run.
