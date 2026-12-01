@@ -10,7 +10,6 @@ const LifeEngine = (() => {
   let playerStillMs = 0;
   let lastPx = 0;
   let lastPy = 0;
-  let audioCtx = null;
   let hooks = {};
 
   const DOG_STATES = ["follow", "wander", "sit", "sleep", "chase", "jump"];
@@ -23,7 +22,7 @@ const LifeEngine = (() => {
       resizeCanvas();
       window.addEventListener("resize", resizeCanvas);
     }
-    document.addEventListener("pointerdown", unlockAudio, { once: true });
+    document.addEventListener("pointerdown", () => window.AudioManager?.unlockAudio?.(), { once: true });
     document.addEventListener("mousemove", onParallax);
     loop();
   }
@@ -34,31 +33,14 @@ const LifeEngine = (() => {
     canvas.height = window.innerHeight;
   }
 
-  function unlockAudio() {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (audioCtx.state === "suspended") audioCtx.resume();
-  }
-
   function playBark() {
-    unlockAudio();
-    if (!audioCtx) return;
-    const t = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(180, t);
-    osc.frequency.exponentialRampToValueAtTime(90, t + 0.08);
-    osc.frequency.setValueAtTime(220, t + 0.1);
-    osc.frequency.exponentialRampToValueAtTime(100, t + 0.18);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(t);
-    osc.stop(t + 0.25);
+    const am = window.AudioManager;
+    if (!am?.playProceduralTone) return;
+    am.unlockAudio?.();
+    am.playProceduralTone({ frequency: 180, type: "square", duration: 0.1, peak: 0.028 });
+    setTimeout(() => {
+      am.playProceduralTone({ frequency: 220, type: "square", duration: 0.11, peak: 0.024 });
+    }, 95);
   }
 
   function getMe() {

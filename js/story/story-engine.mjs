@@ -43,7 +43,15 @@ let idleSec = 0;
 let lastMoveT = Date.now();
 let activeDlg = null;
 let initiationReopen = 0;
-let audioCtx = null;
+const STORY_SFX = {
+  sfx_whistle: { f: 880, dur: 0.12, type: "sine", peak: 0.035 },
+  sfx_spoon: { f: 520, dur: 0.08, type: "triangle", peak: 0.03 },
+  sfx_bubble: { f: 220, dur: 0.15, type: "sine", peak: 0.028 },
+  sfx_crane: { f: 180, dur: 0.25, type: "square", peak: 0.022 },
+  sfx_horn: { f: 440, dur: 0.18, type: "sawtooth", peak: 0.028 },
+  sfx_lantern: { f: 660, dur: 0.1, type: "sine", peak: 0.03 },
+  sfx_chain: { f: 320, dur: 0.14, type: "triangle", peak: 0.032 }
+};
 
 function lang() {
   return typeof window.getLanguage === "function" ? window.getLanguage() : "ru";
@@ -171,27 +179,18 @@ export async function loadStoryData() {
 
 function playSfx(id) {
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    const map = {
-      sfx_whistle: { f: 880, dur: 0.12, type: "sine" },
-      sfx_spoon: { f: 520, dur: 0.08, type: "triangle" },
-      sfx_bubble: { f: 220, dur: 0.15, type: "sine" },
-      sfx_crane: { f: 180, dur: 0.25, type: "square" },
-      sfx_horn: { f: 440, dur: 0.18, type: "sawtooth" },
-      sfx_lantern: { f: 660, dur: 0.1, type: "sine" },
-      sfx_chain: { f: 320, dur: 0.14, type: "triangle" }
-    };
-    const s = map[id] || map.sfx_whistle;
-    o.type = s.type;
-    o.frequency.value = s.f;
-    g.gain.value = 0.08;
-    o.start();
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + s.dur);
-    o.stop(audioCtx.currentTime + s.dur);
+    const am = window.AudioManager;
+    const s = STORY_SFX[id] || STORY_SFX.sfx_whistle;
+    if (am?.playProceduralTone) {
+      am.unlockAudio?.();
+      am.playProceduralTone({
+        frequency: s.f,
+        type: s.type,
+        duration: s.dur,
+        peak: s.peak
+      });
+      return;
+    }
   } catch (_) {}
 }
 

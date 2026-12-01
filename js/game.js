@@ -526,6 +526,7 @@ function applyFirebasePlayerSnapshot(snap) {
     me.mood = v.mood ?? me.mood ?? 100;
     me.stats = { ...defaultPlayer().stats, ...(v.stats || {}) };
     if (v.lang) initLanguage(v.lang);
+    if (v.settings?.audio) window.AudioManager?.importFromPlayerSave?.(v.settings.audio);
   } else {
     me = me || defaultPlayer();
   }
@@ -800,6 +801,11 @@ function init() {
     btn.onclick = () => setLanguage(btn.dataset.lang, true);
     btn.classList.toggle("active", btn.dataset.lang === getLanguage());
   });
+  document.addEventListener("pointerdown", () => {
+    window.AudioManager?.unlockAudio?.().then(ok => {
+      if (ok) window.AudioManager?.setLocationMusic?.(me?.location || "room");
+    });
+  }, { once: true });
   if (isPreviewBuild()) {
     bootPreviewSession();
     const ver = document.getElementById("gameVersion");
@@ -1022,6 +1028,9 @@ function continueGameBoot() {
     window.__punkUpdateAccountUi?.(auth?.currentUser);
     window.ChapterBuild?.refresh?.();
     window.Chapter1?.onWorldReady?.();
+    window.AudioManager?.unlockAudio?.().then(() => {
+      window.AudioManager?.setLocationMusic?.(me.location || "room");
+    });
   } catch (err) {
     console.error("continueGameBoot", err);
     showLoadingFailure(t("loading_boot_error"), err.message || String(err));
@@ -1459,6 +1468,7 @@ function goLocation(id, fromHash) {
   }
   afterLocationChange();
   window.ChapterBuild?.refresh?.();
+  window.AudioManager?.setLocationMusic?.(id);
 }
 
 function onRoomClick(e) {

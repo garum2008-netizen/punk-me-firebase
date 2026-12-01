@@ -45,6 +45,13 @@ export function playAngelina(id) {
   const choice = resolveClip(ANGELINA_VOICE, lang(), id);
   heard.push(`${lang()}/${id}`);
   if (typeof window !== "undefined") window.__angelinaHeard = heard.slice();
+  const am = typeof window !== "undefined" ? window.AudioManager : null;
+  if (am?.playLine) {
+    am.unlockAudio?.().then(() => {
+      am.playLine(id, { characterId: "angelina", lang: lang() });
+    });
+    return;
+  }
   if (typeof Audio === "undefined") return;
   try {
     if (audio) {
@@ -52,7 +59,7 @@ export function playAngelina(id) {
       audio = null;
     }
     audio = new Audio(choice.url);
-    audio.volume = 1;
+    audio.volume = 0.82;
     if (choice.fallback) {
       audio.addEventListener("error", () => {
         if (!audio || audio.dataset.fellBack === "1") return;

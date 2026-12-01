@@ -386,19 +386,13 @@ function finishCold() {
 
 function pluck() {
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = "triangle";
-    o.frequency.value = 196;
-    g.gain.value = 0.04;
-    o.connect(g);
-    g.connect(ctx.destination);
-    o.start();
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-    o.stop(ctx.currentTime + 0.85);
+  window.AudioManager?.unlockAudio?.();
+  window.AudioManager?.playProceduralTone?.({
+    frequency: 392,
+    type: "triangle",
+    duration: 0.55,
+    peak: 0.022
+  });
   } catch (_) {}
 }
 

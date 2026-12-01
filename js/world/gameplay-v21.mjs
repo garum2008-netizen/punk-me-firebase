@@ -8,8 +8,7 @@ let state = {
   duel: null,
   fetch: null,
   decor: { mode: false, ghost: null, group: null, pick: "sofa", rot: 0, selected: null, keyHandler: null },
-  jukeboxTrack: 0,
-  bgmCtx: null
+  jukeboxTrack: 0
 };
 
 function box(w, h, d, color, emi = 0) {
@@ -971,21 +970,11 @@ function cycleJukebox() {
 }
 
 function playJukeboxTrack(track) {
-  if (!state.bgmCtx) {
-    try {
-      state.bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) { return; }
-  }
-  const freqs = [110, 146, 196];
-  const osc = state.bgmCtx.createOscillator();
-  const gain = state.bgmCtx.createGain();
-  osc.frequency.value = freqs[track] || 110;
-  gain.gain.value = 0.04;
-  osc.connect(gain);
-  gain.connect(state.bgmCtx.destination);
-  osc.start();
-  state._bgmOsc = osc;
-  setTimeout(() => { try { osc.stop(); } catch (e) {} }, 2400);
+  const buckets = ["street", "city", "roof"];
+  const bucket = buckets[track] || buckets[0];
+  window.AudioManager?.unlockAudio?.();
+  window.AudioManager?.setLocationMusic?.(bucket);
+  window.AudioManager?.playSfx?.("ui_click");
 }
 
 function t(key) {
