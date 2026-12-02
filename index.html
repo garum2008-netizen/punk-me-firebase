@@ -264,6 +264,14 @@
   </div>
 </div>
 <div id="angelinaGuide" class="angelina-guide" hidden></div>
+<div id="angelinaC2Host" class="angelina-c2-host" hidden>
+  <canvas id="angelinaC2Canvas" width="480" height="540" aria-hidden="true"></canvas>
+  <div class="angelina-c2-card">
+    <b class="angelina-c2-name">Angelina</b>
+    <p id="angelinaC2Sub" class="angelina-c2-sub" role="status"></p>
+    <button type="button" class="btn secondary angelina-c2-skip" id="angelinaC2Skip">Skip</button>
+  </div>
+</div>
 <div id="guideArrow" class="guide-arrow" hidden><span id="guideArrowName"></span></div>
 <div id="chapterScene" class="chapter-scene" hidden></div>
 <div id="chapterBuild" class="chapter-build" hidden></div>
@@ -299,6 +307,8 @@
   window.PunkQuest = { bumpQuest };
   initPlayV21();
   initStoryEngine({ toast: m => window.toast?.(m), save: () => window.saveMe?.() });
+  import("./js/angelina-c2-host.mjs?v=living3d-v22r6-ch1-c2").then(m => m.initAngelinaC2Host());
+  import("./js/angelina-c2-guide.mjs?v=living3d-v22r6-ch1-c2").then(m => m.initAngelinaC2Guide());
   window.throwDogBall = () => window.PlayV21?.throwBallForDog(window.me, { toast: m => window.toast?.(m), save: () => window.saveMe?.(), hasDog: () => window.me?.pet === "pet_dog" || (window.me?.owned || []).includes("pet_dog") });
   window.toggleRoomDecor = () => window.PlayV21?.toggleDecorMode(window.me, { toast: m => window.toast?.(m), save: () => window.saveMe?.() });
   window.me = window.me || {};

@@ -1,0 +1,8 @@
+{"_note":"Angelina C-v2 rig bases (GenerateImage edits of approved angelina-teen-C-v2.png, 01.12.2026), coords in 1024x1024 base images. eye boxes [x0,y0,x1,y1]. hands: [cx,cy,r,motion]",
+ "neutral": {"eyeL":[463,229],"eyeR":[548,206],"eyeLbox":[433,214,487,246],"eyeRbox":[527,189,572,224],"mouth":[518,284],"mouthbox":[486,271,550,298],"smile":0.5,"hands":[]},
+ "interest":{"eyeL":[448,282],"eyeR":[560,258],"eyeLbox":[405,262,473,304],"eyeRbox":[524,236,590,281],"mouth":[512,358],"mouthbox":[478,346,552,371],"smile":0.45,"hands":[[470,470,85,"tap"]]},
+ "surprise":{"eyeL":[455,270],"eyeR":[560,256],"eyeLbox":[412,242,480,296],"eyeRbox":[534,229,598,278],"mouth":[515,347],"mouthbox":[489,334,542,361],"smile":0.0,"hands":[[160,500,95,"shake"],[870,500,95,"shake"]]},
+ "fear":    {"eyeL":[468,275],"eyeR":[580,268],"eyeLbox":[412,249,484,296],"eyeRbox":[539,246,608,289],"mouth":[515,360],"mouthbox":[481,349,550,369],"smile":-0.3,"hands":[[510,490,95,"tremble"]]},
+ "joy":     {"eyeL":[467,305],"eyeR":[580,280],"eyeLbox":[417,281,494,329],"eyeRbox":[552,249,623,303],"mouth":[538,380],"mouthbox":[490,358,590,400],"smile":0.8,"hands":[[215,310,95,"pump"]]},
+ "laugh":   {"eyeL":[417,248],"eyeR":[538,220],"eyeLbox":null,"eyeRbox":null,"mouth":[497,327],"mouthbox":[447,292,548,361],"smile":1.0,"open_mouth_base":true,"hands":[[880,545,95,"wave"],[500,850,95,"bob"]]}
+}

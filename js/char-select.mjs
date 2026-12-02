@@ -249,6 +249,7 @@ function buildUi() {
     confirmBtn.onclick = () => {
       const pick = PLAYABLE_CHARACTER_IDS[selectedIdx];
       if (typeof isCharacterJoinable === "function" && !isCharacterJoinable(pick)) return;
+      window.AudioManager?.unlockAudio?.();
       close();
       onPickCb?.({ id: pick, look: { ...draftLook } });
     };

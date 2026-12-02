@@ -875,6 +875,25 @@ body.ms-cold-open:not(.ms-cold-done) #charSelectConfirm { opacity: 0.45; pointer
 }
 .angelina-guide b { display: block; color: #ff6ec7; margin-bottom: 2px; }
 .angelina-guide button { pointer-events: auto; margin-top: 6px; }
+.angelina-c2-host {
+  position: absolute; left: 8px; bottom: 88px; z-index: 26;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  pointer-events: none; max-width: min(500px, 46vw);
+}
+.angelina-c2-host[hidden] { display: none !important; }
+.angelina-c2-host.visible { pointer-events: auto; }
+.angelina-c2-host canvas {
+  width: min(240px, 36vw); height: auto; border-radius: 12px;
+  background: transparent; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+}
+.angelina-c2-card {
+  pointer-events: auto; padding: 8px 10px; border-radius: 10px;
+  background: rgba(8, 6, 16, 0.9); border: 1px solid #ff6ec7; max-width: min(340px, 42vw);
+}
+.angelina-c2-name { display: block; color: #ff6ec7; font-size: 13px; margin-bottom: 4px; }
+.angelina-c2-sub { margin: 0 0 6px; font-size: 13px; line-height: 1.35; color: #f2e8ff; }
+.angelina-c2-skip { font-size: 12px; padding: 4px 10px; }
+body.clean-capture .angelina-c2-host { display: none !important; }
 .angelina-hint { display: block; margin-top: 4px; color: #ffe81f; }
 .chapter-scene {
   position: absolute; left: 50%; top: 58px; transform: translateX(-50%);

@@ -9,6 +9,6 @@
  * They are not an Azure Speech licence. A paid voice still needs an owner GO.
  */
 export const ANGELINA_VOICE = {
-  provider: "espeak",
-  candidate: ""
+  provider: "edge-tts",
+  candidate: "svetlana-ava"
 };

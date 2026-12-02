@@ -28,8 +28,12 @@ export function resolveClip(cfg, language, id) {
   if (!name) return { url: espeak, fallback: "" };
   return {
     url: `assets/audio/voice/candidates/${name}/${code}/${id}.mp3`,
-    fallback: espeak
+    fallback: ""
   };
+}
+
+export function clipUrlForLang(id, language) {
+  return resolveClip(ANGELINA_VOICE, language, id).url;
 }
 
 export function clipUrl(id) {
@@ -115,5 +119,15 @@ export function startIdleWatch() {
 }
 
 if (typeof window !== "undefined") {
-  window.AngelinaVoice = { playAngelina, mistake, pokeAngelina, startIdleWatch, clipUrl, refreshHint, replayCurrent };
+  window.AngelinaVoice = {
+    playAngelina,
+    mistake,
+    pokeAngelina,
+    startIdleWatch,
+    clipUrl,
+    clipUrlForLang,
+    resolveClip,
+    refreshHint,
+    replayCurrent
+  };
 }

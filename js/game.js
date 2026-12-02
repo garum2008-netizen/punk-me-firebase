@@ -1052,6 +1052,7 @@ function continueGameBoot() {
     window.AudioManager?.unlockAudio?.().then(() => {
       window.AudioManager?.setLocationMusic?.(me.location || "room");
     });
+    window.AngelinaC2Guide?.onBoot?.();
   } catch (err) {
     console.error("continueGameBoot", err);
     showLoadingFailure(t("loading_boot_error"), err.message || String(err));
@@ -1488,6 +1489,7 @@ function goLocation(id, fromHash) {
     setTimeout(() => runJobAction(act), 350);
   }
   afterLocationChange();
+  window.AngelinaC2Guide?.onLocation?.(id);
   window.ChapterBuild?.refresh?.();
   window.AudioManager?.setLocationMusic?.(id);
 }
@@ -1770,7 +1772,10 @@ function paintRazorPortrait() {
 }
 
 function openNpcDialog(nid) {
-  if (nid === "razor") window.Onboarding?.onTalkRazor?.();
+  if (nid === "razor") {
+    window.Onboarding?.onTalkRazor?.();
+    window.AngelinaC2Guide?.onTalkRazor?.();
+  }
   if (window.StoryEngine?.tryStoryNpc?.(nid)) {
     closeModal("gangModal");
     return;

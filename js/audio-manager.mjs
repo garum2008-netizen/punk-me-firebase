@@ -98,6 +98,8 @@ export function createAudioManager() {
   let limiter = null;
   let outputBus = null;
   let recordDest = null;
+  let speechAnalyser = null;
+  let meterRaf = 0;
 
   const buffers = new Map();
   const speechQueue = [];
@@ -180,9 +182,37 @@ export function createAudioManager() {
       window.__punkAudioTap = outputBus;
       window.dispatchEvent(new Event("punk-audio-record-ready"));
       channel.music.duck.gain.value = 1;
+      speechAnalyser = ctx.createAnalyser();
+      speechAnalyser.fftSize = 256;
+      speechAnalyser.smoothingTimeConstant = 0.72;
       syncGains();
     }
     return true;
+  }
+
+  function stopSpeechMeter() {
+    if (meterRaf) cancelAnimationFrame(meterRaf);
+    meterRaf = 0;
+    bus.dispatchEvent(new CustomEvent("speechMeter", { detail: { level: 0 } }));
+  }
+
+  function startSpeechMeter() {
+    stopSpeechMeter();
+    if (!speechAnalyser) return;
+    const data = new Uint8Array(speechAnalyser.frequencyBinCount);
+    const tick = () => {
+      if (!activeSpeech) {
+        stopSpeechMeter();
+        return;
+      }
+      speechAnalyser.getByteFrequencyData(data);
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum += data[i];
+      const level = Math.min(1, sum / data.length / 88);
+      bus.dispatchEvent(new CustomEvent("speechMeter", { detail: { level } }));
+      meterRaf = requestAnimationFrame(tick);
+    };
+    meterRaf = requestAnimationFrame(tick);
   }
 
   function playProceduralTone({ frequency = 440, type = "sine", duration = 0.12, peak = 0.045 } = {}) {
@@ -297,8 +327,15 @@ export function createAudioManager() {
     return { ...voiceAvailability };
   }
 
-  function resolveLineUrl(id, lang) {
+  function resolveLineUrl(id, lang, characterId) {
     const lk = langKey(lang);
+    if (characterId === "angelina") {
+      const clipFn = typeof window !== "undefined" && window.AngelinaVoice?.clipUrlForLang;
+      if (typeof clipFn === "function") {
+        const candidateUrl = clipFn(id, lk);
+        if (candidateUrl) return candidateUrl;
+      }
+    }
     const entry = voiceManifest?.lines?.[id];
     if (entry?.[lk]) return `assets/audio/${entry[lk].replace(/^\//, "")}`;
     return `assets/audio/voice/${lk}/${id}.${ext()}`;
@@ -421,6 +458,7 @@ export function createAudioManager() {
         activeSpeech.audio.stop();
       } catch (e) {}
     }
+    stopSpeechMeter();
     activeSpeech = null;
   }
 
@@ -428,6 +466,7 @@ export function createAudioManager() {
     if (!activeSpeech || activeSpeech.handle !== handle) return;
     cancelActiveSpeech();
     rampDuck(false);
+    stopSpeechMeter();
     emitLineEvent("onLineEnd", detail);
     activeSpeech = null;
     drainSpeechQueue();
@@ -468,16 +507,22 @@ export function createAudioManager() {
     }
 
     rampDuck(true);
-    const url = resolveLineUrl(job.id, job.lang);
+    const url = resolveLineUrl(job.id, job.lang, job.characterId);
     let played = false;
     try {
       const buf = await decodeUrl(url);
       const src = ctx.createBufferSource();
       src.buffer = buf;
-      src.connect(channel.speech.gain);
+      if (speechAnalyser) {
+        src.connect(speechAnalyser);
+        speechAnalyser.connect(channel.speech.gain);
+      } else {
+        src.connect(channel.speech.gain);
+      }
       src.onended = () => finishSpeechLine(handle, detail);
       src.start();
       activeSpeech.audio = src;
+      startSpeechMeter();
       played = true;
     } catch (e) {
       played = false;
@@ -525,6 +570,7 @@ export function createAudioManager() {
       const detail = activeSpeech.detail || { id: "", subtitle: "", lang: langKey() };
       cancelActiveSpeech();
       rampDuck(false);
+      stopSpeechMeter();
       emitLineEvent("onLineEnd", detail);
       activeSpeech = null;
     }
