@@ -140,10 +140,22 @@ export function initAudioSettingsUi() {
   am.addEventListener("onLineStart", e => {
     const sub = document.getElementById("voiceSubtitle");
     if (!sub) return;
+    const host = document.getElementById("angelinaC2Host");
+    if (host && !host.hidden) {
+      sub.classList.remove("visible");
+      sub.textContent = "";
+      return;
+    }
     const text = e.detail?.subtitle || "";
     const cid = e.detail?.characterId;
-    const name = cid && typeof tNpcName === "function" ? tNpcName(cid) : "";
-    sub.textContent = name ? `${name}: ${text}` : text;
+  let name = "";
+  if (cid === "angelina") {
+    name = typeof window.t === "function" ? window.t("angelina_tag") : "Angelina";
+  } else if (cid && typeof tNpcName === "function") {
+    const n = tNpcName(cid);
+    name = n && !String(n).startsWith("npc_") ? n : "";
+  }
+    sub.textContent = name && text ? `${name}: ${text}` : text;
     sub.classList.add("visible");
     clearTimeout(sub._hideT);
   });

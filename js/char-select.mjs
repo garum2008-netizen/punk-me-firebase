@@ -250,6 +250,9 @@ function buildUi() {
       const pick = PLAYABLE_CHARACTER_IDS[selectedIdx];
       if (typeof isCharacterJoinable === "function" && !isCharacterJoinable(pick)) return;
       window.AudioManager?.unlockAudio?.();
+      try { localStorage.setItem("punkme_howto_seen", "1"); } catch (e) {}
+      document.getElementById("howToOverlay")?.classList.remove("active");
+      window.__punkDeferHowToUntil = Date.now() + 180000;
       close();
       onPickCb?.({ id: pick, look: { ...draftLook } });
     };

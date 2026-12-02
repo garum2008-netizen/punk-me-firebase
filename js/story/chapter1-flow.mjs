@@ -154,6 +154,8 @@ function lineText(key, player) {
 }
 
 function playClip(id) {
+  const c2 = document.getElementById("angelinaC2Host");
+  if (c2 && !c2.hidden) return;
   playAngelina(id);
 }
 
@@ -168,6 +170,11 @@ export function refreshGuide() {
   const el = document.getElementById("angelinaGuide");
   const player = window.me;
   if (!el || !player) return;
+  const c2 = document.getElementById("angelinaC2Host");
+  if (c2 && !c2.hidden) {
+    el.hidden = true;
+    return;
+  }
   if (window.MissingSignal?.owns?.(player)) {
     window.MissingSignal.refresh?.();
     return;

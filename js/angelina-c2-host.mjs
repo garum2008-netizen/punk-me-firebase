@@ -38,15 +38,51 @@ function mouthBox(emo) {
   return mapBox(entry.mouthbox) || { x: 200, y: 320, w: 80, h: 28 };
 }
 
-function drawBlinkOverlay(emo, amt) {
+const SKIN_LID = { light: [201, 152, 124], shade: [184, 132, 105] };
+const LASH_LINE = [50, 28, 22];
+
+function drawBlinkOverlay(emo, c) {
   const entry = landmarks?.[emo];
-  if (!entry || amt <= 0) return;
-  ctx.fillStyle = `rgba(12, 8, 18, ${Math.min(1, amt * 1.1)})`;
+  if (!entry || c <= 0.02) return;
   for (const key of ["eyeLbox", "eyeRbox"]) {
     const box = mapBox(entry[key]);
     if (!box) continue;
-    const lidH = box.h * (0.35 + amt * 0.65);
-    ctx.fillRect(box.x, box.y, box.w, lidH);
+    const cx = box.x + box.w / 2;
+    const cy = box.y + box.h / 2;
+    const ax = box.w * 0.52;
+    const ay = box.h * 0.55;
+    const steps = 28;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(box.x - 3, box.y - 6, box.w + 6, box.h + 10);
+    ctx.clip();
+    const lidPoints = [];
+    for (let i = 0; i <= steps; i++) {
+      const ang = Math.PI + (Math.PI * i) / steps;
+      const squash = 1 - c * 0.88;
+      const px = cx + Math.cos(ang) * ax;
+      const py = cy + Math.sin(ang) * ay * squash;
+      lidPoints.push([px, py]);
+    }
+    ctx.beginPath();
+    lidPoints.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.lineTo(box.x + box.w + 4, box.y - 8);
+    ctx.lineTo(box.x - 4, box.y - 8);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(box.x, box.y - 6, box.x, box.y + box.h);
+    g.addColorStop(0, `rgb(${SKIN_LID.light.join(",")})`);
+    g.addColorStop(1, `rgb(${SKIN_LID.shade.join(",")})`);
+    ctx.fillStyle = g;
+    ctx.globalAlpha = 0.94;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    lidPoints.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+    ctx.strokeStyle = `rgba(${LASH_LINE.join(",")}, ${0.32 + c * 0.45})`;
+    ctx.lineWidth = 0.9 + c * 1.3;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
   }
 }
 

@@ -62,6 +62,13 @@ async function speakLine(lineId, opts = {}) {
   window.AngelinaC2Host?.setEmotion?.(emotion);
   window.AngelinaC2Host?.setSubtitle?.(subtitle);
   window.AngelinaC2Host?.show?.();
+  const legacy = document.getElementById("angelinaGuide");
+  if (legacy) legacy.hidden = true;
+  const voiceSub = document.getElementById("voiceSubtitle");
+  if (voiceSub) {
+    voiceSub.textContent = "";
+    voiceSub.classList.remove("visible");
+  }
   const am = window.AudioManager;
   if (!am?.playLine) return;
   await am.unlockAudio?.();
@@ -168,6 +175,10 @@ export function initAngelinaC2Guide() {
   hookStoryEvents();
   window.addEventListener("load", hookStoryEvents);
   setTimeout(hookStoryEvents, 500);
+  if (window.__punkC2BootPending) {
+    window.__punkC2BootPending = false;
+    onBoot();
+  }
   const prevLang = window.onLanguageChanged;
   window.onLanguageChanged = () => {
     prevLang?.();
@@ -180,6 +191,9 @@ export function initAngelinaC2Guide() {
     onDiscovery,
     skip: skipCurrent,
     speakLine,
+    get currentLineId() {
+      return currentLineId;
+    },
     resetSession() {
       spokenEvents = new Set();
       lastFireAt = {};

@@ -62,6 +62,9 @@ function initHowToPlay() {
   try { seen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
   if (!seen && location.hash !== "#account" && !window.__punkIsCleanCapture?.()) {
     const openWhenPlayable = () => {
+      if (window.__punkDeferHowToUntil && Date.now() < window.__punkDeferHowToUntil) return;
+      const c2 = document.getElementById("angelinaC2Host");
+      if (c2 && !c2.hidden) return;
       if (window.__punkIsAccountModalOpen?.() || document.getElementById("accountModal")?.classList.contains("active")) return;
       const crawl = document.getElementById("chapterCrawl");
       if (crawl?.classList.contains("active")) {

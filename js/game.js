@@ -1003,9 +1003,17 @@ function cleanAvatarLook(raw) {
   };
 }
 
+function dismissHowToForPlay() {
+  try { localStorage.setItem("punkme_howto_seen", "1"); } catch (e) {}
+  document.getElementById("howToOverlay")?.classList.remove("active");
+  window.__punkDeferHowToUntil = Date.now() + 180000;
+}
+
 function pickCharacterAndContinue(pick) {
   const id = typeof pick === "string" ? pick : pick?.id;
   if (typeof isCharacterJoinable === "function" && !isCharacterJoinable(id)) return;
+  dismissHowToForPlay();
+  window.CharSelect?.close?.();
   me.characterId = id;
   me.avatarLook = cleanAvatarLook(typeof pick === "object" ? pick.look : null);
   window.Chapter1?.adoptChapterSave?.(me);
@@ -1020,6 +1028,7 @@ function pickCharacterAndContinue(pick) {
 
 function continueGameBoot() {
   try {
+    dismissHowToForPlay();
     hideLoading();
     initResponsiveHud();
     if (window.Onboarding) Onboarding.init();
@@ -1052,7 +1061,8 @@ function continueGameBoot() {
     window.AudioManager?.unlockAudio?.().then(() => {
       window.AudioManager?.setLocationMusic?.(me.location || "room");
     });
-    window.AngelinaC2Guide?.onBoot?.();
+    if (window.AngelinaC2Guide?.onBoot) window.AngelinaC2Guide.onBoot();
+    else window.__punkC2BootPending = true;
   } catch (err) {
     console.error("continueGameBoot", err);
     showLoadingFailure(t("loading_boot_error"), err.message || String(err));
