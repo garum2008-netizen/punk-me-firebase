@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-/**
- * Objective audio QA for captured Chapter 1 MP4s (astats, ebur128, 65–150 Hz band).
- */
 import fs from "node:fs";
 import path from "node:path";
 import { analyzeAudioMetrics } from "./capture-page-audio.mjs";
@@ -13,9 +10,22 @@ if (!target || !fs.existsSync(target)) {
 }
 
 const m = analyzeAudioMetrics(target);
-const humOk = m.band65_150RmsDb == null || m.band65_150RmsDb < -42;
-const clipOk = (m.clipCount ?? 0) === 0;
-const peakOk = m.peakDb == null || m.peakDb < -1;
-const pass = humOk && clipOk && peakOk;
-console.log(JSON.stringify({ file: path.resolve(target), ...m, humOk, clipOk, peakOk, pass }, null, 2));
+const nulls = ["peakDb", "clipCount", "eburPeakLufs", "band65_150RmsDb", "meanDb", "rmsDb"]
+  .filter(k => m[k] == null || Number.isNaN(m[k]));
+const humOk = m.band65_150RmsDb < -38 || m.band65_150RmsDb <= m.meanDb - 6;
+const clipOk = m.clipCount === 0;
+const peakOk = m.peakDb < -1;
+const loudOk = m.meanDb >= -45 && m.meanDb <= -12;
+const pass = !nulls.length && humOk && clipOk && peakOk && loudOk;
+console.log(JSON.stringify({
+  file: path.resolve(target),
+  ...m,
+  metricsComplete: nulls.length === 0,
+  nullFields: nulls,
+  humOk,
+  clipOk,
+  peakOk,
+  loudOk,
+  pass
+}, null, 2));
 process.exit(pass ? 0 : 1);

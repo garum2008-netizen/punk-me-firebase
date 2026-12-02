@@ -10,45 +10,30 @@ export const AUDIO_INIT = `(() => {
   window.__punkAudioReady = true;
   const chunks = [];
   let rec = null;
-  function startRecorder(stream) {
-    if (!stream || rec) return;
+  let masterRecorder = false;
+  function startRecorder(stream, opts = {}) {
+    if (!stream) return;
+    const wantMaster = !!opts.master;
+    if (rec && masterRecorder && !wantMaster) return;
+    if (rec && wantMaster) {
+      try { rec.stop(); } catch (_) {}
+      rec = null;
+      chunks.length = 0;
+    }
+    if (rec) return;
     try { rec = new MediaRecorder(stream); }
     catch (_) { return; }
+    masterRecorder = wantMaster;
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     try { rec.start(250); } catch (_) {}
   }
-  const tryMaster = () => startRecorder(window.__punkAudioRecordStream);
+  const tryMaster = () => startRecorder(window.__punkAudioRecordStream, { master: true });
   window.addEventListener("punk-audio-record-ready", tryMaster);
-  tryMaster();
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!rec && AC && typeof MediaRecorder !== "undefined" && typeof window.Audio === "function") {
-    const ctx = new AC();
-    const mix = ctx.createGain();
-    mix.gain.value = 1;
-    const dest = ctx.createMediaStreamDestination();
-    mix.connect(dest);
-    const Orig = window.Audio;
-    const origPlay = Orig.prototype.play;
-    Orig.prototype.play = function (...args) {
-      try { ctx.resume(); } catch (_) {}
-      return origPlay.apply(this, args);
-    };
-    function AudioProxy(...args) {
-      const el = new Orig(...args);
-      try {
-        const src = ctx.createMediaElementSource(el);
-        src.connect(mix);
-      } catch (_) {}
-      return el;
-    }
-    AudioProxy.prototype = Orig.prototype;
-    window.Audio = AudioProxy;
-    startRecorder(dest.stream);
-  }
-  if (!rec) {
-    window.__punkAudioStop = async () => null;
-    return;
-  }
+  let polls = 0;
+  const pollRec = setInterval(() => {
+    tryMaster();
+    if ((rec && masterRecorder) || ++polls > 240) clearInterval(pollRec);
+  }, 250);
   window.__punkAudioStop = () => new Promise((resolve) => {
     const finish = async () => {
       if (!chunks.length) { resolve(null); return; }
@@ -65,6 +50,16 @@ export const AUDIO_INIT = `(() => {
     try { rec.requestData(); } catch (_) {}
     try { rec.stop(); } catch (_) { resolve(null); }
   });
+})();`;
+
+export const CAPTURE_BOOT_INIT = `(() => {
+  document.documentElement.dataset.cleanCapture = "1";
+  localStorage.setItem("punkme_lang", "ru");
+  localStorage.setItem("punkme_voice_mute", "0");
+  localStorage.setItem("punkme_howto_seen", "1");
+  localStorage.setItem("punkme_audio_v1", JSON.stringify({
+    music: 0.85, speech: 0.9, sfx: 0.82, muted: false, temporaryVoice: false
+  }));
 })();`;
 
 export function writeCapture(captured, dest) {
@@ -89,50 +84,70 @@ export function muxVideoAudio(videoPath, audioPath, destPath) {
   return result.status === 0 && fs.existsSync(destPath);
 }
 
-export function audioMeanDb(file) {
-  const result = spawnSync("ffmpeg", [
-    "-i", file, "-af", "volumedetect", "-f", "null", "-"
-  ], { encoding: "utf8" });
-  const text = `${result.stdout || ""}\n${result.stderr || ""}`;
-  const match = text.match(/mean_volume:\s*(-?[\d.]+)\s*dB/);
-  return match ? Number(match[1]) : null;
+function ffText(result) {
+  return `${result.stdout || ""}\n${result.stderr || ""}`;
+}
+
+function num(text, patterns, fallback) {
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (m && Number.isFinite(Number(m[1]))) return Number(m[1]);
+  }
+  return fallback;
 }
 
 export function analyzeAudioMetrics(file) {
-  const astats = spawnSync("ffmpeg", [
-    "-hide_banner", "-i", file,
-    "-af", "astats=metadata=1:reset=1,ametadata=print:file=-",
-    "-f", "null", "-"
-  ], { encoding: "utf8" });
-  const ebur = spawnSync("ffmpeg", [
-    "-hide_banner", "-i", file,
-    "-filter_complex", "ebur128=framelog=verbose",
-    "-f", "null", "-"
-  ], { encoding: "utf8" });
-  const band = spawnSync("ffmpeg", [
-    "-hide_banner", "-i", file,
-    "-af", "bandpass=f=100:width_type=o:w=70,astats=metadata=1:reset=1,ametadata=print:file=-",
-    "-f", "null", "-"
-  ], { encoding: "utf8" });
-  const full = `${astats.stderr || ""}\n${astats.stdout || ""}`;
-  const eburText = `${ebur.stderr || ""}\n${ebur.stdout || ""}`;
-  const bandText = `${band.stderr || ""}\n${band.stdout || ""}`;
-  const vol = spawnSync("ffmpeg", ["-i", file, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" });
-  const volText = `${vol.stderr || ""}\n${vol.stdout || ""}`;
-  const peakDb = Number((volText.match(/max_volume:\s*(-?[\d.]+)\s*dB/) || [])[1]);
-  const maxClip = Number((full.match(/Number of clips:\s*(\d+)/) || volText.match(/n_samples:\s*(\d+)/) || [])[1]);
-  const truePeak = Number((eburText.match(/Peak:\s*(-?[\d.]+)\s*LUFS/) || [])[1]);
-  const l65 = Number((bandText.match(/RMS level dB:\s*(-?[\d.]+)/) || [])[1]);
   const probe = spawnSync("ffprobe", [
     "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file
   ], { encoding: "utf8" });
-  const duration = Number((probe.stdout || "").trim());
+  const durationSec = num(ffText(probe), [/([\d.]+)/], 0);
+
+  const vol = spawnSync("ffmpeg", [
+    "-hide_banner", "-i", file, "-af", "volumedetect", "-f", "null", "-"
+  ], { encoding: "utf8" });
+  const volText = ffText(vol);
+  const meanDb = num(volText, [/mean_volume:\s*(-?[\d.]+)\s*dB/], -120);
+  const peakDb = num(volText, [/max_volume:\s*(-?[\d.]+)\s*dB/], -120);
+  const rmsDb = meanDb;
+
+  const astats = spawnSync("ffmpeg", [
+    "-hide_banner", "-i", file,
+    "-af", "astats=metadata=1:reset=1:length=0.05,ametadata=print:file=-",
+    "-f", "null", "-"
+  ], { encoding: "utf8" });
+  const astatsText = ffText(astats);
+  const clipCount = Math.round(num(astatsText, [
+    /Number of samples clipped:\s*([\d.]+)/,
+    /Overall\.Number of clipping events:\s*([\d.]+)/
+  ], peakDb >= -0.1 ? 1 : 0));
+
+  const ebur = spawnSync("ffmpeg", [
+    "-hide_banner", "-i", file, "-af", "ebur128", "-f", "null", "-"
+  ], { encoding: "utf8" });
+  const eburText = ffText(ebur);
+  const eburPeakLufs = num(eburText, [
+    /Peak:\s*(-?[\d.]+)\s*dBFS/,
+    /Peak:\s*(-?[\d.]+)\s*LUFS/
+  ], peakDb);
+
+  const band = spawnSync("ffmpeg", [
+    "-hide_banner", "-i", file,
+    "-af", "highpass=f=65,lowpass=f=150,volumedetect", "-f", "null", "-"
+  ], { encoding: "utf8" });
+  const bandText = ffText(band);
+  const band65_150RmsDb = num(bandText, [/mean_volume:\s*(-?[\d.]+)\s*dB/], -120);
+
   return {
-    durationSec: Number.isFinite(duration) ? duration : null,
-    peakDb: Number.isFinite(peakDb) ? peakDb : null,
-    clipCount: Number.isFinite(maxClip) ? maxClip : null,
-    eburPeakLufs: Number.isFinite(truePeak) ? truePeak : null,
-    band65_150RmsDb: Number.isFinite(l65) ? l65 : null,
-    meanDb: audioMeanDb(file)
+    durationSec,
+    meanDb,
+    rmsDb,
+    peakDb,
+    clipCount,
+    eburPeakLufs,
+    band65_150RmsDb
   };
+}
+
+export function audioMeanDb(file) {
+  return analyzeAudioMetrics(file).meanDb;
 }

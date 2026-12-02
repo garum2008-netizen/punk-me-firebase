@@ -60,7 +60,7 @@ function initHowToPlay() {
   btn?.addEventListener("click", openHowTo);
   let seen = false;
   try { seen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
-  if (!seen && location.hash !== "#account") {
+  if (!seen && location.hash !== "#account" && !window.__punkIsCleanCapture?.()) {
     const openWhenPlayable = () => {
       if (window.__punkIsAccountModalOpen?.() || document.getElementById("accountModal")?.classList.contains("active")) return;
       const crawl = document.getElementById("chapterCrawl");

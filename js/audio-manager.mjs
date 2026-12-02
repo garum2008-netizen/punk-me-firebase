@@ -205,10 +205,13 @@ export function createAudioManager() {
 
   function syncGains() {
     const m = settings.muted ? 0 : 1;
-    if (masterGain.node) masterGain.node.gain.value = m;
-    if (channel.music.gain) channel.music.gain.gain.value = settings.music;
+    const captureBoost = typeof window !== "undefined" && window.__punkIsCleanCapture?.() ? 1.08 : 1;
+    if (masterGain.node) masterGain.node.gain.value = m * captureBoost;
+    if (outputBus?.gain) outputBus.gain.value = captureBoost > 1 ? 0.96 : 0.9;
+    const musicMul = captureBoost > 1 ? 1.25 : 1;
+    if (channel.music.gain) channel.music.gain.gain.value = settings.music * musicMul;
     if (channel.speech.gain) channel.speech.gain.gain.value = settings.speech;
-    if (channel.sfx.gain) channel.sfx.gain.gain.value = settings.sfx;
+    if (channel.sfx.gain) channel.sfx.gain.gain.value = settings.sfx * musicMul;
   }
 
   function rampDuck(on) {

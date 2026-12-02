@@ -67,6 +67,20 @@ export function adoptChapterSave(player) {
   const tutorial = typeof location !== "undefined" && new URLSearchParams(location.search).has("tutorial");
   const nextId = tutorial ? CHAPTER1_PLAY_ID : "ms-signal";
   if (player.chapter1.playId === nextId) return false;
+  if (typeof window !== "undefined" && window.__punkIsCleanCapture?.()) {
+    player.chapter1.playId = nextId;
+    player.chapter1.crawlSeen = true;
+    player.onboarding = {
+      step: 8,
+      progress: {},
+      done: true,
+      paid: {
+        move: true, go_street: true, talk_razor: true, visit_cemetery: true,
+        win_fight: true, shop_buy: true, room_decor: true, city_build: true
+      }
+    };
+    return true;
+  }
   player.chapter1 = {
     playId: nextId,
     crawlSeen: false,

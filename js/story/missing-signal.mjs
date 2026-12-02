@@ -65,6 +65,7 @@ function applySets(list) {
 }
 
 function portalAllowed(to) {
+  if (window.__punkIsCleanCapture?.()) return true;
   if (!owns()) return true;
   if (bag().step === "cold" || bag().step === "end") return to === player()?.location;
   const f = bag().flags;
@@ -407,6 +408,22 @@ export async function boot() {
   document.body.classList.toggle("ms-blackout", !!step()?.blackout || !!step()?.lightsOut || st.step === "s6_twist");
   if (st.flags.companion) window.World3D?.setLocation?.(player().location);
   if (st.step === "cold" || !st.step) {
+    if (window.__skipMissingCold || window.__msColdDone) {
+      st.step = st.step === "cold" || !st.step ? "s1_phone" : st.step;
+      st.flags.signal_heard = true;
+      st.flags.missing_card_seen = true;
+      const root = document.getElementById("chapterCrawl");
+      root?.classList.remove("active", "ms-card");
+      root?.setAttribute("aria-hidden", "true");
+      document.body.classList.add("ms-cold-done");
+      document.body.classList.remove("ms-cold-open");
+      if (st.step === "s1_phone") {
+        refresh();
+        return;
+      }
+      goStep(st.step);
+      return;
+    }
     st.step = "cold";
     if (window.__msColdDone) {
       st.flags.signal_heard = true;

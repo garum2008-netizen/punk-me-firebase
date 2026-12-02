@@ -462,6 +462,10 @@ function clearLocation() {
     locationRoot = null;
   }
   floorMesh = null;
+  if (dialogueBackdrop) {
+    dialogueBackdrop.visible = false;
+    dialogueBackdrop = null;
+  }
 }
 
 function rebuildLocation(locId) {
@@ -927,6 +931,7 @@ function setElevatorCutaway(active) {
 }
 
 function dimPropsBetweenCameraAnd(tx, ty, tz, opacity = 0.15) {
+  if (window.__punkIsCleanCapture?.()) return;
   if (!locationRoot || !camera || !raycaster) return;
   const eye = camera.position.clone();
   const aim = new THREE.Vector3(tx, ty, tz);
@@ -1206,6 +1211,9 @@ function positionCameraBehindPlayer(instant = false, dt = lastCameraDt) {
   const eye = p.clone().add(new THREE.Vector3(0, lookY - 0.15, 0));
   let target = new THREE.Vector3(p.x + ox, height, p.z + oz);
   target = resolveCameraWallCollision(eye, target);
+  if (window.__punkIsCleanCapture?.()) {
+    target.y = Math.max(target.y, 1.18);
+  }
   const t = instant ? 1 : 1 - Math.exp(-14 * Math.max(dt, 0.001));
   if (instant) camera.position.copy(target);
   else camera.position.lerp(target, t);
@@ -2563,7 +2571,7 @@ const api = {
       dialogueKeyLight.target.updateMatrixWorld();
       dialogueKeyLight.visible = true;
     }
-    if (locationRoot && !dialogueBackdrop) {
+    if (locationRoot && !dialogueBackdrop && !window.__punkIsCleanCapture?.()) {
       dialogueBackdrop = new THREE.Mesh(
         new THREE.PlaneGeometry(5.5, 2.8),
         new THREE.MeshStandardMaterial({

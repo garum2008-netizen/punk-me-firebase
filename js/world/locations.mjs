@@ -351,7 +351,8 @@ function tiledFloor(w, d, color, checker = false) {
     new THREE.PlaneGeometry(w, d),
     new THREE.MeshStandardMaterial({
       map: tex, roughness: 0.78, metalness: 0.04,
-      emissive: new THREE.Color(color).multiplyScalar(0.08), emissiveIntensity: 0.85
+      emissive: new THREE.Color(color).multiplyScalar(0.08), emissiveIntensity: 0.85,
+      side: THREE.FrontSide
     })
   );
   floor.rotation.x = -Math.PI / 2;
@@ -421,7 +422,8 @@ export function buildLocationScene(locId, texLoader) {
   const props = { cats: [], showCar: false };
   const colliders = [];
   const interiorCab = locId === "elevator" || locId === "toilet" || locId === "kitchen";
-  if (!interiorCab) addSkyDome(root, theme);
+  const enclosed = interiorCab || locId === "room";
+  if (!enclosed) addSkyDome(root, theme);
 
   if (locId === "room") {
     floor = tiledFloor(14, 12, theme.ground, true);
@@ -429,6 +431,9 @@ export function buildLocationScene(locId, texLoader) {
     root.add(wall(14, 3.4, 0.3, wallMat).translateZ(-6));
     root.add(wall(0.3, 3.4, 12, wallMat).translateX(-7));
     root.add(wall(0.3, 3.4, 12, wallMat).translateX(7));
+    const ceiling = wall(14, 0.22, 12, wallMat);
+    ceiling.position.y = 3.4;
+    root.add(ceiling);
     const roomTex = texLoader.load("imagine_images/q4BXV.jpg");
     roomTex.colorSpace = THREE.SRGBColorSpace;
     const p1 = poster(roomTex, 4, 2.4);
@@ -461,6 +466,11 @@ export function buildLocationScene(locId, texLoader) {
       { type: "point", color: 0x00ffff, intensity: 3.4, x: 3, y: 2.5, z: -2 },
       { type: "point", color: 0xffeeff, intensity: 3.8, x: 0, y: 3.2, z: 0 }
     ]);
+    root.traverse(o => {
+      if (o.isMesh && o.geometry?.type === "SphereGeometry" && o.geometry?.parameters?.radius > 5) {
+        o.visible = false;
+      }
+    });
   } else if (locId === "kitchen") {
     floor = tiledFloor(12, 10, theme.ground, true);
     root.add(floor);

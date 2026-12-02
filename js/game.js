@@ -54,6 +54,16 @@ function isPreviewBuild() {
   }
 }
 
+function isCleanCapture() {
+  try {
+    if (document.documentElement?.dataset?.cleanCapture === "1") return true;
+    return new URLSearchParams(location.search).has("cleanCapture");
+  } catch (e) {
+    return false;
+  }
+}
+window.__punkIsCleanCapture = isCleanCapture;
+
 function demoPartyMode() {
   try {
     return new URLSearchParams(location.search).has("demo3");
@@ -749,6 +759,7 @@ function syncStage3D() {
 }
 
 function installPreviewBanner() {
+  if (isCleanCapture()) return;
   if (document.getElementById("previewBanner")) return;
   const el = document.createElement("div");
   el.id = "previewBanner";
@@ -782,6 +793,10 @@ function bootPreviewSession() {
 }
 
 function init() {
+  if (isCleanCapture()) {
+    document.body.classList.add("clean-capture");
+    try { localStorage.setItem("punkme_howto_seen", "1"); } catch (e) {}
+  }
   paintRazorPortrait();
   me = defaultPlayer();
   window.me = me;
@@ -1028,6 +1043,12 @@ function continueGameBoot() {
     window.__punkUpdateAccountUi?.(auth?.currentUser);
     window.ChapterBuild?.refresh?.();
     window.Chapter1?.onWorldReady?.();
+    if (isCleanCapture()) {
+      document.getElementById("howToOverlay")?.classList.remove("active");
+      me.onboarding = { step: 8, progress: {}, done: true, paid: { move: true, go_street: true, talk_razor: true, visit_cemetery: true, win_fight: true, shop_buy: true, room_decor: true, city_build: true } };
+      const qb = document.querySelector(".hud-quests-wrap");
+      if (qb) qb.classList.add("collapsed");
+    }
     window.AudioManager?.unlockAudio?.().then(() => {
       window.AudioManager?.setLocationMusic?.(me.location || "room");
     });

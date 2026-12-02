@@ -239,7 +239,7 @@ function framedNeonPanel(w, h, lines, color = 0xff00ff, accent = 0x00ffff) {
       emissive: color,
       emissiveIntensity: 0.85,
       transparent: true,
-      side: THREE.DoubleSide
+      side: THREE.FrontSide
     })
   );
   plane.position.y = h * 0.5 + 0.08;

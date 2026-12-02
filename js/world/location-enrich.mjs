@@ -17,6 +17,7 @@ function wall(w, h, d, mat) {
 }
 
 export function addSkyDome(root, theme) {
+  if (root.name === "loc_room" || root.name?.startsWith("loc_room")) return;
   const geo = new THREE.SphereGeometry(48, 24, 16);
   const mat = new THREE.MeshBasicMaterial({
     color: theme.bg ?? 0x0a0818,

@@ -889,3 +889,13 @@ body.ms-cold-open:not(.ms-cold-done) #charSelectConfirm { opacity: 0.45; pointer
 .chapter-build[hidden] { display: none; }
 .chapter-build b { width: 100%; color: #66ffcc; font-size: 13px; }
 .chapter-scene[hidden] { display: none; }
+
+body.clean-capture #previewBanner,
+body.clean-capture #btnHowTo,
+body.clean-capture #howToOverlay,
+body.clean-capture .hud-quests-wrap,
+body.clean-capture #contextHint,
+body.clean-capture #contextHints { display: none !important; }
+body.clean-capture .angelina-guide,
+body.clean-capture #angelinaGuide { display: none !important; }
+body.clean-capture #angelinaGuide ~ .guide-arrow { top: auto; bottom: 100px; }
