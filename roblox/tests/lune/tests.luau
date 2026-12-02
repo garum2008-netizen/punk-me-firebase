@@ -23,6 +23,7 @@ local ReceiptStore = require("../../src/ReplicatedStorage/Shared/ReceiptStore")
 local DataStoreScope = require("../../src/ReplicatedStorage/Shared/DataStoreScope")
 local QuestTable = require("../../src/ReplicatedStorage/Config/QuestTable")
 local MissingSignalEngine = require("../../src/ReplicatedStorage/Shared/MissingSignalEngine")
+local AngelinaC2GuideCatalog = require("../../src/ReplicatedStorage/Config/AngelinaC2GuideCatalog")
 
 local passed = 0
 
@@ -186,6 +187,15 @@ test("shop purchase funds", function()
 	assertEq(r.ok, false, "poor")
 	local r2 = Economy.tryPurchase(60, item, false)
 	assertEq(r2.ok, true, "buy")
+end)
+
+test("angelina c2 ch1 triggers", function()
+	local play = AngelinaC2GuideCatalog.forTrigger("guide:play")
+	assertEq(#play >= 2, true, "play lines")
+	local hall = AngelinaC2GuideCatalog.get("ch1_house_entrance")
+	assertEq(hall ~= nil and hall.trigger, "zone:zone_hall", "hall")
+	local txt = AngelinaC2GuideCatalog.text(play[1], "en")
+	assertEq(string.find(txt, "Angelina") ~= nil, true, "en text")
 end)
 
 print(string.format("All %d tests passed", passed))

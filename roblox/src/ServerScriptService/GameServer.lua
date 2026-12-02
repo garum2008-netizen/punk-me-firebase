@@ -21,15 +21,14 @@ local EndingScenes = require(ReplicatedStorage.Config.EndingScenes)
 local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
 local SceneTriggers = require(ReplicatedStorage.Shared.SceneTriggers)
 local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
+local AngelinaC2GuideService = require(script.Parent.AngelinaC2GuideService)
 local GameServer = {}
 
 local function teleportToHouse13(player: Player, worldFolder: Folder)
-	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
-		or worldFolder:FindFirstChild("Ch1SpawnVista", true)
+	local vista = workspace:FindFirstChild("Ch1SpawnVista", true) or worldFolder:FindFirstChild("Ch1SpawnVista", true)
 	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation", true)
 	if not spawn or spawn.Enabled == false then
-		local house = workspace:FindFirstChild("House13", true)
-			or worldFolder:FindFirstChild("House13", true)
+		local house = workspace:FindFirstChild("House13", true) or worldFolder:FindFirstChild("House13", true)
 		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation", true)
 	end
 	if not spawn then
@@ -139,6 +138,7 @@ local function pushProfile(player: Player)
 	if ev and ev:IsA("RemoteEvent") then
 		ev:FireClient(player, session.profile)
 	end
+	AngelinaC2GuideService.onProfileReady(player, session.profile)
 end
 
 function GameServer.setupRemotes()
@@ -210,6 +210,13 @@ function GameServer.setupRemotes()
 			local zone = RemoteValidation.validateString(payload, 32)
 			if zone then
 				ok = StoryHandlers.handleHouseZone(profile, zone)
+				AngelinaC2GuideService.onHouseZone(player, zone, profile)
+			end
+		elseif action == "angelina_guide_zone" then
+			local zone = RemoteValidation.validateString(payload, 32)
+			if zone then
+				AngelinaC2GuideService.onGuideZone(player, zone, profile)
+				ok = true
 			end
 		elseif action == "initiation_choice" then
 			local path = RemoteValidation.validateString(payload, 16)
@@ -339,6 +346,7 @@ function GameServer.setupRemotes()
 
 		if ok then
 			if action == "quest_event" and type(payload) == "string" then
+				AngelinaC2GuideService.onQuestEvent(player, payload, profile)
 				local npcId = NPC_TALK_EVENTS[payload]
 				if npcId then
 					NpcInteractService.playTalk(npcId)
@@ -386,6 +394,7 @@ function GameServer.onPlayerAdded(player: Player)
 		player:Kick("Save load failed: " .. tostring(err))
 		return
 	end
+	AngelinaC2GuideService.resetRun(player.UserId)
 	AvatarService.bindPlayer(player)
 	pushProfile(player)
 	local storySnap = session.profile.story
@@ -467,6 +476,7 @@ function GameServer.start()
 	print("[PunkMeServer] World ready; prebuilt=", prebuilt)
 	print("[PunkMeServer] World built", #worldFolder:GetDescendants(), "instances")
 	GameServer.setupRemotes()
+	AngelinaC2GuideService.start()
 	Players.PlayerAdded:Connect(GameServer.onPlayerAdded)
 	Players.PlayerRemoving:Connect(GameServer.onPlayerRemoving)
 	for _, p in Players:GetPlayers() do
