@@ -268,7 +268,10 @@ function finishInitiation() {
 }
 
 export function maybeChapter2Bullying() {
-  const st = ensureAuthority(me());
+  const player = me();
+  const st = ensureAuthority(player);
+  if (!player?.chapter1?.ended) return;
+  if (document.getElementById("chapterEnding")?.classList.contains("active")) return;
   if (st.auth.ch2Done || st.gang_rank !== "gang_member") return;
   if ((st.chapter || 1) < 2) {
     st.chapter = 2;
@@ -348,6 +351,7 @@ export function onAuthStoryEvent(name, p = me()) {
 }
 
 export function tryAuthorityNpc(npcId, p = me()) {
+  if (!p?.chapter1?.ended && !p?.story?.flags?.joined_gang) return false;
   const st = ensureAuthority(p);
   if (st.flags?.joined_gang) {
     if (npcId === "razor" && st.gang_rank === "gang_member") return false;

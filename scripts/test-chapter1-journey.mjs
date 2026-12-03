@@ -43,9 +43,21 @@ async function boot(page) {
   });
   if (await page.locator("#charSelectUi .char-pick").count()) {
     await page.click('.char-pick[data-id="cobalt"]');
+    await page.click('[data-avatar-hairstyle="mohawk"]');
+    await page.click('[data-avatar-skin="tan"]');
+    await page.click("#avatarCyberBlue");
+    await shot(page, "ch1-avatar-creator.png");
     await page.click("#charSelectConfirm");
   }
   await page.waitForFunction(() => window.__playerLoaded === true && window.me?.characterId === "cobalt");
+  await page.waitForFunction(() => {
+    const mark = window.World3D?.playerAvatarMark?.();
+    return mark?.attached === true && mark.wings === true && mark.skinMesh === true
+      && mark.hair === "cyan" && mark.hairStyle === "spikes" && mark.skin === "cyber"
+      && mark.jacket === "cyber" && mark.accessory === "wings";
+  }, { timeout: 20000 });
+  const skip = page.locator("#chapterCrawlSkip");
+  if (await skip.isVisible().catch(() => false)) await skip.click();
   await dismissHowTo(page);
   return errors;
 }
@@ -89,13 +101,26 @@ async function attackUntil(page, pred, timeoutMs) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const browser = await chromium.launch({ headless: true, args: ["--use-gl=angle", "--use-angle=swiftshader"] });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    recordVideo: { dir: outDir, size: { width: 1280, height: 800 } }
+  });
+  const page = await context.newPage();
   activePage = page;
   page.setDefaultTimeout(120000);
   page.setDefaultNavigationTimeout(120000);
   const errors = await boot(page);
-  log("character-select", (await page.evaluate(() => window.me.characterId)) === "cobalt", "cobalt");
+  const created = await page.evaluate(() => ({
+    id: window.me.characterId,
+    look: window.me.avatarLook,
+    mark: window.World3D.playerAvatarMark()
+  }));
+  log(
+    "avatar-create",
+    created.id === "cobalt" && created.look?.accessory === "wings" && created.look?.skin === "cyber" && created.look?.jacket === "cyber" && created.mark?.wings === true,
+    JSON.stringify(created)
+  );
   log("not-owner", await page.evaluate(() => window.isOwner === false), "anonymous is not owner");
 
   const questVisible = await page.evaluate(() => {
@@ -105,6 +130,27 @@ async function main() {
     return style.display !== "none" && box.textContent.trim().length > 0;
   });
   log("quest-visible", questVisible, await page.locator("#questBox").innerText().catch(() => ""));
+
+  await page.evaluate(() => setLanguage("ru", true));
+  await page.waitForFunction(() => (document.getElementById("angelinaGuide")?.textContent || "").includes("Я Ангелина"));
+  await page.evaluate(() => setLanguage("da", true));
+  await page.waitForFunction(() => (document.getElementById("angelinaGuide")?.textContent || "").includes("Jeg er Angelina"));
+  await page.evaluate(() => setLanguage("en", true));
+  await page.waitForFunction(() => (document.getElementById("angelinaGuide")?.textContent || "").includes("I'm Angelina"));
+  log("angelina-languages", true, "ru da en beginning");
+
+  await page.click("button[onclick=\"openModal('shopModal')\"]");
+  await page.click("#shopModal .tab[data-tab='materials']");
+  const coinsBeforeFree = await page.evaluate(() => window.me.coins);
+  await page.click("button[onclick=\"buyItem('mat_sticker')\"]");
+  await page.waitForFunction(() => (window.me.inventory?.materials?.sticker || 0) >= 1);
+  const freeShop = await page.evaluate(() => ({
+    coins: window.me.coins,
+    sticker: window.me.inventory?.materials?.sticker || 0,
+    card: !!document.querySelector("iframe[src*='stripe'], [data-stripe], #checkout")
+  }));
+  log("shop-free", freeShop.sticker >= 1 && freeShop.coins === coinsBeforeFree && freeShop.card === false, JSON.stringify(freeShop));
+  await page.locator("#shopModal .close").click();
 
   await walkUntilMoved(page);
   const afterMove = await page.evaluate(() => ({
@@ -118,18 +164,26 @@ async function main() {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__playerLoaded === true && window.me?.characterId === "cobalt");
   await dismissHowTo(page);
+  await page.waitForFunction(() => window.World3D?.playerAvatarMark?.()?.attached === true, { timeout: 20000 });
   const reloaded = await page.evaluate(() => ({
     step: window.me.onboarding?.step,
     coins: window.me.coins,
     paid: window.me.onboarding?.paid?.move,
-    characterId: window.me.characterId
+    characterId: window.me.characterId,
+    look: window.me.avatarLook,
+    mark: window.World3D.playerAvatarMark()
   }));
-  log("save-reload-move", reloaded.characterId === "cobalt" && reloaded.step >= 1 && reloaded.coins === 120 && reloaded.paid === true, JSON.stringify(reloaded));
+  log(
+    "save-reload-move",
+    reloaded.characterId === "cobalt" && reloaded.step >= 1 && reloaded.coins === 120 && reloaded.paid === true && reloaded.look?.accessory === "wings" && reloaded.mark?.wings === true,
+    JSON.stringify(reloaded)
+  );
   await shot(page, "ch1-after-reload.png");
 
   await go(page, "street");
   await page.waitForFunction(() => (window.me?.onboarding?.step || 0) >= 2, { timeout: 15000 });
-  log("tutorial-street", true, "step " + await page.evaluate(() => window.me.onboarding.step));
+  const conflict = await page.locator("#angelinaGuide").innerText();
+  log("angelina-conflict", /Razor is the test/i.test(conflict), conflict);
 
   await talkRazor(page);
   await page.waitForFunction(() => (window.me?.onboarding?.step || 0) >= 3, { timeout: 15000 });
@@ -138,7 +192,8 @@ async function main() {
 
   await go(page, "cemetery");
   await page.waitForFunction(() => (window.me?.onboarding?.step || 0) >= 4, { timeout: 15000 });
-  log("tutorial-cemetery", true, "cemetery");
+  const climax = await page.locator("#angelinaGuide").innerText();
+  log("angelina-climax", /chain duel/i.test(climax), climax);
 
   const coinsBeforeFight = await page.evaluate(() => window.me.coins);
   await page.locator("#btnFight").click();
@@ -153,6 +208,8 @@ async function main() {
     coins: window.me.coins,
     shack: window.me.inventory?.materials?.shack || 0
   }));
+  const shopLine = await page.locator("#angelinaGuide").innerText();
+  log("angelina-shop", /coins, not a card/i.test(shopLine), shopLine);
   await page.click("button[onclick=\"buyItem('mat_brick')\"]");
   await page.waitForFunction(prev => (window.me.inventory?.materials?.shack || 0) > prev, beforeBuy.shack, { timeout: 10000 });
   const afterBuy = await page.evaluate(() => ({
@@ -163,9 +220,39 @@ async function main() {
   }));
   log(
     "shop-inventory",
-    afterBuy.shack === beforeBuy.shack + 1 && afterBuy.coins === beforeBuy.coins - 45 + 25 && afterBuy.done === true,
+    afterBuy.shack === beforeBuy.shack + 1 && afterBuy.coins === beforeBuy.coins - 45 + 25 && afterBuy.step === 6 && afterBuy.done === false,
     JSON.stringify({ beforeBuy, afterBuy })
   );
+  await page.locator("#shopModal .close").click().catch(() => {});
+
+  await go(page, "room");
+  await page.click("#buy-lamp");
+  await page.waitForFunction(() => (window.me.roomPieces || []).length >= 1 && (window.me.onboarding?.step || 0) >= 7, { timeout: 10000 });
+  const room = await page.evaluate(() => ({
+    pieces: window.me.roomPieces || [],
+    mesh: window.World3D?.angelinaMark?.().roomPieces || 0,
+    step: window.me.onboarding.step
+  }));
+  log("room-decor", room.pieces.length >= 1 && room.mesh >= 1 && room.step === 7, JSON.stringify(room));
+
+  await go(page, "city");
+  await page.waitForFunction(() => window.World3D?.isReady?.() === true, { timeout: 40000 });
+  const cityLine = await page.locator("#angelinaGuide").innerText();
+  log("angelina-city", /not a finished city/i.test(cityLine), cityLine);
+  await page.click("#buyPlot-stall");
+  await page.waitForFunction(() => window.me?.onboarding?.done === true && (window.me.cityPlots || []).length >= 1, { timeout: 10000 });
+  const city = await page.evaluate(() => ({
+    plots: (window.me.cityPlots || []).length,
+    mesh: window.World3D?.angelinaMark?.().plots || 0,
+    pads: window.World3D?.angelinaMark?.().plotPads || 0,
+    done: window.me.onboarding.done
+  }));
+  log("city-build", city.plots >= 1 && city.mesh >= 1 && city.pads >= 1 && city.done === true, JSON.stringify(city));
+  const beforeJoin = await page.evaluate(() => ({
+    ended: window.me?.chapter1?.ended === true,
+    joined: !!window.me?.story?.flags?.joined_gang
+  }));
+  log("ending-waits-for-initiation", beforeJoin.ended === false && beforeJoin.joined === false, JSON.stringify(beforeJoin));
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__playerLoaded === true);
@@ -174,11 +261,12 @@ async function main() {
     done: window.me.onboarding?.done,
     shack: window.me.inventory?.materials?.shack || 0,
     coins: window.me.coins,
-    characterId: window.me.characterId
+    characterId: window.me.characterId,
+    plots: (window.me.cityPlots || []).length
   }));
   log(
     "save-reload-progress",
-    persisted.done === true && persisted.shack >= 1 && persisted.characterId === "cobalt" && persisted.coins === afterBuy.coins,
+    persisted.done === true && persisted.shack >= 1 && persisted.characterId === "cobalt" && persisted.coins === afterBuy.coins + 15 && persisted.plots >= 1,
     JSON.stringify(persisted)
   );
 
@@ -211,17 +299,81 @@ async function main() {
     priorDuel: !!window.me?.story?.events?.duel_razor_win
   }));
   log("initiation", initiated && joinState.joined === true && joinState.authority >= 100 && joinState.rank === "gang_member", JSON.stringify(joinState));
+  await dismissHowTo(page);
+  await page.waitForFunction(() => {
+    const line = document.querySelector("#chapterFinaleLine")?.textContent || "";
+    const gate = document.getElementById("chapterEnding")?.classList.contains("active") === true;
+    return line.includes("The patch is yours") && gate === false && window.me?.chapter1?.ended !== true;
+  }, { timeout: 15000 });
+  const finale = await page.evaluate(() => ({
+    line: document.querySelector("#chapterFinaleLine")?.textContent || "",
+    ended: window.me?.chapter1?.ended === true,
+    gate: document.getElementById("chapterEnding")?.classList.contains("active") === true,
+    chapter: window.me?.story?.chapter
+  }));
+  log(
+    "finale-scene",
+    /patch is yours/i.test(finale.line) && finale.ended === false && finale.gate === false && finale.chapter === 1,
+    JSON.stringify(finale)
+  );
+  await shot(page, "ch1-finale.png");
+  for (let i = 0; i < 3; i++) {
+    await page.locator("#storyDialog.chapter-finale #storyDlgNext").click();
+    await page.waitForTimeout(150);
+  }
+  await page.waitForFunction(() => document.getElementById("chapterEnding")?.classList.contains("active") === true, { timeout: 10000 });
+  const ending = await page.evaluate(() => ({
+    ended: window.me?.chapter1?.ended === true,
+    overlay: document.getElementById("chapterEnding")?.classList.contains("active") === true
+  }));
+  const endingCopy = await page.evaluate(() => ({
+    title: document.querySelector("#chapterEnding .chapter-ending-title")?.textContent || "",
+    body: document.querySelector("#chapterEnding .chapter-ending-body")?.textContent || "",
+    chapter: window.me?.story?.chapter,
+    hangout: window.me?.story?.quest?.activeId || null,
+    paid: window.me?.onboarding?.paid || {}
+  }));
+  const cityHonest = /first mark, not a finished city/i.test(endingCopy.body)
+    && !/four stages|hangout|четыре этапа|fire etaper/i.test(endingCopy.body);
+  log(
+    "chapter-ending",
+    ending.ended && ending.overlay && endingCopy.chapter === 1 && endingCopy.hangout !== "q_hangout_build" && cityHonest,
+    JSON.stringify({ ending, endingCopy })
+  );
   await shot(page, "ch1-initiation.png");
 
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => window.__playerLoaded === true);
+  await page.goto("about:blank");
+  await page.goto(`${base}/?solo=1&v=ch1-reentry`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => window.__playerLoaded === true && window.me?.characterId === "cobalt");
+  await page.waitForFunction(() => window.World3D?.playerAvatarMark?.()?.wings === true, undefined, { timeout: 30000 });
   await dismissHowTo(page);
   const joinPersist = await page.evaluate(() => ({
     joined: !!window.me?.story?.flags?.joined_gang,
     chapter: window.me?.story?.chapter,
-    characterId: window.me.characterId
+    characterId: window.me.characterId,
+    ended: window.me?.chapter1?.ended === true,
+    plots: (window.me?.cityPlots || []).length
   }));
-  log("initiation-persists", joinPersist.joined === true && joinPersist.characterId === "cobalt", JSON.stringify(joinPersist));
+  const objectives = await page.evaluate(() => {
+    const paid = window.me?.onboarding?.paid || {};
+    const ids = ["move", "go_street", "talk_razor", "visit_cemetery", "win_fight", "shop_buy", "room_decor", "city_build"];
+    return {
+      training: ids.filter(id => paid[id] === true),
+      joined: !!window.me?.story?.flags?.joined_gang,
+      ended: window.me?.chapter1?.ended === true,
+      finaleSeen: window.me?.chapter1?.finaleSeen === true,
+      cityStones: (window.me?.cityStones || []).length,
+      chapter: window.me?.story?.chapter,
+      look: window.me?.avatarLook || null,
+      mark: window.World3D?.playerAvatarMark?.() || null
+    };
+  });
+  fs.writeFileSync(path.join(outDir, "ch1-objectives.json"), JSON.stringify(objectives, null, 2));
+  log(
+    "initiation-persists",
+    joinPersist.joined === true && joinPersist.characterId === "cobalt" && joinPersist.ended === true && joinPersist.plots >= 1 && objectives.training.length === 8 && objectives.finaleSeen === true && objectives.look?.accessory === "wings" && objectives.mark?.wings === true,
+    JSON.stringify({ joinPersist, objectives })
+  );
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -249,7 +401,15 @@ async function main() {
   const serious = errors.filter(e => !/WebGL|GL Driver/i.test(e));
   log("no-pageerror", serious.length === 0, serious.join(" | ") || "none");
 
+  const video = page.video();
+  await context.close();
   await browser.close();
+  if (video) {
+    const src = await video.path();
+    const dest = path.join(outDir, "09-desktop-playthrough.webm");
+    fs.copyFileSync(src, dest);
+    log("playthrough-video", fs.statSync(dest).size > 1000, dest);
+  }
   const summary = { pass: results.every(r => r.pass), results };
   fs.writeFileSync(path.join(outDir, "ch1-results.json"), JSON.stringify(summary, null, 2));
   console.log(summary.pass ? "CHAPTER 1 JOURNEY PASS" : "CHAPTER 1 JOURNEY FAIL");

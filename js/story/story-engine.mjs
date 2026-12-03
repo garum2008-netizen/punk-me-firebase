@@ -4,6 +4,7 @@
 
 import * as Authority from "./authority.mjs";
 import { findNpcDialogue } from "./npc-dialogue.mjs";
+import { claimOnce } from "./reward-guard.mjs";
 
 const DATA_BASE = "data/story/";
 const CALLOUT_COOLDOWN_MS = 90000;
@@ -41,7 +42,16 @@ let loaded = false;
 let idleSec = 0;
 let lastMoveT = Date.now();
 let activeDlg = null;
-let audioCtx = null;
+let initiationReopen = 0;
+const STORY_SFX = {
+  sfx_whistle: { f: 880, dur: 0.12, type: "sine", peak: 0.035 },
+  sfx_spoon: { f: 520, dur: 0.08, type: "triangle", peak: 0.03 },
+  sfx_bubble: { f: 220, dur: 0.15, type: "sine", peak: 0.028 },
+  sfx_crane: { f: 180, dur: 0.25, type: "square", peak: 0.022 },
+  sfx_horn: { f: 440, dur: 0.18, type: "sawtooth", peak: 0.028 },
+  sfx_lantern: { f: 660, dur: 0.1, type: "sine", peak: 0.03 },
+  sfx_chain: { f: 320, dur: 0.14, type: "triangle", peak: 0.032 }
+};
 
 function lang() {
   return typeof window.getLanguage === "function" ? window.getLanguage() : "ru";
@@ -169,27 +179,18 @@ export async function loadStoryData() {
 
 function playSfx(id) {
   try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    const map = {
-      sfx_whistle: { f: 880, dur: 0.12, type: "sine" },
-      sfx_spoon: { f: 520, dur: 0.08, type: "triangle" },
-      sfx_bubble: { f: 220, dur: 0.15, type: "sine" },
-      sfx_crane: { f: 180, dur: 0.25, type: "square" },
-      sfx_horn: { f: 440, dur: 0.18, type: "sawtooth" },
-      sfx_lantern: { f: 660, dur: 0.1, type: "sine" },
-      sfx_chain: { f: 320, dur: 0.14, type: "triangle" }
-    };
-    const s = map[id] || map.sfx_whistle;
-    o.type = s.type;
-    o.frequency.value = s.f;
-    g.gain.value = 0.08;
-    o.start();
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + s.dur);
-    o.stop(audioCtx.currentTime + s.dur);
+    const am = window.AudioManager;
+    const s = STORY_SFX[id] || STORY_SFX.sfx_whistle;
+    if (am?.playProceduralTone) {
+      am.unlockAudio?.();
+      am.playProceduralTone({
+        frequency: s.f,
+        type: s.type,
+        duration: s.dur,
+        peak: s.peak
+      });
+      return;
+    }
   } catch (_) {}
 }
 
@@ -299,11 +300,19 @@ function applyEffects(effects) {
         st.materials[id] = (st.materials[id] || 0) + (e.value || 1);
         break;
       }
-      case "start_duel":
-        if (!ensureStoryState(me()).flags.joined_gang) {
-          window.startNpcFight?.(e.id === "razor" ? "razor" : e.id);
+      case "start_duel": {
+        const id = e.id === "razor" ? "razor" : (e.id || "razor");
+        clearTimeout(initiationReopen);
+        dismissAllStoryUi();
+        document.querySelectorAll(".modal.active").forEach(el => el.classList.remove("active"));
+        const dlg = document.getElementById("storyDialog");
+        if (dlg) {
+          dlg.classList.remove("active");
+          dlg.setAttribute("aria-hidden", "true");
         }
+        window.startNpcFight?.(id);
         break;
+      }
       case "authority":
         Authority.addAuthority(e.value, p);
         break;
@@ -333,12 +342,9 @@ function onJoinedGang() {
     p.authority = st.authority;
     p.gang_rank = st.gang_rank;
   }
-  st.chapter = Math.max(st.chapter || 1, 2);
   Authority.renderAuthorityHud(p);
-  if (!st.quest.completed.q_hangout_build && !st.quest.activeId) {
-    startQuest("q_hangout_build");
-  }
   hooks.toast?.(L({ ru: "Нашивка «Ржавые Цепи» получена!", en: "Rusty Chains patch earned!", da: "Rusty Chains-mærke!" }));
+  window.Chapter1?.tryFinishChapter?.();
 }
 
 export function startQuest(qid) {
@@ -350,6 +356,7 @@ export function startQuest(qid) {
   st.quest.step = 0;
   st.idleHintLevel = 0;
   idleSec = 0;
+  if (qid === "q_initiation_duel") delete st.events.duel_razor_win;
   const step = q.steps[0];
   if (step?.beacon) setBeacon(step.beacon);
   renderObjectivePanel();
@@ -362,9 +369,8 @@ function completeQuest(qid) {
   const p = me();
   const st = ensureStoryState(p);
   const q = data.quests.find(x => x.id === qid);
-  if (!q) return;
+  if (!q || !claimOnce(st.quest.completed, qid)) return;
   applyEffects(q.rewards);
-  st.quest.completed[qid] = true;
   if (st.quest.activeId === qid) {
     st.quest.activeId = null;
     st.quest.step = 0;
@@ -447,8 +453,9 @@ function findPortalTo(fromLoc, toLoc) {
 }
 
 export function syncBeacon() {
-  const t = resolveGuideTarget();
-  window.World3D?.setGuideTarget?.(t);
+  const chapter = window.Onboarding?.getGuideTarget?.() || null;
+  const t = chapter || resolveGuideTarget();
+  window.World3D?.setGuideTarget?.(t || null);
   if (t?.ui === "decor") hooks.toast?.(L({ ru: "Нажми «Декор» внизу", en: "Tap Decor below", da: "Tryk Dekor" }));
 }
 
@@ -500,11 +507,12 @@ function openQuestChoices(q) {
   body.querySelectorAll(".story-choice").forEach(btn => {
     btn.onclick = () => {
       const c = q.choices.find(x => x.id === btn.dataset.choice);
-      if (c && !story().choices[q.id + ":" + c.id]) {
-        story().choices[q.id + ":" + c.id] = true;
-        story().choices[q.id] = c.id;
-        applyEffects(c.effects);
+      if (!c || !claimOnce(story().choices, q.id, c.id)) {
+        dlg.classList.remove("active");
+        return;
       }
+      story().choices[q.id + ":" + c.id] = true;
+      applyEffects(c.effects);
       dlg.classList.remove("active");
       completeQuest(q.id);
     };
@@ -654,6 +662,14 @@ export function renderObjectivePanel() {
         da: `Mangler ${st.earn.shortfall || need} mønter. Arbejd →`
       });
     }
+  } else if (p.onboarding?.done && !st.flags.joined_gang && !p.chapter1?.ended) {
+    title = L({ ru: "Дуэль с Рейзором", en: "Duel with Razor", da: "Duel med Razor" });
+    objective = L({
+      ru: "Улица: подойди к Рейзору, нажми E и выиграй цепную дуэль",
+      en: "Street: walk up to Razor, press E, and win the chain duel",
+      da: "Gade: gå hen til Razor, tryk E, og vind kædeduellen"
+    });
+    setBeacon("npc_razor");
   } else {
     const authObj = !st.flags.joined_gang ? Authority.getAuthorityObjective(p) : null;
     if (authObj) {
@@ -807,7 +823,11 @@ function triggerCalloutDialogue(d) {
   }
   const stFlags = ensureStoryState(me()).flags;
   if (d.id === "dlg_razor_initiation" && !stFlags.joined_gang) {
-    setTimeout(() => openDialogueTree(d), 800);
+    clearTimeout(initiationReopen);
+    initiationReopen = setTimeout(() => {
+      if (document.getElementById("duel3dHud") && !document.getElementById("duel3dHud").classList.contains("hidden")) return;
+      openDialogueTree(d);
+    }, 800);
   }
 }
 
@@ -983,11 +1003,6 @@ export function initStoryEngine(h) {
   return loadStoryData()
     .then(() => {
       ensureStoryState(me());
-      const bal = data.balance;
-      if (bal?.startingCoins && !window.devCoinsEnabled?.()) {
-        const p = me();
-        if (p.coins > bal.startingCoins + 50) p.coins = bal.startingCoins;
-      }
       renderObjectivePanel();
       window.StoryEngine = api;
       window.StoryEngine.openNoRatChoice = () => Authority.openNoRatChoice?.();
@@ -1001,10 +1016,8 @@ export function initStoryEngine(h) {
 }
 
 export function onOnboardingComplete() {
-  Authority.startAuthorityPath(me());
-  pickNextObjective();
   renderObjectivePanel();
-  Authority.renderAuthorityHud();
+  syncBeacon();
 }
 
 const api = {

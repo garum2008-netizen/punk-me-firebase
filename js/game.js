@@ -38,11 +38,31 @@ let lastPresenceAnimPush = 0;
 
 function soloMode() {
   try {
+    if (window.__PUNK_PREVIEW__ === true) return true;
     return new URLSearchParams(location.search).has("solo");
   } catch (e) {
     return false;
   }
 }
+
+function isPreviewBuild() {
+  if (window.__PUNK_PREVIEW__ === true) return true;
+  try {
+    return new URLSearchParams(location.search).has("solo");
+  } catch (e) {
+    return false;
+  }
+}
+
+function isCleanCapture() {
+  try {
+    if (document.documentElement?.dataset?.cleanCapture === "1") return true;
+    return new URLSearchParams(location.search).has("cleanCapture");
+  } catch (e) {
+    return false;
+  }
+}
+window.__punkIsCleanCapture = isCleanCapture;
 
 function demoPartyMode() {
   try {
@@ -78,7 +98,7 @@ const LOCATIONS = {
       { x: 44, y: 72, w: 14, h: 14, to: "elevator", labelKey: "door_elevator" },
       { x: 68, y: 18, w: 12, h: 14, to: "roof", labelKey: "door_roof" }
     ],
-    npcs: ["vienna", "mohawk", "cobalt"],
+    npcs: [],
     job: false, buildZone: "room_private"
   },
   kitchen: {
@@ -116,14 +136,14 @@ const LOCATIONS = {
       { x: 85, y: 45, w: 10, h: 18, to: "cemetery", labelKey: "door_cemetery" },
       { x: 45, y: 70, w: 14, h: 14, to: "city", labelKey: "door_city" }
     ],
-    npcs: ["razor", "mohawk", "vienna", "cobalt", "ghost"],
+    npcs: ["razor"],
     night: true
   },
   cemetery: {
     id: "cemetery", title: "Кладбище у Вены", bg: "imagine_images/RgdDh.jpg",
     doors: [{ x: 4, y: 52, w: 10, h: 16, to: "street", labelKey: "door_street" }],
     job: true, night: true,
-    npcs: ["gravedigger", "cobalt"]
+    npcs: ["gravedigger"]
   },
   city: {
     id: "city", title: "Город", bg: "imagine_images/Z7wM3.jpg",
@@ -280,7 +300,8 @@ const SHOP = {
   materials: [
     { id: "mat_crypt", cat: "materials", name: "Камень склепа", price: 80, img: "imagine_images/DBvDX.jpg", build: "crypt" },
     { id: "mat_neon", cat: "materials", name: "Неоновая панель", price: 60, img: "imagine_images/cV5Em.jpg", build: "neon_sign" },
-    { id: "mat_brick", cat: "materials", name: "Кирпич из мусора", price: 45, img: "imagine_images/BtmE4.jpg", build: "shack" }
+    { id: "mat_brick", cat: "materials", name: "Кирпич из мусора", price: 45, img: "imagine_images/BtmE4.jpg", build: "shack" },
+    { id: "mat_sticker", cat: "materials", name: "Значок банды", price: 0, img: "imagine_images/C34xz.jpg", build: "sticker" }
   ]
 };
 
@@ -506,10 +527,16 @@ function applyFirebasePlayerSnapshot(snap) {
         ? savedOnboarding
         : { step: 0, progress: {}, done: false, paid: {} });
     me.story = v.story || me.story;
+    if (v.chapter1 && typeof v.chapter1 === "object") me.chapter1 = v.chapter1;
+    me.avatarLook = cleanAvatarLook(v.avatarLook);
+    if (Array.isArray(v.cityStones)) me.cityStones = v.cityStones;
+    if (Array.isArray(v.roomPieces)) me.roomPieces = v.roomPieces;
+    if (Array.isArray(v.cityPlots)) me.cityPlots = v.cityPlots;
     me.energy = v.energy ?? me.energy ?? 100;
     me.mood = v.mood ?? me.mood ?? 100;
     me.stats = { ...defaultPlayer().stats, ...(v.stats || {}) };
     if (v.lang) initLanguage(v.lang);
+    if (v.settings?.audio) window.AudioManager?.importFromPlayerSave?.(v.settings.audio);
   } else {
     me = me || defaultPlayer();
   }
@@ -521,6 +548,7 @@ function applyFirebasePlayerSnapshot(snap) {
   me.level = levelFromXp(me.xp || 0);
   me.lastSeen = Date.now();
   if (window.StoryEngine?.ensureStoryState) window.StoryEngine.ensureStoryState(me);
+  window.Chapter1?.adoptChapterSave?.(me);
   if (me.characterId) writeStoredCharacterId(me.characterId);
 }
 
@@ -719,6 +747,7 @@ function syncStage3D() {
     player: {
       x: me.x, y: me.y, avatar: me.avatar,
       characterId: me.characterId || "vienna",
+      avatarLook: me.avatarLook || null,
       anim: me._animState || "idle"
     },
     others: othersForStage3D(),
@@ -729,18 +758,74 @@ function syncStage3D() {
   });
 }
 
+function installPreviewBanner() {
+  if (isCleanCapture()) return;
+  if (document.getElementById("previewBanner")) return;
+  const el = document.createElement("div");
+  el.id = "previewBanner";
+  el.textContent = "PREVIEW — progress stays on this device. SHA " + (document.querySelector('meta[name="punk-preview-sha"]')?.content || GAME_VERSION);
+  el.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:210;background:#140018;color:#ffe81f;text-align:center;font-size:12px;padding:4px 8px;";
+  document.body.appendChild(el);
+}
+
+function bootPreviewSession() {
+  installPreviewBanner();
+  presenceOk = false;
+  uid = window.PunkPreviewSave?.getDeviceId?.() || "preview_local";
+  window.uid = uid;
+  isOwner = false;
+  window.isOwner = false;
+  window.__punkFirebaseReady = Promise.resolve();
+  window.dispatchEvent(new Event("punkme-firebase-ready"));
+  const saved = window.PunkPreviewSave?.load?.();
+  if (saved) {
+    applyFirebasePlayerSnapshot({ exists: () => true, val: () => saved });
+    finishLoadMeFlow();
+    return;
+  }
+  window.__playerLoaded = false;
+  hideLoading();
+  const openSelect = () => {
+    if (window.CharSelect) CharSelect.open(pickCharacterAndContinue);
+    else setTimeout(openSelect, 120);
+  };
+  openSelect();
+}
+
 function init() {
+  if (isCleanCapture()) {
+    document.body.classList.add("clean-capture");
+    try { localStorage.setItem("punkme_howto_seen", "1"); } catch (e) {}
+  }
+  paintRazorPortrait();
   me = defaultPlayer();
   window.me = me;
   window.__playerLoaded = false;
   window.saveMe = saveMe;
-  window.onLanguageChanged = () => { renderAll(); applyI18nDom(); };
+  window.onLanguageChanged = () => {
+    renderAll();
+    applyI18nDom();
+    window.Chapter1?.refreshGuide?.();
+    window.ChapterBuild?.refresh?.();
+    window.StoryEngine?.renderObjectivePanel?.();
+    window.AngelinaVoice?.refreshHint?.();
+    window.AngelinaVoice?.replayCurrent?.();
+  };
   initLanguage();
   document.querySelectorAll(".lang-btn").forEach(btn => {
     btn.onclick = () => setLanguage(btn.dataset.lang, true);
     btn.classList.toggle("active", btn.dataset.lang === getLanguage());
   });
-  try {
+  document.addEventListener("pointerdown", () => {
+    window.AudioManager?.unlockAudio?.().then(ok => {
+      if (ok) window.AudioManager?.setLocationMusic?.(me?.location || "room");
+    });
+  }, { once: true });
+  if (isPreviewBuild()) {
+    bootPreviewSession();
+    const ver = document.getElementById("gameVersion");
+    if (ver) ver.textContent = GAME_VERSION + "-preview";
+  } else try {
     firebase.initializeApp(FIREBASE_CONFIG);
     auth = firebase.auth();
     db = firebase.database();
@@ -752,7 +837,7 @@ function init() {
     showLoadingFailure(t("loading_boot_error"), bootErr.message || String(bootErr));
     return;
   }
-  auth.onAuthStateChanged(async u => {
+  if (!isPreviewBuild()) auth.onAuthStateChanged(async u => {
     if (u) {
       uid = u.uid;
       window.uid = uid;
@@ -797,12 +882,16 @@ function init() {
       },
       onNpcClick: (nid) => openNpcDialog(nid),
       onInteract: () => {
+        if (window.MissingSignal?.owns?.(me) && window.MissingSignal.handleInteract?.()) return;
         const playCtx = { toast, save: saveMe, hasDog };
         const nid = window.World3D?.getNearestNpc?.() || null;
+        const preferredNpcId = chapterWantsRazor() ? "razor" : null;
         const primary = window.PunkInteract?.resolvePrimaryInteract?.({
           location: me.location,
           nearestNpcId: nid,
-          onboarding: me.onboarding
+          onboarding: me.onboarding,
+          preferredNpcId,
+          preferredInRange: !!(preferredNpcId && window.World3D?.npcWithin?.(preferredNpcId, 7))
         });
         if (primary?.type === "npc") {
           openNpcDialog(primary.npcId);
@@ -817,6 +906,10 @@ function init() {
       },
       onHints: h => window.updateContextHints?.(h),
       onPortal: (to) => {
+        if (window.MissingSignal?.owns?.(me) && window.MissingSignal.allowPortal && !window.MissingSignal.allowPortal(to)) {
+          window.MissingSignal.blockedPortal?.(to);
+          return;
+        }
         if (Date.now() < portalCooldown) return;
         portalCooldown = Date.now() + 1500;
         if (LOCATIONS[to]) goLocation(to);
@@ -892,19 +985,50 @@ function loadMe() {
     });
 }
 
-function pickCharacterAndContinue(id) {
+function cleanAvatarLook(raw) {
+  if (window.AvatarLook?.normalizeAvatarLook) return window.AvatarLook.normalizeAvatarLook(raw);
+  const hair = ["cyan", "pink", "lime", "violet"];
+  const styles = ["bob", "mohawk", "pigtails", "spikes"];
+  const skin = ["porcelain", "tan", "brown", "cyber"];
+  const jacket = ["night", "magenta", "olive", "ink", "cyber"];
+  const accessory = ["chain", "choker", "spikes", "wings"];
+  if (!raw || typeof raw !== "object") return null;
+  if (!hair.includes(raw.hair) || !jacket.includes(raw.jacket) || !accessory.includes(raw.accessory)) return null;
+  return {
+    hair: raw.hair,
+    hairStyle: styles.includes(raw.hairStyle) ? raw.hairStyle : "bob",
+    skin: skin.includes(raw.skin) ? raw.skin : "porcelain",
+    jacket: raw.jacket,
+    accessory: raw.accessory
+  };
+}
+
+function dismissHowToForPlay() {
+  try { localStorage.setItem("punkme_howto_seen", "1"); } catch (e) {}
+  document.getElementById("howToOverlay")?.classList.remove("active");
+  window.__punkDeferHowToUntil = Date.now() + 180000;
+}
+
+function pickCharacterAndContinue(pick) {
+  const id = typeof pick === "string" ? pick : pick?.id;
   if (typeof isCharacterJoinable === "function" && !isCharacterJoinable(id)) return;
+  dismissHowToForPlay();
+  window.CharSelect?.close?.();
   me.characterId = id;
+  me.avatarLook = cleanAvatarLook(typeof pick === "object" ? pick.look : null);
+  window.Chapter1?.adoptChapterSave?.(me);
   writeStoredCharacterId(id);
   const def = getCharacterDef(id);
   me.avatar = def.poster;
   me.name = (typeof tNpcName === "function" ? tNpcName(id) : id) + Math.floor(Math.random() * 90 + 10);
+  window.__playerLoaded = true;
   saveMe();
   continueGameBoot();
 }
 
 function continueGameBoot() {
   try {
+    dismissHowToForPlay();
     hideLoading();
     initResponsiveHud();
     if (window.Onboarding) Onboarding.init();
@@ -926,6 +1050,21 @@ function continueGameBoot() {
     applyHashRoute();
     syncStage3D();
     window.__punkUpdateAccountUi?.(auth?.currentUser);
+    window.ChapterBuild?.refresh?.();
+    window.Chapter1?.onWorldReady?.();
+    if (isCleanCapture()) {
+      document.getElementById("howToOverlay")?.classList.remove("active");
+      me.onboarding = { step: 8, progress: {}, done: true, paid: { move: true, go_street: true, talk_razor: true, visit_cemetery: true, win_fight: true, shop_buy: true, room_decor: true, city_build: true } };
+      const qb = document.querySelector(".hud-quests-wrap");
+      if (qb) qb.classList.add("collapsed");
+    }
+    window.AudioManager?.unlockAudio?.().then(() => {
+      window.AudioManager?.setLocationMusic?.(me.location || "room");
+    });
+    window.dispatchEvent(new Event("punk-player-ready"));
+    window.AngelinaC2Guide?.ensureVisible?.();
+    if (window.AngelinaC2Guide?.onBoot) window.AngelinaC2Guide.onBoot();
+    else window.__punkC2BootPending = true;
   } catch (err) {
     console.error("continueGameBoot", err);
     showLoadingFailure(t("loading_boot_error"), err.message || String(err));
@@ -957,6 +1096,7 @@ function applyHashRoute() {
   const id = raw.split(/[?&]/)[0];
   if (!id || !LOCATIONS[id] || !me) return;
   if (me.location !== id) goLocation(id, true);
+  else window.AngelinaC2Guide?.ensureVisible?.();
 }
 
 function renderMapModal() {
@@ -999,6 +1139,10 @@ function saveMe() {
   if (me.level > prevLvl) showLevelUpPopup(t("level_unlock"));
   me.lastSeen = Date.now();
   const payload = sanitizePlayer(me);
+  if (isPreviewBuild()) {
+    window.PunkPreviewSave?.save?.(payload);
+    return;
+  }
   // players/{uid} must succeed even when publicProfiles is denied (pre-rules-publish).
   db.ref("players/" + uid).update(payload);
   db.ref("publicProfiles/" + uid)
@@ -1050,12 +1194,48 @@ function sanitizePlayer(p) {
           done: !!p.onboarding.done,
           paid: p.onboarding.paid && typeof p.onboarding.paid === "object" ? p.onboarding.paid : {}
         }
-      : { step: 0, progress: {}, done: false, paid: {} }
+      : { step: 0, progress: {}, done: false, paid: {} },
+    chapter1: p.chapter1 && typeof p.chapter1 === "object"
+      ? {
+          crawlSeen: !!p.chapter1.crawlSeen,
+          finaleSeen: !!p.chapter1.finaleSeen,
+          ended: !!p.chapter1.ended,
+          playId: p.chapter1.playId === "ch1-child" || p.chapter1.playId === "ms-signal" ? p.chapter1.playId : null
+        }
+      : { crawlSeen: false, finaleSeen: false, ended: false, playId: null },
+    missingSignal: p.missingSignal && typeof p.missingSignal === "object"
+      ? {
+          step: String(p.missingSignal.step || "cold"),
+          symbols: Number(p.missingSignal.symbols) || 0,
+          flags: p.missingSignal.flags && typeof p.missingSignal.flags === "object" ? { ...p.missingSignal.flags } : {}
+        }
+      : null,
+    avatarLook: cleanAvatarLook(p.avatarLook),
+    cityStones: Array.isArray(p.cityStones) ? p.cityStones.slice(0, 24) : [],
+    roomPieces: Array.isArray(p.roomPieces) ? p.roomPieces.slice(0, 12).map(piece => ({
+      type: String(piece.type || "lamp"),
+      x: Number(piece.x) || 0,
+      z: Number(piece.z) || 0
+    })) : [],
+    cityPlots: Array.isArray(p.cityPlots) ? p.cityPlots.slice(0, 8).map(plot => ({
+      id: String(plot.id || ""),
+      kind: String(plot.kind || "stall"),
+      x: Number(plot.x) || 0,
+      z: Number(plot.z) || 0
+    })) : [],
+    dailyDay: typeof p.dailyDay === "string" ? p.dailyDay : "",
+    dailyQuests: Array.isArray(p.dailyQuests) ? p.dailyQuests.slice(0, 6).map(q => ({
+      id: String(q.id || ""),
+      key: String(q.key || ""),
+      need: Number(q.need) || 1,
+      prog: Number(q.prog) || 0,
+      reward: Number(q.reward) || 0
+    })) : []
   };
 }
 
 function initMultiplayer() {
-  if (!uid) return;
+  if (!uid || !db) return;
   const probe = db.ref("presence/" + me.location + "/" + uid);
   const probePayload = {
     name: me.name || "Player",
@@ -1116,7 +1296,7 @@ function playerPresenceFresh(p) {
 }
 
 function listenPresence() {
-  if (!presenceOk) {
+  if (!db || !presenceOk) {
     listenPlayersInLocation();
     return;
   }
@@ -1154,6 +1334,13 @@ function listenPresence() {
 }
 
 function listenPlayersInLocation() {
+  if (!db) {
+    others = {};
+    renderPlayers();
+    renderPlayersList();
+    updateOnlineCount();
+    return;
+  }
   if (playersListenRef) playersListenRef.off();
   if (isPrivateRoomLoc(me.location)) {
     others = {};
@@ -1210,6 +1397,7 @@ function localizeChatText(text) {
 }
 
 function listenChat() {
+  if (!db) return;
   db.ref("chat").limitToLast(25).on("child_added", s => {
     const m = s.val();
     if (!m) return;
@@ -1223,6 +1411,10 @@ function listenChat() {
 
 function listenBuildings() {
   const zone = LOCATIONS[me.location]?.buildZone;
+  if (!db) {
+    if (!zone || zone === "room_private") loadPrivateDecor();
+    return;
+  }
   if (!zone || zone === "room_private") {
     loadPrivateDecor();
     return;
@@ -1283,6 +1475,10 @@ function afterLocationChange() {
 
 function goLocation(id, fromHash) {
   if (!LOCATIONS[id]) return;
+  if (window.MissingSignal?.owns?.(me) && window.MissingSignal.allowPortal && !window.MissingSignal.allowPortal(id)) {
+    window.MissingSignal.blockedPortal?.(id);
+    return;
+  }
   if (!fromHash && location.hash !== "#" + id) {
     history.replaceState(null, "", "#" + id);
   }
@@ -1306,6 +1502,10 @@ function goLocation(id, fromHash) {
     setTimeout(() => runJobAction(act), 350);
   }
   afterLocationChange();
+  window.AngelinaC2Guide?.ensureVisible?.();
+  window.AngelinaC2Guide?.onLocation?.(id);
+  window.ChapterBuild?.refresh?.();
+  window.AudioManager?.setLocationMusic?.(id);
 }
 
 function onRoomClick(e) {
@@ -1494,6 +1694,8 @@ function questBump(key, amt = 1) {
   if (bumped && !bumped.changed) return;
   const qid = me.quests.active;
   if (!qid || !QUESTS[qid]) return;
+  if (!me.quests.completed) me.quests.completed = {};
+  if (me.quests.completed[qid]) return;
   const need = QUESTS[qid].need;
   if (!bumped) {
     if (!(key in need)) return;
@@ -1502,6 +1704,7 @@ function questBump(key, amt = 1) {
   const prog = me.quests.progress;
   const done = bumped ? bumped.completed : Object.entries(need).every(([k, v]) => (prog[k] || 0) >= v);
   if (done) {
+    me.quests.completed[qid] = true;
     const r = QUESTS[qid].reward;
     if (!isOwner && r.coins) me.coins += r.coins;
     if (r.xp) me.xp += r.xp;
@@ -1543,7 +1746,50 @@ function renderGangList() {
   });
 }
 
+function chapterWantsRazor() {
+  if (!me) return false;
+  const step = window.Onboarding?.stepId?.();
+  if (step === "talk_razor" || step === "win_fight") return true;
+  return !!(me.onboarding?.done && !me.chapter1?.ended && !me.story?.flags?.joined_gang);
+}
+
+function paintRazorPortrait() {
+  if (typeof document === "undefined" || !NPCS.razor) return;
+  const c = document.createElement("canvas");
+  c.width = 160;
+  c.height = 160;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.fillStyle = "#140e18";
+  g.fillRect(0, 0, 160, 160);
+  g.fillStyle = "#1a120c";
+  g.fillRect(28, 108, 104, 52);
+  g.fillStyle = "#e8c56b";
+  g.fillRect(58, 112, 44, 7);
+  g.fillStyle = "#f0d2c0";
+  g.beginPath();
+  g.arc(80, 78, 32, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#ff7a18";
+  [[46, 18, 62, 70], [70, 8, 90, 64], [96, 16, 116, 72]].forEach(([x1, y1, x2, y2]) => {
+    g.beginPath();
+    g.moveTo((x1 + x2) / 2, y1);
+    g.lineTo(x2, y2);
+    g.lineTo(x1, y2);
+    g.closePath();
+    g.fill();
+  });
+  g.fillStyle = "#1a120c";
+  g.fillRect(62, 74, 10, 6);
+  g.fillRect(88, 74, 10, 6);
+  NPCS.razor.img = c.toDataURL("image/png");
+}
+
 function openNpcDialog(nid) {
+  if (nid === "razor") {
+    window.Onboarding?.onTalkRazor?.();
+    window.AngelinaC2Guide?.onTalkRazor?.();
+  }
   if (window.StoryEngine?.tryStoryNpc?.(nid)) {
     closeModal("gangModal");
     return;
@@ -1559,10 +1805,7 @@ function openNpcDialog(nid) {
   openModal("gangModal");
   if (window.Voice) Voice.speakCharacter(nid, line);
   if (window.World3D?.setTalking) World3D.setTalking(nid, true);
-  if (nid === "razor") {
-    questBump("talk_razor");
-    window.Onboarding?.onTalkRazor?.();
-  }
+  if (nid === "razor") questBump("talk_razor");
 }
 
 window.changeCharacter = function () {
@@ -1585,6 +1828,11 @@ window.toggleVoiceMute = function () {
 };
 
 function acceptQuest(qid) {
+  if (!me.quests.completed) me.quests.completed = {};
+  if (me.quests.completed[qid]) {
+    toast(t("quest_already"));
+    return;
+  }
   me.quests.active = qid;
   me.quests.progress = {};
   saveMe();
@@ -1599,7 +1847,7 @@ function renderShop() {
     return `<div class="card">
       <img src="${it.img}" alt="">
       <div><b>${escapeHtml(tShop(it.id))}</b></div>
-      <div class="price">${isOwner ? t("free") : it.price + " " + t("coins_word")}</div>
+      <div class="price">${it.price === 0 || isOwner ? t("free") : it.price + " " + t("coins_word")}</div>
       <button class="btn" ${own && it.cat !== "materials" ? "disabled" : ""} onclick="buyItem('${it.id}')">
         ${own && it.cat !== "materials" ? t("owned") : t("buy")}
       </button></div>`;
@@ -1624,7 +1872,7 @@ function buyItem(id) {
   if (it.cat === "materials") {
     me.inventory.materials[it.build] = (me.inventory.materials[it.build] || 0) + 1;
   } else if (it.cat === "magic") {
-    me.inventory.spells.push(it.spell);
+    if (!me.inventory.spells.includes(it.spell)) me.inventory.spells.push(it.spell);
     if (!me.owned.includes(id)) me.owned.push(id);
   } else if (it.cat === "pets") {
     me.pet = it.id;
@@ -1774,19 +2022,31 @@ function travelJob(action, loc) {
 
 function toggleBuildMode() {
   buildMode = !buildMode;
+  window.__buildMode = buildMode;
   toast(buildMode ? t("build_mode_on") : t("build_mode_off"));
 }
 
-function tryPlaceBuild(x, y) {
+function tryPlaceBuild(x, y, worldPoint) {
   const type = selectedBuild;
   const count = me.inventory.materials[type] || 0;
   if (count < 1) { toast(t("buy_materials")); return; }
+  if (window.Onboarding?.stepId?.() === "city_build" && me.location !== "city") {
+    toast(t("onboard_city_build_text"));
+    return;
+  }
   me.inventory.materials[type]--;
   const piece = { type, x, y, owner: uid, ts: Date.now() };
-  db.ref("buildings/city").push(piece);
+  buildings = buildings.concat(piece);
+  renderBuildings();
+  try { db.ref("buildings/city").push(piece); } catch (_) {}
+  if (me.location === "city") {
+    const spot = worldPoint || { x: 0, z: 1.2 };
+    window.World3D?.placeCityStone?.(spot.x, spot.z);
+  }
   me.built = (me.built || 0) + 1;
   saveMe();
   questBump("built", 1);
+  window.Onboarding?.onCityBuild?.();
   toast(t("built"));
 }
 
@@ -1814,10 +2074,11 @@ window.startTrainingDuelMohawk = function () {
 };
 
 function startNpcFight(nid) {
-  const npc = NPCS[nid] || { id: "razor", img: "imagine_images/MRgTC.jpg" };
-  if (window.World3D?.startDuel3D?.(nid || npc.id)) {
+  const id = nid || "razor";
+  if (window.World3D?.startDuel3D?.(id)) {
     fight = {
-      npcName: tNpcName(npc.id || nid),
+      opp: id,
+      npcName: tNpcName(id),
       npcHp: 100,
       npcMax: 100,
       playerHp: 100,
@@ -1830,7 +2091,8 @@ function startNpcFight(nid) {
     return;
   }
   fight = {
-    npcName: tNpcName(npc.id || nid),
+    opp: id,
+    npcName: tNpcName(id),
     npcHp: 55 + Math.floor(Math.random() * 30),
     npcMax: 85,
     playerHp: me.stats.hp,
@@ -1921,7 +2183,10 @@ function endFight(win) {
     questBump("win_fight");
     window.PlayV21?.bumpDaily?.(me, "win_duel", { toast, save: saveMe });
     window.Onboarding?.onWinFight?.();
-    window.StoryEngine?.fireStoryEvent?.("duel_razor_win");
+    const initiation = window.StoryEngine?.ensureStoryState?.(me)?.quest?.activeId === "q_initiation_duel";
+    if (fight?.opp === "razor" && initiation) {
+      window.StoryEngine?.fireStoryEvent?.("duel_razor_win");
+    }
   } else {
     toast(t("lose_fight"));
     me.stats.hp = me.stats.maxHp;
@@ -1974,6 +2239,11 @@ function sendChat() {
   const inp = document.getElementById("chatInput");
   const text = inp.value.trim();
   if (!text) return;
+  if (!db) {
+    toast(t("chatDown"));
+    inp.value = "";
+    return;
+  }
   db.ref("chat").push({ uid, name: me.name, text, time: Date.now(), loc: me.location }).catch(() => {
     toast(t("chatDown"));
   });
@@ -2012,6 +2282,7 @@ window.startNpcFight = startNpcFight;
 window.acceptQuest = acceptQuest;
 window.tryDecorPlace = tryDecorPlace;
 window.setBuildType = function (bt) { selectedBuild = bt; toast(t("building") + " " + bt); };
+window.tryPlaceBuild = tryPlaceBuild;
 window.travelJob = travelJob;
 window.runJobAction = runJobAction;
 

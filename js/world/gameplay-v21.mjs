@@ -8,8 +8,7 @@ let state = {
   duel: null,
   fetch: null,
   decor: { mode: false, ghost: null, group: null, pick: "sofa", rot: 0, selected: null, keyHandler: null },
-  jukeboxTrack: 0,
-  bgmCtx: null
+  jukeboxTrack: 0
 };
 
 function box(w, h, d, color, emi = 0) {
@@ -258,13 +257,34 @@ function endCemeteryJob(success) {
   window._cemeteryJobDone?.(success);
 }
 
+const duelHidden = [];
+
 function hideDuelOccluders(ctx) {
   if (ctx.car?.group) ctx.car.group.visible = false;
   ctx.locationRoot?.traverse?.(o => {
-    if (!o.isMesh || !o.visible) return;
-    const tag = o.userData?.propTag || o.parent?.userData?.propTag;
-    if (tag === "street_car" || tag === "low_poly_car") o.visible = false;
+    if (!o.visible) return;
+    const tag = String(o.userData?.propTag || o.parent?.userData?.propTag || "");
+    const blocks = tag === "street_car" || tag === "low_poly_car" || /fence/i.test(tag);
+    if (!blocks) return;
+    duelHidden.push(o);
+    o.visible = false;
   });
+}
+
+function restoreDuelOccluders() {
+  duelHidden.splice(0).forEach(o => { o.visible = true; });
+}
+
+function duelBodyPoints(actor) {
+  const wx = actor.wx ?? actor.group?.position?.x;
+  const wz = actor.wz ?? actor.group?.position?.z;
+  if (wx == null || wz == null || typeof World3D?.projectWorldPoint !== "function") return [];
+  return [0.15, 1.05, 1.85].map(y => World3D.projectWorldPoint(wx, y, wz)).filter(Boolean);
+}
+
+function pointsInDuelFrame(points, cw, ch) {
+  if (points.length < 6) return false;
+  return points.every(p => p.x >= cw * 0.1 && p.x <= cw * 0.9 && p.y >= ch * 0.1 && p.y <= ch * 0.88);
 }
 
 function frameDuelCamera(ctx, pl, npc) {
@@ -272,49 +292,22 @@ function frameDuelCamera(ctx, pl, npc) {
   const canvas = document.getElementById("stage3d");
   const cw = canvas?.clientWidth || 1280;
   const ch = canvas?.clientHeight || 800;
-  const mobile = cw < 520;
   const midX = (pl.wx + npc.wx) * 0.5;
   const midZ = (pl.wz + npc.wz) * 0.5;
-  let camY = mobile ? 2.22 : 2.05;
-  let camZ = midZ + (mobile ? 4.35 : 3.45);
-  let camX = midX + (mobile ? 0.05 : 0.15);
-  let fov = mobile ? 42 : 36;
-  const projChest = actor => {
-    if (!actor || typeof World3D?.projectWorldPoint !== "function") return null;
-    const wx = actor.wx ?? actor.group?.position?.x;
-    const wz = actor.wz ?? actor.group?.position?.z;
-    return World3D.projectWorldPoint(wx, 1.25, wz);
-  };
-  for (let pass = 0; pass < (mobile ? 22 : 8); pass++) {
-    ctx.camera.position.set(camX, camY, camZ);
-    ctx.camera.lookAt(midX, 1.32, midZ);
+  let dist = 6.4;
+  let camY = 2.45;
+  const fov = 40;
+  for (let pass = 0; pass < 16; pass++) {
+    ctx.camera.position.set(midX, camY, midZ + dist);
+    ctx.camera.lookAt(midX, 1.1, midZ);
     ctx.camera.fov = fov;
     ctx.camera.updateProjectionMatrix();
     ctx.camera.updateMatrixWorld(true);
-    pl.group?.updateMatrixWorld(true);
-    npc.group?.updateMatrixWorld(true);
-    const pp = projChest(pl);
-    const np = projChest(npc);
-    if (!pp || !np) break;
-    const minX = Math.min(pp.x, np.x);
-    const maxX = Math.max(pp.x, np.x);
-    const okX = minX >= cw * 0.08 && maxX <= cw * 0.92;
-    const okY = pp.y >= ch * 0.12 && np.y >= ch * 0.12 && pp.y <= ch * 0.72 && np.y <= ch * 0.72;
-    if (okX && okY) break;
-    if (!okX || maxX - minX > cw * 0.78) {
-      camZ += mobile ? 0.22 : 0.12;
-      if (fov < 48) fov += 0.6;
-    } else if (minX < cw * 0.08) {
-      camX -= 0.15;
-    } else if (maxX > cw * 0.92) {
-      camX += 0.15;
-    }
+    const pts = duelBodyPoints(pl).concat(duelBodyPoints(npc));
+    if (pointsInDuelFrame(pts, cw, ch)) break;
+    dist += 0.45;
+    camY += 0.03;
   }
-  ctx.camera.position.set(camX, camY, camZ);
-  ctx.camera.lookAt(midX, 1.32, midZ);
-  ctx.camera.fov = fov;
-  ctx.camera.updateProjectionMatrix();
-  ctx.camera.updateMatrixWorld(true);
 }
 
 function measureDuelFraming() {
@@ -327,36 +320,20 @@ function measureDuelFraming() {
   const canvas = document.getElementById("stage3d");
   const cw = canvas?.clientWidth || 1;
   const ch = canvas?.clientHeight || 1;
-  const proj = actor => {
-    if (!World3D?.projectWorldPoint) return null;
-    const wx = actor.wx ?? actor.group.position.x;
-    const wz = actor.wz ?? actor.group.position.z;
-    const p = World3D.projectWorldPoint(wx, 1.35, wz);
-    if (!p) return null;
-    return { x: p.x / cw, y: p.y / ch, px: p.x, py: p.y };
-  };
-  const player = proj(pl);
-  const opponent = proj(npc);
+  const playerPts = duelBodyPoints(pl);
+  const npcPts = duelBodyPoints(npc);
   const reasons = [];
-  const inFrame = (pt, tag) => {
-    if (!pt) {
-      reasons.push(`${tag}_missing`);
-      return false;
-    }
-    if (pt.x < 0.1 || pt.x > 0.9 || pt.y < 0.12 || pt.y > 0.78) {
-      reasons.push(`${tag}_oob`);
-      return false;
-    }
-    return true;
-  };
-  const pass = inFrame(player, "player") && inFrame(opponent, "npc");
-  return { pass, player, opponent, reasons };
+  if (playerPts.length < 3) reasons.push("player_missing");
+  if (npcPts.length < 3) reasons.push("npc_missing");
+  const pass = pointsInDuelFrame(playerPts.concat(npcPts), cw, ch);
+  if (!pass && !reasons.length) reasons.push("out_of_frame");
+  return { pass, reasons, player: playerPts[1] || null, opponent: npcPts[1] || null };
 }
 
 function layoutDuelFighters(ctx, pl, npc) {
   const b = ctx.bounds;
   const cx = b ? (b.minX + b.maxX) * 0.5 : 0;
-  const cz = b ? b.minZ + 1.85 : -1.2;
+  const cz = b ? (b.minZ + b.maxZ) * 0.5 : 0;
   pl.wx = cx - 1.15;
   pl.wz = cz;
   npc.wx = cx + 1.15;
@@ -373,11 +350,7 @@ function startDuel3D(nid, opts = {}) {
   const ctx = ctxGet?.();
   const pl = ctx?.actors?.get("player");
   if (!pl || !ctx.scene) return false;
-  const npc = ctx.actors?.get("npc_" + nid) || ctx.actors?.get("npc_razor");
-  if (!npc) {
-    ensureActorNpc(ctx, nid);
-  }
-  const opponent = ctx.actors.get("npc_" + nid) || ctx.actors.get("npc_razor");
+  const opponent = ctx.actors.get("npc_" + nid);
   if (!opponent) return false;
   snapshotActorMaterials(pl);
   snapshotActorMaterials(opponent);
@@ -396,17 +369,23 @@ function startDuel3D(nid, opts = {}) {
   frameDuelCamera(ctx, pl, opponent);
   const training = !!opts.training;
   const firstTo = opts.firstTo || (training ? 3 : 0);
+  const razorFinale = !training && nid === "razor";
   state.duel = {
     active: true,
     nid,
     training,
+    razorFinale,
     firstTo,
+    swings: 0,
+    startedAt: typeof performance !== "undefined" ? performance.now() : Date.now(),
     plHits: 0,
     npcHits: 0,
-    plHp: training ? 999 : 100,
-    npcHp: training ? 999 : 100,
-    plMax: training ? 999 : 100,
-    npcMax: training ? 999 : 100,
+    storyTell: !!opts.storyTell,
+    tell: 0,
+    plHp: training ? 999 : (opts.hp || 100),
+    npcHp: training ? 999 : (opts.npcHp || opts.hp || 100),
+    plMax: training ? 999 : (opts.hp || 100),
+    npcMax: training ? 999 : (opts.npcHp || opts.hp || 100),
     cd: 0,
     npcCd: 0,
     plBlock: 0,
@@ -435,6 +414,7 @@ function stopDuel3D(win) {
     d.trail = null;
   }
   state.duel = null;
+  restoreDuelOccluders();
   document.getElementById("duel3dHud")?.classList.add("hidden");
   const ctx = ctxGet?.();
   ctx?.actors?.forEach(act => {
@@ -449,7 +429,8 @@ function stopDuel3D(win) {
       : `<b>${t("lose_fight")}</b><div>${t("fight_try_again")}</div>`;
     setTimeout(() => res.classList.add("hidden"), 3200);
   }
-  window._duel3dEnd?.(win);
+  if (d?.storyTell) window.MissingSignal?.onDuelEnd?.(!!win);
+  else window._duel3dEnd?.(win);
 }
 
 function spawnChainTrail(ctx, fromX, fromZ, toX, toZ) {
@@ -473,11 +454,12 @@ function spawnChainTrail(ctx, fromX, fromZ, toX, toZ) {
 }
 
 function ensureHitMaterialSnap(mat) {
-  if (!mat || mat.userData._hitSnap || mat.userData._hitFlashing) return;
+  if (!mat || mat.userData._hitSnap) return;
   mat.userData._hitSnap = {
     color: mat.color?.getHex?.() ?? 0xffffff,
     emissive: mat.emissive?.getHex?.() ?? 0x000000,
-    emiI: mat.emissiveIntensity ?? 0
+    emiI: mat.emissiveIntensity ?? 0,
+    map: mat.map || null
   };
 }
 
@@ -500,6 +482,7 @@ function restoreActorMaterials(actor) {
       const snap = m.userData._hitSnap;
       if (!snap) return;
       if (m.color) m.color.setHex(snap.color);
+      if (snap.map) m.map = snap.map;
       if (m.emissive) {
         m.emissive.setHex(snap.emissive);
         m.emissiveIntensity = snap.emiI;
@@ -519,8 +502,8 @@ function flashActor(actor, dur = 0.11) {
       ensureHitMaterialSnap(m);
       if (m.userData._hitFlashing) return;
       m.userData._hitFlashing = true;
-      m.emissive.set(0xffffff);
-      m.emissiveIntensity = 0.72;
+      m.emissive.set(0x66ddff);
+      m.emissiveIntensity = Math.min(0.28, (m.userData._hitSnap?.emiI || 0) + 0.18);
     });
   });
   actor._hitFlash = dur;
@@ -611,6 +594,10 @@ function tickDuel(dt, ctx) {
     }
   });
   if (window._duelAttack && d.cd <= 0) {
+    if (d.storyTell && d.tell > 0) {
+      window._duelAttack = false;
+      d.cd = 0.35;
+    } else {
     const dmg = 12 + Math.floor(Math.random() * 8);
     if (d.training) d.plHits += 1;
     else d.npcHp -= dmg;
@@ -629,7 +616,9 @@ function tickDuel(dt, ctx) {
     d.flashNpc = 0.11;
     fadeEmote(pl, "interact");
     window._duelAttack = false;
-    d.cd = 0.55;
+    d.swings = (d.swings || 0) + 1;
+    d.cd = d.razorFinale ? 0.7 : 0.55;
+    }
   }
   if (window._duelDodge) {
     d.dodgeT = 0.85;
@@ -647,10 +636,31 @@ function tickDuel(dt, ctx) {
   } else if (d.plBlock <= 0) {
     pl.group.rotation.x *= 0.85;
   }
-  if (d.npcCd <= 0 && d.npcHp > 0) {
-    d.npcCd = 1.15;
+  const hud = document.getElementById("duel3dHud");
+  if (d.storyTell && d.tell > 0) {
+    d.tell -= dt;
+    hud?.classList.add("duel-tell");
+    if (d.tell <= 0) {
+      hud?.classList.remove("duel-tell");
+      const answered = d.dodgeT > 0 || d.plBlock > 0;
+      if (!answered && !d.training) {
+        d.plHp -= 10;
+        flashActor(pl, 0.11);
+        d.flashPl = 0.11;
+      }
+    }
+  } else if (d.npcCd <= 0 && d.npcHp > 0) {
+    d.npcCd = d.storyTell ? 1.7 : 1.15;
+    if (d.storyTell) {
+      d.tell = 0.7;
+      hud?.classList.add("duel-tell");
+      const banner = hud?.querySelector(".duel-tell-banner");
+      if (banner) banner.textContent = window.t?.("duel_tell") && window.t("duel_tell") !== "duel_tell"
+        ? window.t("duel_tell")
+        : (document.documentElement.lang === "da" ? "Han svinger!" : document.documentElement.lang === "en" ? "He winds up!" : "Он замахивается!");
+    }
     d.npcLunge = 0.28;
-    if (d.dodgeT <= 0 && d.plBlock <= 0) {
+    if (!d.storyTell && d.dodgeT <= 0 && d.plBlock <= 0) {
       let dmg = 8 + Math.floor(Math.random() * 6);
       if (d.plBlock > 0) dmg = Math.floor(dmg * 0.25);
       if (d.training) d.npcHits += 1;
@@ -672,8 +682,14 @@ function tickDuel(dt, ctx) {
     else if (d.npcHits >= d.firstTo) stopDuel3D(false);
   } else {
     if (d.plHp <= 0) stopDuel3D(false);
-    if (d.npcHp <= 0) stopDuel3D(true);
+    else if (d.npcHp <= 0) {
+      const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - (d.startedAt || 0);
+      const held = d.razorFinale && ((d.swings || 0) < 4 || elapsed < 2500);
+      if (held) d.npcHp = 1;
+      else stopDuel3D(true);
+    }
   }
+  if (state.duel?.active) frameDuelCamera(ctx, pl, npc);
 }
 
 function fadeEmote(actor, name) {
@@ -703,8 +719,9 @@ function updateDuelHpBars(ctx) {
   const hpN = hud.querySelector(".duel-hp-npc");
   if (hpP) hpP.style.cssText = `left:${p1.x}px;top:${p1.y}px;width:64px;`;
   if (hpN) hpN.style.cssText = `left:${p2.x}px;top:${p2.y}px;width:64px;`;
-  if (hpP) hpP.style.setProperty("--w", `${d.plHp}%`);
-  if (hpN) hpN.style.setProperty("--w", `${d.npcHp}%`);
+  const pct = (hp, max) => `${Math.max(0, Math.min(100, (hp / (max || 1)) * 100))}%`;
+  if (hpP) hpP.style.setProperty("--w", pct(d.plHp, d.plMax));
+  if (hpN) hpN.style.setProperty("--w", pct(d.npcHp, d.npcMax));
 }
 
 function throwFetchBall() {
@@ -953,21 +970,11 @@ function cycleJukebox() {
 }
 
 function playJukeboxTrack(track) {
-  if (!state.bgmCtx) {
-    try {
-      state.bgmCtx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) { return; }
-  }
-  const freqs = [110, 146, 196];
-  const osc = state.bgmCtx.createOscillator();
-  const gain = state.bgmCtx.createGain();
-  osc.frequency.value = freqs[track] || 110;
-  gain.gain.value = 0.04;
-  osc.connect(gain);
-  gain.connect(state.bgmCtx.destination);
-  osc.start();
-  state._bgmOsc = osc;
-  setTimeout(() => { try { osc.stop(); } catch (e) {} }, 2400);
+  const buckets = ["street", "city", "roof"];
+  const bucket = buckets[track] || buckets[0];
+  window.AudioManager?.unlockAudio?.();
+  window.AudioManager?.setLocationMusic?.(bucket);
+  window.AudioManager?.playSfx?.("ui_click");
 }
 
 function t(key) {

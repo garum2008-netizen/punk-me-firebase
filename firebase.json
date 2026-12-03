@@ -9,6 +9,20 @@
   },
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "package-lock.json"]
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "package-lock.json",
+      "scripts/**",
+      "qa/**",
+      "docs/**",
+      "**/*.md",
+      "**/capture*.mp4",
+      "**/angelina_c2_demo*",
+      "**/keyframes*.png",
+      "**/ch1_master*.mp4",
+      "**/.github/**"
+    ]
   }
 }

@@ -13,7 +13,6 @@ function howToHtml() {
     ? (typeof t === "function" ? t("howto_body_touch") : "")
     : (typeof t === "function" ? t("howto_body_desktop") : "");
   const btn = typeof t === "function" ? t("howto_gotit") : "Got it";
-  const ver = document.getElementById("gameVersion")?.textContent || "";
   const mobileExtras = touch
     ? `<div class="howto-extras">
       <div class="lang-switch" id="howtoLangSwitch">
@@ -23,7 +22,6 @@ function howToHtml() {
       </div>
       <button type="button" class="lang-btn" id="howtoVoiceMute">${typeof t === "function" ? t("voice_mute") : "Mute"}</button>
       <button type="button" class="lang-btn" id="howtoChangeChar">${typeof t === "function" ? t("char_change_btn") : "Change hero"}</button>
-      <div class="badge hud-version">v <strong>${ver}</strong></div>
     </div>`
     : "";
   return `<div class="howto-panel" role="dialog" aria-labelledby="howtoTitle">
@@ -62,12 +60,26 @@ function initHowToPlay() {
   btn?.addEventListener("click", openHowTo);
   let seen = false;
   try { seen = localStorage.getItem(STORAGE_KEY) === "1"; } catch (e) {}
-  if (!seen && location.hash !== "#account") {
-    setTimeout(() => {
-      if (!window.__punkIsAccountModalOpen?.() && !document.getElementById("accountModal")?.classList.contains("active")) {
-        openHowTo();
+  if (!seen && location.hash !== "#account" && !window.__punkIsCleanCapture?.()) {
+    const openWhenPlayable = () => {
+      if (window.__punkDeferHowToUntil && Date.now() < window.__punkDeferHowToUntil) return;
+      const c2 = document.getElementById("angelinaC2Host");
+      if (c2 && !c2.hidden) return;
+      if (window.__punkIsAccountModalOpen?.() || document.getElementById("accountModal")?.classList.contains("active")) return;
+      const crawl = document.getElementById("chapterCrawl");
+      if (crawl?.classList.contains("active")) {
+        const obs = new MutationObserver(() => {
+          if (!crawl.classList.contains("active")) {
+            obs.disconnect();
+            openHowTo();
+          }
+        });
+        obs.observe(crawl, { attributes: true });
+        return;
       }
-    }, 800);
+      openHowTo();
+    };
+    setTimeout(openWhenPlayable, 800);
   }
 }
 
