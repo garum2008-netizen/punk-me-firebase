@@ -5,17 +5,27 @@ local RigFactory = require(script.Parent.RigFactory)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local WorldTheme = require(script.Parent.WorldTheme)
 local WorldDiagnostics = require(script.Parent.WorldDiagnostics)
+local Ch1SpawnVista = require(script.Parent.Ch1SpawnVista)
+local Ch1SceneEnvironments = require(script.Parent.Ch1SceneEnvironments)
 
 local WorldBuilder = {}
 
 function WorldBuilder.isPrebuilt(parent: Folder): boolean
-	if parent:GetAttribute("PunkMePrebaked") == true and parent:FindFirstChild("House13") ~= nil then
+	local parts = 0
+	for _, d in parent:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("SpawnLocation") then
+			parts += 1
+		end
+	end
+	local hasHouse = parent:FindFirstChild("House13", true) ~= nil
+	local hasVista = parent:FindFirstChild("Ch1SpawnVista", true) ~= nil
+	-- Dense static bake: never ClearAllChildren when file already materialized (attribute may be missing in rbxlx).
+	if parts >= 800 and hasHouse and hasVista then
+		parent:SetAttribute("PunkMePrebaked", true)
 		return true
 	end
-	-- Rojo-baked tree: attribute on World plus non-trivial geometry
-	if parent:FindFirstChild("House13") and #parent:GetChildren() >= 1 then
-		local house = parent:FindFirstChild("House13") :: Folder
-		return house:FindFirstChild("Floor") ~= nil or house:FindFirstChildWhichIsA("SpawnLocation") ~= nil
+	if parent:GetAttribute("PunkMePrebaked") == true and parts >= 80 and hasHouse then
+		return true
 	end
 	return false
 end
@@ -106,15 +116,25 @@ end
 function WorldBuilder.build(parent: Folder)
 	if WorldBuilder.isPrebuilt(parent) then
 		print("[PunkMeServer] WorldBuilder: pre-baked world present, skip rebuild")
+		WorldBuilder.afterStaticLoad(parent)
 		WorldDiagnostics.publish(parent)
 		return
 	end
 	print("[PunkMeServer] WorldBuilder.build")
 	parent:ClearAllChildren()
 
+	local vista = Instance.new("Folder")
+	vista.Name = "Ch1SpawnVista"
+	vista.Parent = parent
+	Ch1SpawnVista.build(vista, parent)
+	RigFactory.spawnNpc(vista, "npc_vienna", Vector3.new(6, 0, -58), "Ангелина")
+	RigFactory.spawnNpc(vista, "npc_razor", Vector3.new(-7, 0, -52), "Razor")
+
 	local house = Instance.new("Folder")
 	house.Name = "House13"
 	house.Parent = parent
+	local hc = Ch1SpawnVista.houseCenter()
+	local houseDelta = Vector3.new(hc.X + 5, hc.Y, hc.Z + 5)
 	local sign = makePart({
 		Name = "sign_dom13",
 		Size = Vector3.new(6, 2, 0.4),
@@ -124,13 +144,21 @@ function WorldBuilder.build(parent: Folder)
 	})
 	sign.Material = Enum.Material.Neon
 	addSurfaceText(sign, "ДОМ 13")
-	makePart({
+	local floor = makePart({
 		Name = "Floor",
 		Size = Vector3.new(40, 1, 40),
 		Position = Vector3.new(0, 0, 0),
 		Color = WorldTheme.VioletDark,
 		Parent = house,
 	})
+	floor.Material = Enum.Material.SmoothPlastic
+	makePart({
+		Name = "Ceiling",
+		Size = Vector3.new(40, 1, 40),
+		Position = Vector3.new(0, 14, 0),
+		Color = WorldTheme.VioletDark,
+		Parent = house,
+	}).Material = Enum.Material.SmoothPlastic
 	makePart({
 		Name = "rug",
 		Size = Vector3.new(14, 0.2, 10),
@@ -239,15 +267,12 @@ function WorldBuilder.build(parent: Folder)
 	spawn.BrickColor = BrickColor.new("Hot pink")
 	spawn.Parent = house
 	RigFactory.spawnNpc(house, "npc_mom", Vector3.new(14, 0, -10), "Talk")
-	local angelinaStand = makePart({
-		Name = "angelina_marker",
-		Size = Vector3.new(1, 6, 1),
-		Position = Vector3.new(-14, 3, -14),
-		Color = WorldTheme.AngelinaHair,
-		Parent = house,
-	})
-	angelinaStand.Material = Enum.Material.Neon
-	WorldTheme.addNeonLabel(angelinaStand, "Ангелина", Vector3.new(0, 1, 0))
+	RigFactory.spawnNpc(house, "npc_vienna", Vector3.new(-14, 0, -14), "Ангелина")
+	local signLight = Instance.new("PointLight")
+	signLight.Brightness = 3
+	signLight.Range = 22
+	signLight.Color = WorldTheme.NeonPink
+	signLight.Parent = sign
 	RigFactory.spawnNpc(house, "npc_shnurok", Vector3.new(-16, 0, -6), "Pet")
 
 	local function addMsProp(parent: Instance, name: string, position: Vector3, eventId: string, label: string)
@@ -255,9 +280,10 @@ function WorldBuilder.build(parent: Folder)
 			Name = name,
 			Size = Vector3.new(3, 3, 1),
 			Position = position,
-			Color = Color3.fromRGB(255, 180, 120),
+			Color = WorldTheme.NeonPink,
 			Parent = parent,
 		})
+		post.Material = Enum.Material.Neon
 		post:SetAttribute("MsEvent", eventId)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = label
@@ -282,16 +308,17 @@ function WorldBuilder.build(parent: Folder)
 	local street = Instance.new("Folder")
 	street.Name = "Street"
 	street.Parent = parent
-	makePart({
+	local streetFloor = makePart({
 		Name = "StreetFloor",
 		Size = Vector3.new(60, 1, 30),
 		Position = Vector3.new(80, 0, 0),
 		Color = WorldTheme.StreetAsphalt,
 		Parent = street,
 	})
-	for i, pos in { Vector3.new(65, 8, 12), Vector3.new(95, 10, -8) } do
+	streetFloor.Material = Enum.Material.Asphalt
+	for idx, pos in ipairs({ Vector3.new(65, 8, 12), Vector3.new(95, 10, -8) }) do
 		local building = makePart({
-			Name = "building_" .. i,
+			Name = "building_" .. idx,
 			Size = Vector3.new(18, 16, 14),
 			Position = pos,
 			Color = WorldTheme.VioletWall,
@@ -299,14 +326,41 @@ function WorldBuilder.build(parent: Folder)
 		})
 		buildNeonWindow(street, pos + Vector3.new(0, 2, -7), Vector3.new(6, 6, 0.3))
 		local awning = makePart({
-			Name = "awning_" .. i,
+			Name = "awning_" .. idx,
 			Size = Vector3.new(18, 0.4, 3),
 			Position = pos + Vector3.new(0, -6, 9),
 			Color = WorldTheme.NeonPink,
 			Parent = street,
 		})
 		awning.Material = Enum.Material.Neon
+		local shopSign = makePart({
+			Name = "shop_sign_" .. idx,
+			Size = Vector3.new(8, 2, 0.4),
+			Position = pos + Vector3.new(0, 4, -7.5),
+			Color = WorldTheme.NeonCyan,
+			Parent = street,
+		})
+		shopSign.Material = Enum.Material.Neon
+		addSurfaceText(shopSign, if idx == 1 then "ТЫКВОГРАД" else "КЛУБ")
 	end
+	for _, x in { 62, 75, 88, 100 } do
+		makePart({
+			Name = "street_lamp",
+			Size = Vector3.new(0.7, 12, 0.7),
+			Position = Vector3.new(x, 6, 6),
+			Color = Color3.fromRGB(45, 45, 52),
+			Parent = street,
+		})
+		local bulb = makePart({
+			Name = "lamp_bulb",
+			Size = Vector3.new(1.6, 0.9, 1.6),
+			Position = Vector3.new(x, 12.5, 6),
+			Color = WorldTheme.NeonYellow,
+			Parent = street,
+		})
+		bulb.Material = Enum.Material.Neon
+	end
+	Ch1SceneEnvironments.buildStreet(street)
 	addZone(street, "zone_street", Vector3.new(55, 10, 28), Vector3.new(80, 5, 0), WorldTheme.NeonPink)
 	RigFactory.spawnNpc(street, "npc_razor", Vector3.new(70, 0, 5), "Talk")
 	local shop = makePart({
@@ -328,6 +382,7 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(50, 50, 55),
 		Parent = city,
 	})
+	Ch1SceneEnvironments.buildCity(city)
 	RigFactory.spawnNpc(city, "npc_spark", Vector3.new(85, 0, -55), "Talk")
 	local stall = makePart({
 		Name = "ms_stall",
@@ -389,6 +444,7 @@ function WorldBuilder.build(parent: Folder)
 	}):SetAttribute("ZoneId", "ms_symbols")
 	addMsProp(cemetery, "ms_cctv", Vector3.new(12, 3, 128), "ms_cctv_seen", "Камера")
 	addMsProp(cemetery, "ms_earpiece", Vector3.new(0, 2, 132), "ms_comms_done", "Наушник")
+	Ch1SceneEnvironments.buildCemetery(cemetery)
 	local crypt = makePart({
 		Name = "obj_crypt_site",
 		Size = Vector3.new(12, 2, 12),
@@ -426,6 +482,7 @@ function WorldBuilder.build(parent: Folder)
 		Color = Color3.fromRGB(40, 40, 50),
 		Parent = construction,
 	})
+	Ch1SceneEnvironments.buildHangoutCh2(construction)
 
 	local duel = Instance.new("Folder")
 	duel.Name = "DuelPit"
@@ -489,7 +546,78 @@ function WorldBuilder.build(parent: Folder)
 		Parent = castle,
 	}):SetAttribute("ZoneId", "zone_zombie_house")
 
+	for _, desc in house:GetDescendants() do
+		if desc:IsA("BasePart") and desc.Position then
+			desc.Position = desc.Position + houseDelta
+		end
+	end
+
+	WorldBuilder.afterStaticLoad(parent)
 	WorldDiagnostics.publish(parent)
+end
+
+local function attachLight(part: BasePart, brightness: number, range: number, color: Color3)
+	if part:FindFirstChildOfClass("PointLight") then
+		return
+	end
+	local light = Instance.new("PointLight")
+	light.Brightness = brightness
+	light.Range = range
+	light.Color = color
+	light.Parent = part
+end
+
+function WorldBuilder.afterStaticLoad(parent: Folder)
+	local vista = parent:FindFirstChild("Ch1SpawnVista")
+	if vista then
+		for _, inst in vista:GetDescendants() do
+			if inst:IsA("BasePart") then
+				if inst:GetAttribute("PunkMeWindowLight") == true then
+					attachLight(inst, 0.4, 8, Color3.fromRGB(255, 210, 140))
+				end
+				if inst:GetAttribute("PunkMeStreetLamp") == true then
+					attachLight(inst, 1, 16, Color3.fromRGB(255, 190, 100))
+				end
+				if inst.Name == "house13_beacon" then
+					attachLight(inst, 1.1, 20, Color3.fromRGB(180, 80, 255))
+				end
+				if inst.Name:match("^neon_") then
+					attachLight(inst, 0.6, 12, WorldTheme.NeonPink)
+				end
+			end
+		end
+	end
+	local house = parent:FindFirstChild("House13")
+	if house then
+		local lamp = house:FindFirstChild("ms_lamp", true)
+		if lamp and lamp:IsA("BasePart") then
+			attachLight(lamp, 3, 20, Color3.fromRGB(255, 200, 255))
+		end
+		local domSign = house:FindFirstChild("sign_dom13", true)
+		if domSign and domSign:IsA("BasePart") then
+			attachLight(domSign, 2.5, 18, WorldTheme.NeonPink)
+		end
+		local floor = house:FindFirstChild("Floor", true)
+		if floor and floor:IsA("BasePart") then
+			attachLight(floor, 0.6, 40, Color3.fromRGB(120, 80, 140))
+		end
+		if not house:FindFirstChild("npc_vienna") then
+			RigFactory.spawnNpc(house, "npc_vienna", Vector3.new(-14, 0, -14), "Ангелина")
+		end
+	end
+	for _, inst in parent:GetDescendants() do
+		if inst:IsA("BasePart") and (inst.Name == "lamp_bulb" or inst.Name == "street_lamp") then
+			attachLight(inst, 2.5, 24, Color3.fromRGB(255, 230, 160))
+		end
+	end
+	local street = parent:FindFirstChild("Street")
+	if street and street:IsA("Folder") then
+		local sf = street:FindFirstChild("StreetFloor")
+		if sf and sf:IsA("BasePart") then
+			sf.Material = Enum.Material.Asphalt
+			attachLight(sf, 0.4, 50, Color3.fromRGB(100, 90, 120))
+		end
+	end
 end
 
 return WorldBuilder

@@ -7,8 +7,12 @@ LUNE="${ROOT}/.tools/bin/lune"
 ROJO="${ROOT}/.tools/bin/rojo"
 OUT="${ROOT}/release/PunkMeAngel_Ep1_port.rbxlx"
 
-echo "[build_port] emit_ch1_workspace…"
-python3 scripts/emit_ch1_workspace.py
+echo "[build_port] full static world bake (lune)…"
+rm -rf "${ROOT}/src/Workspace"
+mkdir -p "${ROOT}/src/Workspace"
+"$LUNE" run scripts/bake_world.luau
+python3 scripts/materialize_bake_json.py
+python3 scripts/generate_plugin_bundle.py
 
 echo "[build_port] rojo build…"
 "$ROJO" build default.project.json -o "$OUT"

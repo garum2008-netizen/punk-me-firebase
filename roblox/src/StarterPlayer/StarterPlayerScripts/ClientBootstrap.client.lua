@@ -11,27 +11,9 @@ local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
-
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
-local function focusCameraOnHouse()
-	local cam = workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	local world = workspace:WaitForChild("World", 10)
-	local house = world and world:WaitForChild("House13", 8)
-	local spawn = house and house:FindFirstChildWhichIsA("SpawnLocation") :: SpawnLocation?
-	local target = if spawn then spawn.Position + Vector3.new(0, 4, 10) else Vector3.new(-5, 10, 10)
-	cam.CameraType = Enum.CameraType.Custom
-	cam.CFrame = CFrame.new(target, Vector3.new(-5, 4, -5))
-end
-
-player.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	focusCameraOnHouse()
-end)
 local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
@@ -66,6 +48,8 @@ coinsLabel.BackgroundTransparency = 0.2
 coinsLabel.TextColor3 = Color3.fromRGB(255, 220, 100)
 coinsLabel.Font = Enum.Font.GothamBold
 coinsLabel.TextSize = 16
+coinsLabel.Text = ""
+coinsLabel.Visible = false
 coinsLabel.Parent = screen
 
 local flyerLabel = Instance.new("TextLabel")
@@ -110,7 +94,11 @@ local helpBtn = Instance.new("TextButton")
 helpBtn.Size = UDim2.new(0, 90, 0, 28)
 helpBtn.Position = UDim2.new(0, 5, 1, -32)
 helpBtn.Text = "Помоги"
+helpBtn.Visible = false
 helpBtn.Parent = angelinaFrame
+
+local questStepSince = tick()
+local questStepKey = ""
 
 local picker = Instance.new("Frame")
 picker.Size = UDim2.new(0, 280, 0, 220)
@@ -217,6 +205,7 @@ local langRow = Instance.new("Frame")
 langRow.Size = UDim2.new(0, 200, 0, 28)
 langRow.Position = UDim2.new(0, 10, 0, 146)
 langRow.BackgroundTransparency = 1
+langRow.Visible = false
 langRow.Parent = screen
 for i, code in { "ru", "uk", "en", "da" } do
 	local lb = Instance.new("TextButton")
@@ -250,6 +239,7 @@ local coldFrame = Instance.new("Frame")
 coldFrame.Size = UDim2.new(0.85, 0, 0, 140)
 coldFrame.Position = UDim2.new(0.075, 0, 0.35, 0)
 coldFrame.BackgroundColor3 = Color3.fromRGB(10, 8, 18)
+coldFrame.BackgroundTransparency = 0.35
 coldFrame.Visible = false
 coldFrame.Parent = screen
 
@@ -278,21 +268,52 @@ task.delay(7, function()
 	coldBtn.BackgroundColor3 = Color3.fromRGB(90, 50, 120)
 end)
 
+local narratorBar = Instance.new("TextLabel")
+narratorBar.Size = UDim2.new(1, -32, 0, 34)
+narratorBar.Position = UDim2.new(0, 16, 1, -44)
+narratorBar.BackgroundColor3 = Color3.fromRGB(6, 5, 12)
+narratorBar.BackgroundTransparency = 0.35
+narratorBar.TextColor3 = Color3.fromRGB(220, 210, 255)
+narratorBar.TextWrapped = true
+narratorBar.Font = Enum.Font.GothamMedium
+narratorBar.TextSize = 14
+narratorBar.Text = ""
+narratorBar.Visible = false
+narratorBar.Parent = screen
+
 local function seedHudFromQuestDefaults()
 	local langCode: AngelinaLines.Lang = "ru"
 	local ms = QuestTable.get(QuestTable.MS_CH1)
 	local step = if ms and ms.steps[1] then ms.steps[1] else nil
-	if step then
-		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
-		if step.angelina then
-			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-		else
-			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+	if step and step.id == "ms_cold_open" then
+		questLabel.Visible = false
+		questLabel.Text = ""
+		coldFrame.Visible = true
+		narratorBar.Visible = false
+		angelinaFrame.Visible = false
+	else
+		if step then
+			questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+			questLabel.Visible = true
 		end
-		coldFrame.Visible = step.id == "ms_cold_open"
 	end
 end
 seedHudFromQuestDefaults()
+
+local function autoDismissColdOpen()
+	task.delay(3.5, function()
+		if not coldOpenDone and coldFrame.Visible then
+			coldOpenDone = true
+			coldFrame.Visible = false
+			narratorBar.Text = AngelinaLines.forContext("ms_cold", "ru")
+			narratorBar.Visible = true
+			if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
+				requestAction:FireServer("quest_event", "ms_cold_open_done")
+			end
+		end
+	end)
+end
+autoDismissColdOpen()
 
 workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
 	local report = workspace:GetAttribute("PunkMeDiagReport")
@@ -372,6 +393,45 @@ local function startOnboardTimer()
 	end)
 end
 
+local ch1EndFrame = Instance.new("Frame")
+ch1EndFrame.Size = UDim2.new(0.92, 0, 0, 220)
+ch1EndFrame.Position = UDim2.new(0.04, 0, 0.32, 0)
+ch1EndFrame.BackgroundColor3 = Color3.fromRGB(12, 8, 22)
+ch1EndFrame.Visible = false
+ch1EndFrame.Parent = screen
+local ch1EndStroke = Instance.new("UIStroke")
+ch1EndStroke.Color = Color3.fromRGB(255, 100, 180)
+ch1EndStroke.Thickness = 2
+ch1EndStroke.Parent = ch1EndFrame
+local ch1EndTitle = Instance.new("TextLabel")
+ch1EndTitle.Size = UDim2.new(1, -24, 0, 56)
+ch1EndTitle.Position = UDim2.new(0, 12, 0, 16)
+ch1EndTitle.BackgroundTransparency = 1
+ch1EndTitle.Font = Enum.Font.GothamBlack
+ch1EndTitle.TextSize = 26
+ch1EndTitle.TextColor3 = Color3.fromRGB(255, 140, 200)
+ch1EndTitle.Text = "ГЛАВА 1 ЗАВЕРШЕНА"
+ch1EndTitle.Parent = ch1EndFrame
+local ch1EndSub = Instance.new("TextLabel")
+ch1EndSub.Size = UDim2.new(1, -24, 0, 72)
+ch1EndSub.Position = UDim2.new(0, 12, 0, 78)
+ch1EndSub.BackgroundTransparency = 1
+ch1EndSub.Font = Enum.Font.GothamBold
+ch1EndSub.TextSize = 18
+ch1EndSub.TextWrapped = true
+ch1EndSub.TextColor3 = Color3.fromRGB(240, 230, 255)
+ch1EndSub.Text = "ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?\nСигнал восстановлен. Ангелина ждёт на следующем этаже сюжета."
+ch1EndSub.Parent = ch1EndFrame
+local ch1EndHint = Instance.new("TextLabel")
+ch1EndHint.Size = UDim2.new(1, -24, 0, 40)
+ch1EndHint.Position = UDim2.new(0, 12, 1, -52)
+ch1EndHint.BackgroundTransparency = 1
+ch1EndHint.Font = Enum.Font.Gotham
+ch1EndHint.TextSize = 14
+ch1EndHint.TextColor3 = Color3.fromRGB(180, 160, 200)
+ch1EndHint.Text = "Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
+ch1EndHint.Parent = ch1EndFrame
+
 local endingFrame = Instance.new("Frame")
 endingFrame.Size = UDim2.new(0, 320, 0, 140)
 endingFrame.Position = UDim2.new(0.5, -160, 0.55, 0)
@@ -416,26 +476,66 @@ local function refreshQuest()
 	end
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
-	if step then
-		local langCode = lang()
-		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
-		if step.angelina then
-			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
-			angelinaText.Text = AngelinaLines.forContext("ms_cold", langCode)
+	local langCode = lang()
+	local msDone = st.completedQuests[QuestTable.MS_CH1] == true or st.flags["ms_ch1_done"] == true
+		or (st.chapterComplete and st.chapterComplete[1] == true)
+	ch1EndFrame.Visible = msDone
+	if msDone then
+		local fin = QuestTable.stepDef(QuestTable.MS_CH1, "ms_finale")
+		if fin then
+			ch1EndSub.Text = fin.objective[langCode] or fin.objective.en or ch1EndSub.Text
 		end
-		coldFrame.Visible = st.activeStepId == "ms_cold_open" and not coldOpenDone
+		questLabel.Text = ""
+		narratorBar.Visible = false
+		coinsLabel.Text = "🪙 " .. tostring(profile.coins)
+		return
+	end
+	if step then
+		local isCold = st.activeStepId == "ms_cold_open"
+		if isCold then
+			questLabel.Visible = false
+			questLabel.Text = ""
+			coldFrame.Visible = true
+			narratorBar.Visible = false
+			angelinaFrame.Visible = false
+		else
+			questLabel.Visible = true
+			questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
+			coldFrame.Visible = false
+			coldOpenDone = true
+			if step.angelina then
+				angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
+			end
+			if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
+				local obj = step.objective[langCode] or step.objective.en or ""
+				narratorBar.Text = obj
+				narratorBar.Visible = #obj > 0
+			else
+				narratorBar.Visible = false
+			end
+		end
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
 		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
 		msForkFrame.Visible = st.activeStepId == "ms_fork"
 		msSymbolFrame.Visible = st.activeStepId == "ms_symbols"
-		if st.activeStepId == "ms_cold_open" and not onboardTimerStarted then
+		if st.activeStepId == "ms_phone" and not onboardTimerStarted then
 			startOnboardTimer()
 		end
 	else
 		questLabel.Text = st.activeQuestId .. " / " .. st.activeStepId
 	end
 	coinsLabel.Text = "🪙 " .. tostring(profile.coins)
+	local coldOpenActive = st.activeStepId == "ms_cold_open"
+	coinsLabel.Visible = not coldOpenActive
+	langRow.Visible = profile ~= nil and not coldOpenActive
+	local stepKey = st.activeQuestId .. "/" .. st.activeStepId
+	if stepKey ~= questStepKey then
+		questStepKey = stepKey
+		questStepSince = tick()
+	end
+	helpBtn.Visible = (tick() - questStepSince) > 60
+	angelinaFrame.Visible = (tick() - questStepSince) > 60
+	-- Street/interior camera handled by Ch1ClientWorldGate (third-person) + server teleport.
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
 		local n = FlyerEngine.count(st.flyersPosted)

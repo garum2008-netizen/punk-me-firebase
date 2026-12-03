@@ -1,0 +1,25 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      -8,
+      2,
+      135
+    ],
+    "Color": [
+      0.47058823529411764,
+      0.39215686274509803,
+      0.7058823529411765
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      6,
+      4,
+      1
+    ]
+  },
+  "attributes": {
+    "ZoneId": "ms_symbols"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      -95,
+      11,
+      95
+    ],
+    "Color": [
+      0.19607843137254902,
+      0.13725490196078433,
+      0.27450980392156865
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      12,
+      22,
+      12
+    ]
+  },
+  "attributes": {
+    "ZoneId": "zone_castle_tower"
+  }
+}

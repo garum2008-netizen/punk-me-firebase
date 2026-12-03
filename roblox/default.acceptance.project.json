@@ -1,0 +1,88 @@
+{
+  "name": "PunkMeAngel",
+  "globIgnorePaths": ["**/*.spec.lua", "**/package.json", "**/.gitkeep"],
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/ReplicatedStorage/Shared"
+      },
+      "Config": {
+        "$path": "src/ReplicatedStorage/Config"
+      },
+      "Remotes": {
+        "$path": "src/ReplicatedStorage/Remotes"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$path": "src/ServerScriptService"
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "$path": "src/ServerStorage"
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$path": "src/StarterGui"
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": false
+      },
+      "$attributes": {
+        "PunkMeAutoPlaytest": false,
+        "PunkMeAcceptanceRun": true,
+        "PunkMeStreetStillSec": 40,
+        "PunkMeFastAcceptance": true,
+        "PunkMeResetStory": true
+      },
+      "World": {
+        "$path": "src/Workspace"
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "ClockTime": 21,
+        "Brightness": 4.25,
+        "GlobalShadows": true,
+        "Ambient": [0.333, 0.235, 0.392],
+        "OutdoorAmbient": [0.275, 0.216, 0.353],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.4
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.35,
+          "Offset": 0.15,
+          "Color": [0.47, 0.24, 0.55],
+          "Decay": [0.31, 0.16, 0.39],
+          "Glare": 0.15,
+          "Haze": 1.2
+        }
+      },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "StarCount": 3000,
+          "CelestialBodiesShown": true,
+          "MoonAngularSize": 18,
+          "SunAngularSize": 8
+        }
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    }
+  }
+}

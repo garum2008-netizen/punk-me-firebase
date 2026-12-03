@@ -1,13 +1,6 @@
 {
   "className": "Part",
   "properties": {
-    "Name": "rug",
-    "Anchored": true,
-    "Size": [
-      14,
-      0.2,
-      10
-    ],
     "Position": [
       -2,
       0.6,
@@ -18,6 +11,12 @@
       0.11764705882352941,
       0.47058823529411764
     ],
-    "Material": "Neon"
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      14,
+      0.2,
+      10
+    ]
   }
 }

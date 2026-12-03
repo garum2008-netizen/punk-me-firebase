@@ -1,0 +1,27 @@
+{
+  "className": "Part",
+  "properties": {
+    "Transparency": 0.85,
+    "CanCollide": false,
+    "Position": [
+      -80,
+      5,
+      80
+    ],
+    "Color": [
+      0.3137254901960784,
+      0.19607843137254902,
+      0.39215686274509803
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      30,
+      10,
+      30
+    ]
+  },
+  "attributes": {
+    "ZoneId": "zone_castle_hall"
+  }
+}

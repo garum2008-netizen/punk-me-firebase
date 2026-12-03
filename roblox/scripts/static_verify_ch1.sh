@@ -46,6 +46,14 @@ check "ms_cold_open objective in config" 'ms_cold_open' \
   src/ReplicatedStorage/Config/MissingSignalQuest.lua
 check "default story ms_cold_open" 'activeStepId = "ms_cold_open"' \
   src/ReplicatedStorage/Shared/QuestEngine.lua
+check "Angelina C-v2 guide catalog" 'ch1_play_welcome' \
+  src/ReplicatedStorage/Config/AngelinaC2GuideCatalog.lua
+check "Angelina C-v2 voice manifest" 'AngelinaC2VoiceManifest' \
+  src/ReplicatedStorage/Config/AngelinaC2VoiceManifest.lua
+check "Angelina guide client HUD" 'AngelinaC2Guide' \
+  src/StarterPlayer/StarterPlayerScripts/AngelinaC2Guide.client.lua
+check "cemetery guide zone" 'zone_cemetery' \
+  src/Workspace/Cemetery/zone_cemetery.model.json
 
 echo "---"
 if [[ "$fail" -eq 0 ]]; then
