@@ -24,6 +24,8 @@ local DataStoreScope = require("../../src/ReplicatedStorage/Shared/DataStoreScop
 local QuestTable = require("../../src/ReplicatedStorage/Config/QuestTable")
 local MissingSignalEngine = require("../../src/ReplicatedStorage/Shared/MissingSignalEngine")
 local AngelinaC2GuideCatalog = require("../../src/ReplicatedStorage/Config/AngelinaC2GuideCatalog")
+local AngelinaC2VoiceManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2VoiceManifest")
+local AngelinaC2EmotionManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2EmotionManifest")
 
 local passed = 0
 
@@ -196,6 +198,19 @@ test("angelina c2 ch1 triggers", function()
 	assertEq(hall ~= nil and hall.trigger, "zone:zone_hall", "hall")
 	local txt = AngelinaC2GuideCatalog.text(play[1], "en")
 	assertEq(string.find(txt, "Angelina") ~= nil, true, "en text")
+end)
+
+test("angelina c2 uploaded rbxasset ids", function()
+	assertEq(#AngelinaC2EmotionManifest.slots, 6, "6 emotions")
+	for _, row in AngelinaC2EmotionManifest.slots do
+		assertEq(row.robloxImageId ~= "", true, "image " .. row.emotion)
+		assertEq(string.match(row.robloxImageId, "^%d+$") ~= nil, true, "numeric image " .. row.emotion)
+	end
+	assertEq(#AngelinaC2VoiceManifest.slots, 18, "18 voice lines")
+	for _, row in AngelinaC2VoiceManifest.slots do
+		assertEq(row.robloxAudioId ~= "", true, row.lineId .. " " .. row.lang)
+		assertEq(string.match(row.robloxAudioId, "^%d+$") ~= nil, true, "numeric audio " .. row.lineId)
+	end
 end)
 
 print(string.format("All %d tests passed", passed))
