@@ -9,6 +9,11 @@
     "ru": "Это панк-комната. Осмотрись. Когда будешь готов — выходи на улицу.",
     "en": "This is the punk room. Look around. When you are ready, step onto the street."
   },
+  "c2_kitchen": {
+    "emotion": "interest",
+    "ru": "Кухня. Присмотрись к заданиям и NPC — я рядом, если что.",
+    "en": "Kitchen. Check jobs and NPCs — I'm still here if you need a hint."
+  },
   "c2_street_razor": {
     "emotion": "interest",
     "ru": "На улице — Рейзор. Подойди и поговори. Банда не берёт чужих просто так.",

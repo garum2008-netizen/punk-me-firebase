@@ -876,7 +876,7 @@ body.ms-cold-open:not(.ms-cold-done) #charSelectConfirm { opacity: 0.45; pointer
 .angelina-guide b { display: block; color: #ff6ec7; margin-bottom: 2px; }
 .angelina-guide button { pointer-events: auto; margin-top: 6px; }
 .angelina-c2-host {
-  position: absolute; left: 8px; bottom: 88px; z-index: 26;
+  position: fixed; left: 8px; bottom: 88px; z-index: 45;
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
   pointer-events: none; max-width: min(500px, 46vw);
 }

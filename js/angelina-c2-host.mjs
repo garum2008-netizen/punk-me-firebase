@@ -17,6 +17,7 @@ let currentEmo = "neutral";
 let blinkAmt = 0;
 let blinkPhase = 0;
 let lipOpen = 0;
+let lipSmooth = 0;
 let nextBlinkAt = 0;
 
 function mapBox(box) {
@@ -36,6 +37,13 @@ function mouthBox(emo) {
   const entry = landmarks?.[emo];
   if (!entry?.mouthbox) return { x: 200, y: 320, w: 80, h: 28 };
   return mapBox(entry.mouthbox) || { x: 200, y: 320, w: 80, h: 28 };
+}
+
+function mapPoint(p) {
+  if (!p || p.length < 2) return null;
+  const sx = CANVAS_W / CROP.w;
+  const sy = CANVAS_H / CROP.h;
+  return { x: (p[0] - CROP.x) * sx, y: (p[1] - CROP.y) * sy };
 }
 
 const SKIN_LID = { light: [201, 152, 124], shade: [184, 132, 105] };
@@ -87,19 +95,31 @@ function drawBlinkOverlay(emo, c) {
 }
 
 function drawMouth(emo, open) {
-  if (open <= 0.02) return;
+  const entry = landmarks?.[emo];
+  if (!entry || open <= 0.03 || entry.open_mouth_base) return;
   const box = mouthBox(emo);
-  const cx = box.x + box.w / 2;
-  const cy = box.y + box.h * 0.55;
-  const rx = box.w * (0.22 + open * 0.12);
-  const ry = box.h * (0.15 + open * 0.55);
-  ctx.fillStyle = `rgba(28, 12, 22, ${0.35 + open * 0.45})`;
+  const mouth = mapPoint(entry.mouth) || { x: box.x + box.w / 2, y: box.y + box.h * 0.52 };
+  const smile = Number(entry.smile);
+  const smileK = Number.isFinite(smile) ? smile : 0.45;
+  const openAmt = open * (0.5 + Math.max(0, smileK) * 0.4);
+  const lipW = box.w * (0.26 + openAmt * 0.14);
+  const lipH = Math.max(1.8, box.h * (0.06 + openAmt * 0.38));
+  const cy = mouth.y + box.h * (0.04 + smileK * 0.06);
+  ctx.save();
+  const g = ctx.createRadialGradient(mouth.x, cy, 0, mouth.x, cy, lipW);
+  g.addColorStop(0, `rgba(42, 16, 26, ${0.06 + openAmt * 0.18})`);
+  g.addColorStop(0.55, `rgba(30, 12, 20, ${openAmt * 0.12})`);
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.ellipse(mouth.x, cy, lipW, lipH, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = `rgba(80, 40, 60, ${open * 0.5})`;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(176, 98, 108, ${0.15 + openAmt * 0.35})`;
+  ctx.lineWidth = 0.7 + openAmt * 0.4;
+  ctx.beginPath();
+  ctx.ellipse(mouth.x, cy + lipH * 0.12, lipW * 0.82, lipH * 0.34, 0, 0.12 * Math.PI, 0.88 * Math.PI);
   ctx.stroke();
+  ctx.restore();
 }
 
 function drawFrame(now) {
@@ -143,7 +163,10 @@ function drawFrame(now) {
 
 function setLipFromMeter(detail) {
   const v = Number(detail?.level);
-  if (Number.isFinite(v)) lipOpen = Math.max(0, Math.min(1, v));
+  if (!Number.isFinite(v)) return;
+  const target = Math.max(0, Math.min(1, Math.pow(v, 0.82) * 0.95));
+  lipSmooth = lipSmooth * 0.68 + target * 0.32;
+  lipOpen = lipSmooth;
 }
 
 function bindAudioMeter() {
@@ -151,6 +174,7 @@ function bindAudioMeter() {
   if (!am?.addEventListener) return;
   am.addEventListener("speechMeter", e => setLipFromMeter(e.detail));
   am.addEventListener("onLineEnd", () => {
+    lipSmooth = 0;
     lipOpen = 0;
   });
 }
@@ -188,14 +212,24 @@ export function initAngelinaC2Host() {
     show() {
       root.hidden = false;
       root.classList.add("visible");
+      root.setAttribute("aria-hidden", "false");
     },
     hide() {
+      if (window.__punkC2CompanionPinned) return;
       root.hidden = true;
       root.classList.remove("visible");
+      root.setAttribute("aria-hidden", "true");
+    },
+    ensureVisible() {
+      root.hidden = false;
+      root.classList.add("visible");
+      root.setAttribute("aria-hidden", "false");
+      window.__punkC2CompanionPinned = true;
     },
     setEmotion(emo) {
       if (EMOTIONS.includes(emo)) currentEmo = emo;
       else currentEmo = "neutral";
+      this._currentEmo = currentEmo;
     },
     setSubtitle(text) {
       const el = document.getElementById("angelinaC2Sub");

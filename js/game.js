@@ -1061,6 +1061,8 @@ function continueGameBoot() {
     window.AudioManager?.unlockAudio?.().then(() => {
       window.AudioManager?.setLocationMusic?.(me.location || "room");
     });
+    window.dispatchEvent(new Event("punk-player-ready"));
+    window.AngelinaC2Guide?.ensureVisible?.();
     if (window.AngelinaC2Guide?.onBoot) window.AngelinaC2Guide.onBoot();
     else window.__punkC2BootPending = true;
   } catch (err) {
@@ -1094,6 +1096,7 @@ function applyHashRoute() {
   const id = raw.split(/[?&]/)[0];
   if (!id || !LOCATIONS[id] || !me) return;
   if (me.location !== id) goLocation(id, true);
+  else window.AngelinaC2Guide?.ensureVisible?.();
 }
 
 function renderMapModal() {
@@ -1499,6 +1502,7 @@ function goLocation(id, fromHash) {
     setTimeout(() => runJobAction(act), 350);
   }
   afterLocationChange();
+  window.AngelinaC2Guide?.ensureVisible?.();
   window.AngelinaC2Guide?.onLocation?.(id);
   window.ChapterBuild?.refresh?.();
   window.AudioManager?.setLocationMusic?.(id);

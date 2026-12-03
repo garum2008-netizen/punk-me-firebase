@@ -5,6 +5,7 @@ const COOLDOWN_MS = 45000;
 const EVENT_TO_LINE = {
   boot: "c2_welcome_play",
   "loc:room": "c2_house13_room",
+  "loc:kitchen": "c2_kitchen",
   "loc:street": "c2_street_razor",
   "loc:cemetery": "c2_cemetery_night",
   talk_razor: "c2_street_razor",
@@ -61,7 +62,7 @@ async function speakLine(lineId, opts = {}) {
   currentLineId = lineId;
   window.AngelinaC2Host?.setEmotion?.(emotion);
   window.AngelinaC2Host?.setSubtitle?.(subtitle);
-  window.AngelinaC2Host?.show?.();
+  window.AngelinaC2Host?.ensureVisible?.();
   const legacy = document.getElementById("angelinaGuide");
   if (legacy) legacy.hidden = true;
   const voiceSub = document.getElementById("voiceSubtitle");
@@ -85,10 +86,16 @@ function tryEvent(eventKey, lineId) {
   speakLine(lineId || EVENT_TO_LINE[eventKey]);
 }
 
+function ensureCompanionVisible() {
+  window.AngelinaC2Host?.ensureVisible?.();
+}
+
 function skipCurrent() {
   window.AudioManager?.stopSpeech?.();
   window.AngelinaC2Host?.setSubtitle?.("");
   currentLineId = "";
+  ensureCompanionVisible();
+  window.AngelinaC2Host?.setEmotion?.("neutral");
   lipReset();
 }
 
@@ -107,12 +114,14 @@ function onLanguageChanged() {
 
 function onLocation(loc) {
   if (!loc) return;
+  ensureCompanionVisible();
   const key = `loc:${loc}`;
   const lineId = EVENT_TO_LINE[key];
   if (lineId) tryEvent(key, lineId);
 }
 
 function onBoot() {
+  ensureCompanionVisible();
   setTimeout(() => tryEvent("boot", "c2_welcome_play"), 600);
 }
 
@@ -184,7 +193,11 @@ export function initAngelinaC2Guide() {
     prevLang?.();
     onLanguageChanged();
   };
+  if (window.__playerLoaded) ensureCompanionVisible();
+  window.addEventListener("punk-player-ready", ensureCompanionVisible);
+
   window.AngelinaC2Guide = {
+    ensureVisible: ensureCompanionVisible,
     onBoot,
     onLocation,
     onTalkRazor,
