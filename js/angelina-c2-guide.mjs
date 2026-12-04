@@ -58,14 +58,14 @@ async function speakLine(lineId, { replay = false } = {}) {
   let entry;
   try { entry = (await loadLines())[lineId]; } catch { return; }
   if (!entry || id !== requestId) return;
-  const code = lang() === "en" || lang() === "da" ? "en" : "ru";
+  const code = lang();
   currentLineId = lineId;
   const subtitle = entry[code];
   window.AngelinaC2Host?.ensureVisible?.();
   window.AngelinaC2Host?.setEmotion?.(entry.emotion || "neutral");
   window.AngelinaC2Host?.setSubtitle?.(subtitle);
   refreshControls();
-  if (textOnly || am?.getMuted?.() || !am?.playLine) return;
+  if (textOnly || am?.getMuted?.() || !am?.playLine || document.body.classList.contains("ms-cold-open")) return;
   if (!(await (unlocked || am.unlockAudio?.())) || id !== requestId) return;
   am.stopSpeech();
   am.playLine(lineId, { characterId: "angelina", lang: code, subtitle });

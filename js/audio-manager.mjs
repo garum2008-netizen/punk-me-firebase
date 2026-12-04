@@ -104,6 +104,7 @@ export function createAudioManager() {
   const buffers = new Map();
   const speechQueue = [];
   let speechToken = 0;
+  let intro = null;
   let activeSpeech = null;
   let voicesReady = false;
   const voiceAvailability = { ru: "unknown", en: "unknown", da: "unknown" };
@@ -239,7 +240,8 @@ export function createAudioManager() {
     if (masterGain.node) masterGain.node.gain.value = m * captureBoost;
     if (outputBus?.gain) outputBus.gain.value = captureBoost > 1 ? 0.96 : 0.9;
     const musicMul = captureBoost > 1 ? 1.25 : 1;
-    if (channel.music.gain) channel.music.gain.gain.value = settings.music * musicMul;
+    if (channel.music.gain) channel.music.gain.gain.value = intro ? 0 : settings.music * musicMul;
+    if (intro?.musicGain) intro.musicGain.gain.value = settings.music;
     if (channel.speech.gain) channel.speech.gain.gain.value = settings.speech;
     if (channel.sfx.gain) channel.sfx.gain.gain.value = settings.sfx * musicMul;
   }
@@ -419,6 +421,50 @@ export function createAudioManager() {
       }, CROSSFADE_SEC * 1000 + 50);
       outgoing.source = null;
     }
+  }
+
+  function stopIntroAudio() {
+    const playback = intro;
+    intro = null;
+    for (const source of playback?.sources || []) source.stop();
+    playback?.musicGain?.disconnect();
+    syncGains();
+  }
+
+  async function startIntroAudio(lang) {
+    stopIntroAudio();
+    const playback = { sources: [] };
+    const unlocking = unlockAudio();
+    intro = playback;
+    stopSpeech();
+    syncGains();
+    // Bound the wait for audio on slow connections. The crawl still starts without it.
+    const music = decodeUrl("assets/audio/voice/intro/missing-signal-music.mp3");
+    const voice = decodeUrl(`assets/audio/voice/intro/missing-signal-${langKey(lang)}.mp3`);
+    let timeout;
+    const tracks = await Promise.race([
+      Promise.allSettled([music, voice, unlocking]),
+      new Promise(resolve => { timeout = setTimeout(() => resolve([]), 12000); })
+    ]);
+    clearTimeout(timeout);
+    if (intro !== playback || !ctx || ctx.state !== "running") return 0;
+    const when = ctx.currentTime + 0.05;
+    let duration = 0;
+    playback.musicGain = ctx.createGain();
+    playback.musicGain.connect(masterGain.node);
+    syncGains();
+    const outputs = [playback.musicGain, channel.speech.gain];
+    for (let index = 0; index < outputs.length; index++) {
+      const buffer = tracks[index]?.value;
+      if (!buffer) continue;
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(outputs[index]);
+      source.start(when);
+      playback.sources.push(source);
+      duration = Math.max(duration, buffer.duration);
+    }
+    return duration;
   }
 
   async function playSfx(name) {
@@ -641,6 +687,8 @@ export function createAudioManager() {
     unlockAudio,
     isUnlocked,
     setLocationMusic,
+    startIntroAudio,
+    stopIntroAudio,
     playSfx,
     playProceduralTone,
     playLine,

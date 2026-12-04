@@ -858,8 +858,8 @@ body.ms-cold-open:not(.ms-cold-done) #charSelectConfirm { opacity: 0.45; pointer
 .chapter-ending-body { font-size: 18px; line-height: 1.4; margin-bottom: 18px; }
 .chapter-ending-ok { position: static; }
 .angelina-guide {
-  position: absolute; left: 12px; right: auto; top: 34%; bottom: auto; transform: translateY(-50%);
-  z-index: 24; max-width: min(340px, 40vw); max-height: 46vh; overflow: auto; pointer-events: none;
+  position: absolute; left: 50%; right: auto; top: 62px; bottom: auto; transform: translateX(-50%);
+  z-index: 30; width: min(560px, 47vw); max-height: 36vh; overflow: auto; pointer-events: none;
   padding: 8px 10px; border-radius: 10px; background: rgba(8, 6, 16, 0.88);
   border: 1px solid #ff6ec7; font-size: 13px; line-height: 1.35;
 }
@@ -876,14 +876,13 @@ body.ms-cold-open:not(.ms-cold-done) #charSelectConfirm { opacity: 0.45; pointer
 .angelina-guide b { display: block; color: #ff6ec7; margin-bottom: 2px; }
 .angelina-guide button { pointer-events: auto; margin-top: 6px; }
 .angelina-c2-host {
-  position: fixed; left: 8px; bottom: 88px; z-index: 45;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  pointer-events: none; max-width: min(500px, 46vw);
+  position: fixed; left: auto; right: max(12px, env(safe-area-inset-right)); bottom: 108px; z-index: 45;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  pointer-events: none; max-width: min(340px, 45vw);
 }
 .angelina-c2-host[hidden] { display: none !important; }
-.angelina-c2-host.visible { pointer-events: auto; }
 .angelina-c2-host canvas {
-  width: min(240px, 36vw); height: auto; border-radius: 12px;
+  width: min(170px, 25vw); height: auto; border-radius: 12px;
   background: transparent; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
 }
 .angelina-c2-card {
@@ -946,6 +945,57 @@ body.clean-capture .room-build-toolbar, body.clean-capture .home-action-bar { di
 @media (pointer: coarse), (max-width: 680px) {
   .room-build-toolbar { bottom: max(12px, env(safe-area-inset-bottom)); }
   .home-action-bar { right: 8px; bottom: 138px; max-width: 57vw; }
-  .angelina-c2-host { bottom: 132px; }
-  .angelina-c2-host canvas { width: min(110px, 30vw); }
+  .angelina-guide { top: 74px; width: min(460px, 64vw); max-height: 24vh; }
+  .angelina-c2-host { bottom: 190px; }
+  .angelina-c2-host canvas { width: min(110px, 28vw, 14vh); }
+  .angelina-c2-card { max-height: 23vh; overflow-y: auto; }
+  body:has(.chat-open) .angelina-c2-host canvas { display: none; }
+}
+
+.chapter-crawl.ms-intro {
+  background: radial-gradient(ellipse at 50% 22%, #1a1530, #090715 48%, #030207 86%);
+  color: #ffe69a;
+}
+.chapter-crawl.ms-intro .chapter-crawl-stage {
+  inset: 6% 6% 14%;
+  perspective: 630px;
+  perspective-origin: center 22%;
+  mask-image: linear-gradient(transparent, #000 16%, #000 90%, transparent);
+}
+.chapter-crawl.ms-intro .chapter-crawl-body {
+  display: block;
+  inset: 0 0 auto;
+  max-width: 46rem;
+  margin-inline: auto;
+  font-size: clamp(1.05rem, 3.2vw, 2rem);
+  line-height: 1.55;
+  text-shadow: 0 2px 6px #000;
+}
+.chapter-crawl.ms-intro h2 {
+  font-size: clamp(1.45rem, 5vw, 3rem);
+  line-height: 1.15;
+}
+.chapter-crawl.ms-intro-playing .chapter-crawl-body {
+  animation: missingSignalCrawl var(--ms-intro-duration, 26s) linear both;
+}
+@keyframes missingSignalCrawl {
+  from { transform: translateY(64vh) rotateX(27deg); opacity: 1; }
+  88% { opacity: 1; }
+  to { transform: translateY(-100%) rotateX(27deg); opacity: 0; }
+}
+.ms-intro-ready {
+  position: absolute;
+  inset: 14% 6% 20%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.ms-intro-languages { display: flex; gap: 8px; }
+.ms-intro-languages [aria-pressed="true"] { border-color: #ffe69a; color: #ffe69a; }
+.ms-intro-play { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  .chapter-crawl.ms-intro-playing .chapter-crawl-stage { overflow-y: auto; mask-image: none; }
+  .chapter-crawl.ms-intro-playing .chapter-crawl-body { animation: none; position: relative; }
 }

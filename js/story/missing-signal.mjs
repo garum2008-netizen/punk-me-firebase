@@ -328,58 +328,94 @@ export function handleInteract() {
   return true;
 }
 
+const INTRO_LABELS = {
+  ru: { play: "Смотреть вступление", languages: "Язык вступления", loading: "Загрузка озвучки…" },
+  en: { play: "Play intro", languages: "Intro language", loading: "Loading narration…" },
+  da: { play: "Afspil intro", languages: "Introsprog", loading: "Indlæser oplæsning…" }
+};
+
 function playCold() {
-  if (coldStarted) return;
-  coldStarted = true;
-  const beats = book.coldOpen.beats;
+  if (coldStarted || window.__skipMissingCold) return;
   const root = document.getElementById("chapterCrawl");
   const body = root?.querySelector(".chapter-crawl-body");
   const skip = root?.querySelector(".chapter-crawl-skip");
-  if (!root || !body) {
-    document.body.classList.add("ms-cold-done");
-    goStep("s1_phone");
+  if (!root || !body || !skip) {
+    finishCold();
     return;
   }
+  coldStarted = true;
   document.body.classList.add("ms-cold-open");
-  root.classList.add("active", "ms-card");
+  root.classList.add("active", "ms-card", "ms-intro");
   root.setAttribute("aria-hidden", "false");
-  let i = 0;
-  let skipOn = false;
-  const armSkip = () => {
-    if (!skip) return;
-    skip.textContent = L(book.ui.skip);
-    skip.classList.toggle("is-locked", !skipOn);
-    skip.onclick = () => {
-      if (!skipOn) return;
-      clearTimeout(coldTimer);
-      finishCold();
-    };
-  };
-  const paint = () => {
-    const beat = beats[i];
-    if (!beat) {
-      finishCold();
-      return;
+  skip.classList.remove("is-locked");
+  skip.onclick = finishCold;
+  window.__msColdBeat = "ready";
+  const controls = document.createElement("div");
+  controls.className = "ms-intro-ready";
+  root.appendChild(controls);
+
+  function renderReady() {
+    const labels = INTRO_LABELS[lang()] || INTRO_LABELS.en;
+    const title = document.createElement("h2");
+    title.textContent = L(book.title);
+    const languages = document.createElement("div");
+    languages.className = "ms-intro-languages";
+    languages.setAttribute("role", "group");
+    languages.setAttribute("aria-label", labels.languages);
+    for (const code of book.locales) {
+      const language = document.createElement("button");
+      language.type = "button";
+      language.className = "btn secondary";
+      language.textContent = code.toUpperCase();
+      language.setAttribute("aria-pressed", String(code === lang()));
+      language.onclick = () => {
+        window.setLanguage?.(code, true);
+        renderReady();
+        controls.querySelector('[aria-pressed="true"]')?.focus();
+      };
+      languages.appendChild(language);
     }
-    if (beat.id === book.coldOpen.skipAfter) skipOn = true;
-    armSkip();
-    const text = L(beat.card || beat.text);
-    body.innerHTML = beat.card
-      ? `<h2>${esc(text)}</h2>`
-      : `<p>${esc(text)}</p>`;
-    window.__msColdBeat = beat.id;
-    coldTimer = setTimeout(() => {
-      i += 1;
-      paint();
-    }, beat.ms || 4000);
-  };
-  paint();
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "btn ms-intro-play";
+    play.textContent = labels.play;
+    play.onclick = start;
+    skip.textContent = L(book.ui.skip);
+    body.replaceChildren();
+    controls.replaceChildren(title, languages, play);
+  }
+
+  async function start() {
+    // Unlock within the user gesture, including on iPad and Safari.
+    const audio = window.AudioManager?.startIntroAudio?.(lang());
+    const status = document.createElement("p");
+    status.setAttribute("role", "status");
+    status.textContent = INTRO_LABELS[lang()]?.loading || INTRO_LABELS.en.loading;
+    controls.replaceChildren(status);
+    window.__msColdBeat = "loading";
+    skip.focus();
+    const duration = await audio;
+    if (!root.classList.contains("ms-intro")) return;
+    controls.remove();
+    body.innerHTML = `<h2>${esc(L(book.title))}</h2>` +
+      book.coldOpen.beats.map(beat => `<p>${esc(L(beat.card || beat.text))}</p>`).join("");
+    const seconds = Math.max(26, Number(duration) || 0);
+    body.style.setProperty("--ms-intro-duration", seconds + "s");
+    root.classList.add("ms-intro-playing");
+    window.__msColdBeat = "crawl";
+    coldTimer = setTimeout(finishCold, seconds * 1000);
+  }
+
+  renderReady();
 }
 
 function finishCold() {
   clearTimeout(coldTimer);
   const root = document.getElementById("chapterCrawl");
-  root?.classList.remove("active", "ms-card");
+  root?.querySelector(".ms-intro-ready")?.remove();
+  root?.classList.remove("active", "ms-card", "ms-intro", "ms-intro-playing");
+  document.body.classList.remove("ms-cold-open");
+  window.AudioManager?.stopIntroAudio?.();
   if (root) root.setAttribute("aria-hidden", "true");
   window.__msColdDone = true;
   document.body.classList.add("ms-cold-done");
@@ -389,18 +425,6 @@ function finishCold() {
   st.flags.missing_card_seen = true;
   if (player().location !== "room") window.goLocation?.("room");
   goStep("s1_phone");
-}
-
-function pluck() {
-  try {
-  window.AudioManager?.unlockAudio?.();
-  window.AudioManager?.playProceduralTone?.({
-    frequency: 392,
-    type: "triangle",
-    duration: 0.55,
-    peak: 0.022
-  });
-  } catch (_) {}
 }
 
 export async function boot() {
@@ -438,7 +462,6 @@ export async function boot() {
       return;
     }
     if (coldStarted) return;
-    pluck();
     playCold();
     return;
   }

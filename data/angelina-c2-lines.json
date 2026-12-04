@@ -2,41 +2,49 @@
   "c2_welcome_play": {
     "emotion": "interest",
     "ru": "Привет. Ты в доме номер тринадцать — Пампкинград. Я Ангелина. Сейчас покажу, куда смотреть.",
-    "en": "Hi. You are at House Thirteen — Pumpkingrad. I am Angelina. I will show you where to look."
+    "en": "Hi. You are at House Thirteen — Pumpkingrad. I am Angelina. I will show you where to look.",
+    "da": "Hej. Du er i hus nummer tretten i Græskarbyen. Jeg hedder Angelina. Jeg viser dig, hvor du skal kigge."
   },
   "c2_house13_room": {
     "emotion": "neutral",
     "ru": "Это панк-комната. Осмотрись. Когда будешь готов — выходи на улицу.",
-    "en": "This is the punk room. Look around. When you are ready, step onto the street."
+    "en": "This is the punk room. Look around. When you are ready, step onto the street.",
+    "da": "Det her er punkerværelset. Se dig omkring. Når du er klar, kan du gå ud på gaden."
   },
   "c2_kitchen": {
     "emotion": "interest",
     "ru": "Кухня. Присмотрись к заданиям и NPC — я рядом, если что.",
-    "en": "Kitchen. Check jobs and NPCs — I'm still here if you need a hint."
+    "en": "Kitchen. Check jobs and NPCs — I'm still here if you need a hint.",
+    "da": "Du er i køkkenet. Kig efter opgaver og personer, du kan tale med. Jeg er lige her."
   },
   "c2_street_razor": {
     "emotion": "interest",
     "ru": "На улице — Рейзор. Подойди и поговори. Банда не берёт чужих просто так.",
-    "en": "Razor is on the street. Walk up and talk. The gang does not take strangers lightly."
+    "en": "Razor is on the street. Walk up and talk. The gang does not take strangers lightly.",
+    "da": "Razor er ude på gaden. Gå hen og tal med ham. Banden lukker ikke hvem som helst ind."
   },
   "c2_cemetery_night": {
     "emotion": "surprise",
     "ru": "Ночная смена на кладбище. Тихо… но не пусто. Смотри на знаки и на свет.",
-    "en": "Night shift at the cemetery. Quiet… but not empty. Watch the signs and the light."
+    "en": "Night shift at the cemetery. Quiet… but not empty. Watch the signs and the light.",
+    "da": "Nattevagt på kirkegården. Her er stille, men ikke tomt. Hold øje med skiltene og lyset."
   },
   "c2_discovery_hint": {
     "emotion": "joy",
     "ru": "Хорошо. Ты нашёл важное. Следующий шаг — по подсказке на экране.",
-    "en": "Good. You found something that matters. Take the next step from the hint on screen."
+    "en": "Good. You found something that matters. Take the next step from the hint on screen.",
+    "da": "Godt. Du har fundet noget vigtigt. Se næste trin i ledetråden på skærmen."
   },
   "c2_next_step": {
     "emotion": "neutral",
     "ru": "Я рядом. Дальше — только твой ход.",
-    "en": "I am still here. The next move is yours."
+    "en": "I am still here. The next move is yours.",
+    "da": "Jeg er lige her. Nu er det dit træk."
   },
   "c2_kitchen_cook": {
     "emotion": "interest",
     "ru": "Подойди к холодильнику и возьми продукты. Кастрюля на столешнице справа. Поставь её на плиту и приготовь суп.",
-    "en": "Walk up to the fridge and take the ingredients. Pick up the pot from the right counter, put it on the stove, and cook some soup."
+    "en": "Walk up to the fridge and take the ingredients. Pick up the pot from the right counter, put it on the stove, and cook some soup.",
+    "da": "Gå hen til køleskabet og tag ingredienserne. Gryden står på køkkenbordet til højre. Sæt den på komfuret og lav suppen."
   }
 }
