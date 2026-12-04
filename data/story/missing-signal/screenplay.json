@@ -29,7 +29,7 @@
         "text": {
           "ru": "Если ты это слышишь, значит, они уже нашли меня. Никому не верь. Особенно тем, у кого нашивка с цепью.",
           "en": "If you can hear this, they have already found me. Trust no one. Especially anyone with the chain patch.",
-          "da": "Hvis du kan høre det her, har de allerede fundet mig. Stol på ingen. Især ikke dem med kæde-mærket."
+          "da": "Hvis du kan høre det her, har de allerede fundet mig. Stol på ingen. Især ikke dem med kædemærket."
         }
       },
       {
@@ -125,7 +125,7 @@
         {
           "ru": "Ночь мокрая, неон розовый. Над воротами написано «ТЫКВОГРАД». Рейзор стоит у дома, нашивка с цепью на груди. Он уже видит, что ты вышел.",
           "en": "The night is wet, the neon is pink. The gate says PUMPKINGRAD. Razor is by the house, the chain patch on his chest. He already sees you come out.",
-          "da": "Natten er våd, neonet er lyserødt. På porten står GRÆSKARBY. Razor står ved huset med kæde-mærket på brystet. Han ser allerede, at du kommer ud."
+          "da": "Natten er våd, neonet er lyserødt. På porten står GRÆSKARBY. Razor står ved huset med kædemærket på brystet. Han ser allerede, at du kommer ud."
         }
       ],
       "next": "s2_chains"
