@@ -28,7 +28,8 @@ export const FURNITURE_CATALOG = [
   { id: "tv", label: "TV" },
   { id: "bed", label: "Bed" },
   { id: "neon_sign", label: "Neon sign" },
-  { id: "skull_lamp", label: "Skull lamp" }
+  { id: "skull_lamp", label: "Skull lamp" },
+  { id: "block", label: "Block" }
 ];
 
 export function buildFurnitureMesh(type) {
@@ -155,6 +156,14 @@ export function buildFurnitureMesh(type) {
       const chain = box(0.03, 0.35, 0.03, mat(0x888888));
       chain.position.y = 0.85;
       g.add(skull, eyeL, eyeR, chain);
+      break;
+    }
+    case "block": {
+      const base = box(0.5, 0.5, 0.5, mat(0x424968));
+      const trim = box(0.51, 0.05, 0.51, mat(0x6daef5, 0x459cef));
+      base.position.y = 0.25;
+      trim.position.y = 0.39;
+      g.add(base, trim);
       break;
     }
     default: {

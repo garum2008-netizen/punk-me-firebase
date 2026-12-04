@@ -443,6 +443,7 @@ export function buildLocationScene(locId, texLoader) {
     addDustParticles(root, 60);
     const bed = wall(2.8, 0.45, 1.6, new THREE.MeshStandardMaterial({ color: 0x4a2060 }));
     bed.position.set(-3, 0.22, 2.2);
+    bed.name = "home-bed";
     root.add(bed);
     pushCollider(colliders, -3, 2.2, 1.4, 0.8);
     const desk = wall(1.6, 0.75, 0.8, new THREE.MeshStandardMaterial({ color: 0x1a1028 }));

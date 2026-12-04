@@ -1,4 +1,4 @@
-/* Subtitles + optional pre-rendered clips (no live speechSynthesis — choppy TTS removed). */
+/* Subtitles, recorded clips, and on-demand dialogue speech. */
 const Voice = (() => {
   let muted = true;
   let volume = 1;
@@ -92,10 +92,33 @@ const Voice = (() => {
   }
 
   function speakCharacter(characterId, text) {
+    const dialog = document.querySelector("#gangModal.active #dialogArea");
+    if (dialog?.querySelector(".dialog-box") && !dialog.querySelector(".story-listen")) {
+      const listen = document.createElement("button");
+      listen.type = "button";
+      listen.className = "btn secondary story-listen";
+      listen.textContent = window.t?.("dialog_listen") || "🔊 Listen";
+      listen.onclick = () => readDialogue(characterId, text);
+      dialog.prepend(listen);
+    }
     speak(text, characterId, () => {
       if (window.World3D?.setTalking) World3D.setTalking(null, false);
     });
     if (window.World3D?.setTalking) World3D.setTalking(characterId, true);
+  }
+
+  async function readDialogue(characterId, text) {
+    const am = window.AudioManager;
+    if (!am || am.getMuted()) return;
+    if (!(await am.unlockAudio()) || am.getMuted()) return;
+    am.stopSpeech();
+    am.playLine(characterId, {
+      characterId,
+      lang: langKey(),
+      subtitle: text,
+      url: clipUrl(characterId, text),
+      allowSynthetic: true
+    });
   }
 
   function isSpeaking() { return playing; }
@@ -104,6 +127,7 @@ const Voice = (() => {
   return {
     speak,
     speakCharacter,
+    readDialogue,
     setMuted,
     setVolume,
     isSpeaking,

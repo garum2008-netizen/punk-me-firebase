@@ -172,6 +172,7 @@ export function refreshGuide() {
   if (!el || !player) return;
   const c2 = document.getElementById("angelinaC2Host");
   if (c2 && !c2.hidden) {
+    window.AngelinaC2Guide?.setGoal?.(lineText(guideKey(player), player));
     el.hidden = true;
     return;
   }

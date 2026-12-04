@@ -111,6 +111,12 @@ function showDialog(speaker, lines, done) {
     if (title) title.textContent = speaker;
     if (body) {
       body.innerHTML = `<p class="story-line">${esc(L(lines[i]))}</p><button type="button" class="btn" id="msNext">${esc(L(book.ui.next))}</button>`;
+      const listen = document.createElement("button");
+      listen.type = "button";
+      listen.className = "btn secondary story-listen";
+      listen.textContent = window.t?.("dialog_listen") || "🔊 Listen";
+      listen.onclick = () => window.Voice?.readDialogue(speaker, L(lines[i]));
+      body.prepend(listen);
       body.querySelector("#msNext").onclick = () => {
         i += 1;
         paint();
