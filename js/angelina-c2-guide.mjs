@@ -65,6 +65,7 @@ async function speakLine(lineId, { replay = false } = {}) {
   window.AngelinaC2Host?.setEmotion?.(entry.emotion || "neutral");
   window.AngelinaC2Host?.setSubtitle?.(subtitle);
   refreshControls();
+  if (!replay && window.MissingSignal?.hasNarration?.()) return;
   if (textOnly || am?.getMuted?.() || !am?.playLine || document.body.classList.contains("ms-cold-open")) return;
   if (!(await (unlocked || am.unlockAudio?.())) || id !== requestId) return;
   am.stopSpeech();
@@ -154,6 +155,7 @@ export function initAngelinaC2Guide() {
     onTalkRazor: () => window.Chapter1?.refreshGuide?.(),
     onDiscovery,
     setGoal,
+    isTextOnly: () => textOnly,
     skip: () => window.AudioManager?.stopSpeech?.(),
     speakLine,
     get currentLineId() { return currentLineId; },

@@ -7,6 +7,7 @@ const PLAY_ID = "ms-signal";
 let book = null;
 let coldTimer = 0;
 let coldStarted = false;
+let narratedObjective = "";
 
 function player() {
   return window.me;
@@ -83,6 +84,7 @@ export function blockedPortal() {
 }
 
 function hideDialog() {
+  window.Voice?.stop?.();
   const dlg = document.getElementById("storyDialog");
   if (!dlg) return;
   dlg.classList.remove("active");
@@ -108,14 +110,25 @@ function showDialog(speaker, lines, done) {
       done();
       return;
     }
-    if (title) title.textContent = speaker;
+    if (title) {
+      const voices = {
+        angelina: { ru: "Ангелина", en: "Angelina", da: "Angelina" },
+        you: { ru: "Мысли героя", en: "Your thoughts", da: "Dine tanker" },
+        razor: { ru: "Рейзор", en: "Razor", da: "Razor" },
+        spark: { ru: "Искра", en: "Spark", da: "Gnist" },
+        radio: { ru: "Радио", en: "Radio", da: "Radio" }
+      };
+      title.textContent = L(voices[speaker]) || window.tNpcName?.(speaker) || speaker;
+    }
     if (body) {
       body.innerHTML = `<p class="story-line">${esc(L(lines[i]))}</p><button type="button" class="btn" id="msNext">${esc(L(book.ui.next))}</button>`;
       const listen = document.createElement("button");
       listen.type = "button";
       listen.className = "btn secondary story-listen";
       listen.textContent = window.t?.("dialog_listen") || "🔊 Listen";
-      listen.onclick = () => window.Voice?.readDialogue(speaker, L(lines[i]));
+      const line = L(lines[i]);
+      listen.onclick = () => window.Voice?.readDialogue(speaker, line, { replay: true });
+      void window.Voice?.readDialogue(speaker, line);
       body.prepend(listen);
       body.querySelector("#msNext").onclick = () => {
         i += 1;
@@ -267,8 +280,23 @@ export function refresh() {
     return;
   }
   el.hidden = false;
-  const choices = node.kind === "symbols" ? node.choices : node.choices;
+  const choices = node.choices;
+  const objective = L(node.objective);
   el.innerHTML = `<b>PUNK ME</b><span class="angelina-line">${esc(L(node.objective))}</span><span class="angelina-hint">${esc(L(book.ui.controls))}</span>`;
+  if (objective) {
+    const sayObjective = replay => window.Voice?.readDialogue("angelina", objective, { group: "narration", replay });
+    const listen = document.createElement("button");
+    listen.type = "button";
+    listen.className = "btn secondary story-listen";
+    listen.textContent = window.t?.("dialog_listen") || "🔊 Listen";
+    listen.onclick = () => sayObjective(true);
+    el.appendChild(listen);
+    const key = [bag().step, lang()].join(":");
+    if (key !== narratedObjective) {
+      narratedObjective = key;
+      void sayObjective(false);
+    }
+  }
   if (node.action && node.kind !== "duel") {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -500,6 +528,7 @@ if (typeof window !== "undefined" && !new URLSearchParams(location.search).has("
 if (typeof window !== "undefined") {
   window.MissingSignal = {
     owns,
+    hasNarration: () => owns() && !!step()?.objective && bag().step !== "cold",
     boot,
     refresh,
     handleInteract,

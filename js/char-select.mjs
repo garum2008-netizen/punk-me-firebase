@@ -4,7 +4,7 @@ import {
   getTemplateForCharacter,
   createCc0Actor
 } from "./world/meshy-punk.mjs";
-import { updateProcedural } from "./character-rig.mjs";
+import { updateProcedural } from "./character-rig.mjs?v=house13-scene-life-1";
 import { attachAvatarLook } from "./avatar-mesh.mjs";
 import { presetFor, HAIR, HAIR_STYLES, SKINS, JACKETS, ACCESSORIES, CYBER_BLUE, WARM_CREW, isCyberBlue } from "./avatar-look.mjs";
 

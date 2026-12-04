@@ -94,6 +94,8 @@ export function createAudioManager() {
   let musicB = null;
   let musicActive = "a";
   let currentMusicKey = null;
+  let musicTimer = 0;
+  let musicRequest = 0;
   let ducking = false;
   let limiter = null;
   let outputBus = null;
@@ -365,8 +367,8 @@ export function createAudioManager() {
     slot.source = null;
   }
 
-  async function startMusicOnSlot(slot, bucket, fadeIn) {
-    const url = musicUrl(bucket);
+  async function startMusicOnSlot(slot, bucket, fadeIn, request, jukebox) {
+    const url = jukebox ? musicUrl(bucket) : "assets/audio/voice/intro/missing-signal-music.mp3";
     let buf;
     try {
       buf = await decodeUrl(url);
@@ -374,30 +376,46 @@ export function createAudioManager() {
       console.warn("music load failed", bucket, e);
       return;
     }
+    if (request !== musicRequest) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.loop = true;
+    src.loop = jukebox;
     const g = ctx.createGain();
-    g.gain.value = fadeIn ? 0 : 1;
+    const target = jukebox ? 1 : 0.58;
+    g.gain.value = fadeIn ? 0 : target;
     src.connect(g);
     g.connect(channel.music.gain);
     src.start();
     if (fadeIn) {
       const t = ctx.currentTime;
-      g.gain.linearRampToValueAtTime(1, t + CROSSFADE_SEC);
+      g.gain.linearRampToValueAtTime(target, t + CROSSFADE_SEC);
     }
     slot.source = src;
     slot.gain = g;
+    src.onended = () => {
+      src.disconnect();
+      g.disconnect();
+      if (slot.source !== src || request !== musicRequest || jukebox) return;
+      slot.source = null;
+      musicTimer = setTimeout(() => {
+        musicTimer = 0;
+        if (request === musicRequest) void startMusicOnSlot(slot, bucket, true, request, false);
+      }, 42000);
+    };
   }
 
-  async function setLocationMusic(locOrBucket) {
+  async function setLocationMusic(locOrBucket, { jukebox = false } = {}) {
     if (!unlocked) return;
     if (!ensureGraph()) return;
     const bucket = MUSIC_BUCKETS.has(locOrBucket)
       ? locOrBucket
       : LOC_TO_MUSIC[locOrBucket] || "home";
-    if (bucket === currentMusicKey && (musicA?.source || musicB?.source)) return;
-    currentMusicKey = bucket;
+    const key = jukebox ? "jukebox:" + bucket : "ambient";
+    if (key === currentMusicKey && (musicA?.source || musicB?.source || musicTimer)) return;
+    currentMusicKey = key;
+    clearTimeout(musicTimer);
+    musicTimer = 0;
+    const request = ++musicRequest;
 
     if (!musicA) musicA = { source: null, gain: null };
     if (!musicB) musicB = { source: null, gain: null };
@@ -406,7 +424,8 @@ export function createAudioManager() {
     const outgoing = musicActive === "a" ? musicA : musicB;
     musicActive = musicActive === "a" ? "b" : "a";
 
-    await startMusicOnSlot(incoming, bucket, true);
+    await startMusicOnSlot(incoming, bucket, true, request, jukebox);
+    if (request !== musicRequest) return;
 
     if (outgoing?.source && outgoing.gain) {
       const t = ctx.currentTime;
@@ -473,7 +492,7 @@ export function createAudioManager() {
     if (!ensureGraph()) return;
     const url = `assets/audio/sfx/${name}.${ext()}`;
     try {
-      const buf = await decodeUrl(url);
+      const buf = url ? await decodeUrl(url) : null;
       if (activeSpeech?.token !== token) return handle;
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -532,7 +551,8 @@ export function createAudioManager() {
       id: job.id,
       subtitle: job.subtitle || "",
       lang: langKey(job.lang),
-      characterId: job.characterId || null
+      characterId: job.characterId || null,
+      group: job.group
     };
     emitLineEvent("onLineStart", detail);
 
@@ -554,24 +574,31 @@ export function createAudioManager() {
     }
 
     rampDuck(true);
-    const url = job.url || resolveLineUrl(job.id, job.lang, job.characterId);
+    const url = job.url === null ? null : job.url || resolveLineUrl(job.id, job.lang, job.characterId);
     let played = false;
     try {
       const buf = await decodeUrl(url);
       if (activeSpeech?.token !== token) return handle;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      if (speechAnalyser) {
-        src.connect(speechAnalyser);
-        speechAnalyser.connect(channel.speech.gain);
-      } else {
-        src.connect(channel.speech.gain);
+      if (buf) {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        if (speechAnalyser) {
+          src.connect(speechAnalyser);
+          speechAnalyser.connect(channel.speech.gain);
+        } else {
+          src.connect(channel.speech.gain);
+        }
+        src.onended = () => finishSpeechLine(handle, detail);
+        if (job.segment) {
+          const [offset, duration] = job.segment;
+          src.start(0, offset, Math.min(duration, buf.duration - offset));
+        } else {
+          src.start();
+        }
+        activeSpeech.audio = src;
+        startSpeechMeter();
+        played = true;
       }
-      src.onended = () => finishSpeechLine(handle, detail);
-      src.start();
-      activeSpeech.audio = src;
-      startSpeechMeter();
-      played = true;
     } catch (e) {
       played = false;
     }
@@ -582,7 +609,13 @@ export function createAudioManager() {
       u.lang = langKey(job.lang) === "da" ? "da-DK" : langKey(job.lang) === "ru" ? "ru-RU" : "en-US";
       const voices = window.speechSynthesis.getVoices();
       const match = voices.find(v => (v.lang || "").toLowerCase().startsWith(langKey(job.lang)));
-      if (match) u.voice = match;
+      if (!match) {
+        activeSpeech.timeout = setTimeout(() => finishSpeechLine(handle, detail), subtitleDurationMs(job.subtitle));
+        return handle;
+      }
+      u.voice = match;
+      u.pitch = job.pitch;
+      u.rate = job.rate;
       u.volume = settings.speech;
       u.onend = () => finishSpeechLine(handle, detail);
       u.onerror = () => finishSpeechLine(handle, detail);
@@ -605,6 +638,10 @@ export function createAudioManager() {
       lang: opts.lang,
       characterId: opts.characterId || null,
       url: opts.url,
+      segment: opts.segment,
+      pitch: opts.pitch || 1,
+      rate: opts.rate || 1,
+      group: opts.group,
       allowSynthetic: opts.allowSynthetic === true,
       onEnd: opts.onEnd
     };
@@ -614,8 +651,15 @@ export function createAudioManager() {
     return handle;
   }
 
-  function stopSpeech() {
-    speechQueue.length = 0;
+  function stopSpeech(group) {
+    if (group) {
+      for (let i = speechQueue.length - 1; i >= 0; i--) {
+        if (speechQueue[i].group === group) speechQueue.splice(i, 1);
+      }
+      if (activeSpeech?.detail.group !== group) return;
+    } else {
+      speechQueue.length = 0;
+    }
     speechToken++;
     if (activeSpeech) {
       const detail = activeSpeech.detail || { id: "", subtitle: "", lang: langKey() };
@@ -624,6 +668,7 @@ export function createAudioManager() {
       stopSpeechMeter();
       emitLineEvent("onLineEnd", detail);
       activeSpeech = null;
+      if (group) drainSpeechQueue();
     }
   }
 

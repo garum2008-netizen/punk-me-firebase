@@ -7,7 +7,7 @@ let state = {
   cemetery: null,
   duel: null,
   fetch: null,
-  decor: { mode: false, ghost: null, group: null, pick: "sofa", tool: "place", rot: 0, selected: null, keyHandler: null },
+  decor: { mode: false, ghost: null, group: null, pick: "sofa", tool: "place", status: "", rot: 0, selected: null, keyHandler: null },
   jukeboxTrack: 0
 };
 
@@ -392,6 +392,7 @@ function startDuel3D(nid, opts = {}) {
     npcCd: 0,
     plBlock: 0,
     trail: null,
+    opponentTrail: null,
     flashPl: 0,
     flashNpc: 0,
     plLunge: 0,
@@ -427,6 +428,7 @@ function stopDuel3D(win) {
   const d = state.duel;
   const wasTraining = d?.training;
   disposeChainTrail(d?.trail);
+  disposeChainTrail(d?.opponentTrail);
   state.duel = null;
   restoreDuelOccluders();
   document.getElementById("duel3dHud")?.classList.add("hidden");
@@ -447,10 +449,10 @@ function stopDuel3D(win) {
   else window._duel3dEnd?.(win);
 }
 
-function spawnChainTrail(ctx, fromX, fromZ, toX, toZ) {
+function spawnChainTrail(ctx, fromX, fromZ, toX, toZ, opponent = false) {
   const links = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
-    color: 0xbbfaff, emissive: 0x00bcee, emissiveIntensity: 1.05,
+    color: opponent ? 0xffc28f : 0xbbfaff, emissive: opponent ? 0xff6a4e : 0x00bcee, emissiveIntensity: 1.05,
     metalness: 0.6, roughness: 0.4, transparent: true
   });
   const geometry = new THREE.TorusGeometry(0.115, 0.028, 8, 14);
@@ -625,6 +627,10 @@ function tickDuel(dt, ctx) {
     disposeChainTrail(d.trail);
     d.trail = null;
   }
+  if (d.opponentTrail && !progressChainTrail(d.opponentTrail, dt)) {
+    disposeChainTrail(d.opponentTrail);
+    d.opponentTrail = null;
+  }
   [pl, npc].forEach(a => {
     if (a._hitFlash > 0) {
       a._hitFlash -= dt;
@@ -688,6 +694,9 @@ function tickDuel(dt, ctx) {
     if (d.tell <= 0) {
       hud?.classList.remove("duel-tell");
       const answered = d.dodgeT > 0 || d.plBlock > 0;
+      disposeChainTrail(d.opponentTrail);
+      d.opponentTrail = spawnChainTrail(ctx, npc.wx, npc.wz, pl.wx, pl.wz, true);
+      fadeEmote(npc, "interact");
       if (!answered && !d.training) {
         d.plHp -= 10;
         flashActor(pl, 0.11);
@@ -705,6 +714,10 @@ function tickDuel(dt, ctx) {
         : (document.documentElement.lang === "da" ? "Han svinger!" : document.documentElement.lang === "en" ? "He winds up!" : "Он замахивается!");
     }
     d.npcLunge = 0.28;
+    if (!d.storyTell) {
+      disposeChainTrail(d.opponentTrail);
+      d.opponentTrail = spawnChainTrail(ctx, npc.wx, npc.wz, pl.wx, pl.wz, true);
+    }
     if (!d.storyTell && d.dodgeT <= 0 && d.plBlock <= 0) {
       let dmg = 8 + Math.floor(Math.random() * 6);
       if (d.plBlock > 0) dmg = Math.floor(dmg * 0.25);
@@ -738,6 +751,7 @@ function tickDuel(dt, ctx) {
 }
 
 function fadeEmote(actor, name) {
+  if (actor && name === "interact") actor._gestureUntil = performance.now() + 370;
   if (actor?.actions?.[name]) {
     actor.actions[name].reset().fadeIn(0.08).play();
   }
@@ -906,15 +920,51 @@ function paintDecorToolbar() {
       clearDecorSelection();
       state.decor.tool = "place";
       setDecorPick(item.id);
+      placeDecorNearPlayer(item);
     }, state.decor.tool === "place" && state.decor.pick === item.id)
   ), ...["move", "remove"].map((tool, i) => button(labels[i], () => {
     clearDecorSelection();
+    state.decor.status = "";
     state.decor.tool = tool;
     if (state.decor.ghost) state.decor.ghost.visible = false;
     paintDecorToolbar();
   }, state.decor.tool === tool)),
   button(labels[2], () => handleDecorKey("r")),
   button(labels[3], () => window.toggleRoomDecor?.()));
+  const status = document.createElement("p");
+  status.className = "room-build-status";
+  status.setAttribute("role", "status");
+  status.textContent = state.decor.status;
+  toolbar.append(status);
+}
+
+function placeDecorNearPlayer(item) {
+  const ctx = ctxGet?.();
+  const player = ctx?.actors?.get("player");
+  if (!player || !ctx?.bounds) return;
+  const yaw = player.group.rotation.y;
+  const shapes = [[2, 0], [2, -1.5], [2, 1.5], [3.1, 0], [1.4, -2.35], [1.4, 2.35], [-1.8, 0]];
+  const spots = shapes.map(([forward, side]) => ({
+    x: Math.round((player.wx + Math.sin(yaw) * forward + Math.cos(yaw) * side) * 2) / 2,
+    z: Math.round((player.wz + Math.cos(yaw) * forward - Math.sin(yaw) * side) * 2) / 2
+  }));
+  const items = loadDecor();
+  const { minX, maxX, minZ, maxZ } = ctx.bounds;
+  const spot = spots.find(({ x, z }) =>
+    x > minX + 0.85 && x < maxX - 0.85 && z > minZ + 0.85 && z < maxZ - 0.85 &&
+    !ctx.isBlockedAt?.(x, z) && ctx.canBuildAt?.(x, z) !== false &&
+    !items.some(candidate => Math.hypot(candidate.x - x, candidate.z - z) < 1));
+  const lang = window.getLanguage?.() || "ru";
+  const label = DECOR_LABELS[lang]?.[FURNITURE_CATALOG.indexOf(item)] || item.label;
+  const text = {
+    ru: [`${label}: поставлено`, "Подойди к свободному месту", "В комнате уже 12 предметов"],
+    en: [`${label} placed`, "Walk to a clear space", "The room already has 12 items"],
+    da: [`${label} placeret`, "Gå hen til et ledigt sted", "Der er allerede 12 ting i værelset"]
+  }[lang];
+  const placed = spot && placeDecorAt(spot.x, spot.z, item.id);
+  state.decor.status = text[placed ? 0 : items.length >= 12 ? 2 : 1];
+  paintDecorToolbar();
+  if (placed) window.AudioManager?.playSfx?.("interact");
 }
 
 function clearDecorSelection() {
@@ -924,9 +974,11 @@ function clearDecorSelection() {
 
 function setDecorMode(on) {
   state.decor.mode = on;
+  document.body.classList.toggle("room-building", on);
   if (!on) {
     clearDecorSelection();
     state.decor.tool = "place";
+    state.decor.status = "";
   }
   paintDecorToolbar();
   const ctx = ctxGet?.();
@@ -1090,7 +1142,7 @@ function playJukeboxTrack(track) {
   const buckets = ["street", "city", "roof"];
   const bucket = buckets[track] || buckets[0];
   window.AudioManager?.unlockAudio?.();
-  window.AudioManager?.setLocationMusic?.(bucket);
+  window.AudioManager?.setLocationMusic?.(bucket, { jukebox: true });
   window.AudioManager?.playSfx?.("ui_click");
 }
 

@@ -1,16 +1,19 @@
 import * as THREE from "three";
 
 const LABELS = {
-  ru: ["Открыть холодильник", "Закрыть холодильник", "Взять продукты", "Взять кастрюлю", "Поставить кастрюлю", "Приготовить суп", "Взять суп", "Поесть", "Взять кофе", "Пить кофе", "Сесть", "Лечь", "Спать", "Встать", "Готовится…", "Готово", "Строить"],
-  en: ["Open fridge", "Close fridge", "Take ingredients", "Pick up pot", "Put pot on stove", "Cook soup", "Take soup", "Eat", "Take coffee", "Drink coffee", "Sit", "Lie down", "Sleep", "Get up", "Cooking…", "Ready", "Build"],
-  da: ["Åbn køleskab", "Luk køleskab", "Tag ingredienser", "Tag gryden", "Sæt gryden på komfuret", "Lav suppe", "Tag suppen", "Spis", "Tag kaffe", "Drik kaffe", "Sæt dig", "Læg dig", "Sov", "Rejs dig", "Tilbereder…", "Klar", "Byg"]
+  ru: ["Открыть холодильник", "Закрыть холодильник", "Взять продукты", "Взять кастрюлю", "Поставить кастрюлю", "Приготовить суп", "Взять суп", "Поесть", "Взять кофе", "Пить кофе", "Сесть", "Лечь", "Спать", "Встать", "Готовится…", "Готово", "Строить", "Учиться", "Читаю…", "Урок завершён · +15 XP", "Открыть лавку", "Посмотреть работу", "Спит…", "Помахать"],
+  en: ["Open fridge", "Close fridge", "Take ingredients", "Pick up pot", "Put pot on stove", "Cook soup", "Take soup", "Eat", "Take coffee", "Drink coffee", "Sit", "Lie down", "Sleep", "Get up", "Cooking…", "Ready", "Build", "Study", "Reading…", "Lesson complete · +15 XP", "Open shop", "Look for work", "Sleeping…", "Wave"],
+  da: ["Åbn køleskab", "Luk køleskab", "Tag ingredienser", "Tag gryden", "Sæt gryden på komfuret", "Lav suppe", "Tag suppen", "Spis", "Tag kaffe", "Drik kaffe", "Sæt dig", "Læg dig", "Sov", "Rejs dig", "Tilbereder…", "Klar", "Byg", "Studér", "Læser…", "Lektion fuldført · +15 XP", "Åbn butikken", "Find arbejde", "Sover…", "Vink"]
 };
-const KEYS = ["open", "close", "ingredients", "pot", "place", "cook", "take", "eat", "coffee", "drink", "sit", "lie", "sleep", "stand", "cooking", "ready", "build"];
+const KEYS = ["open", "close", "ingredients", "pot", "place", "cook", "take", "eat", "coffee", "drink", "sit", "lie", "sleep", "stand", "cooking", "ready", "build", "study", "studying", "studied", "shop", "work", "sleeping", "wave"];
 const DEFAULT_CHAIR = { x: 0.85, y: 0.56, z: 1.16, yaw: Math.PI };
 const BED = { x: -3, y: 0.49, z: 2.2, yaw: Math.PI / 2 };
 const FRIDGE = { x: -4.35, z: -4.05 };
 const POT = { x: 2.1, y: 0.91, z: -4.06 };
 const STOVE = { x: -0.35, y: 0.96, z: -3.95 };
+const DESK_SEAT = { x: 3.2, y: 0.53, z: -0.02, yaw: Math.PI };
+const STREET_SHOP = { x: -5.8, z: -4.25 };
+const WORK_BOARD = { x: 5.2, z: -2.6 };
 const COFFEE = { x: 2.85, y: 0.91, z: -4.07 };
 const objects = {};
 const handMesh = new THREE.Group();
@@ -78,6 +81,22 @@ function performGesture(kind) {
   gesture = { kind, until: performance.now() + (kind === "drink" || kind === "eat" ? 1100 : 550) };
 }
 
+function labelFor(key) {
+  const lang = window.getLanguage?.() || "ru";
+  return (LABELS[lang] || LABELS.en)[KEYS.indexOf(key)];
+}
+
+function finishStudy() {
+  const player = window.me;
+  if (!player?.stats || player.stats.studyLesson) return;
+  player.stats.studyLesson = true;
+  player.xp = (player.xp || 0) + 15;
+  const xp = document.getElementById("xp");
+  if (xp) xp.textContent = player.xp;
+  window.saveMe?.();
+  (window.toast || (() => {}))(labelFor("studied"));
+}
+
 function getUp() {
   for (const [bone, rest] of pose?.bones || []) bone.rotation.x = rest;
   pose = null;
@@ -95,16 +114,27 @@ export function cancelHomePose() {
 function choices() {
   if (!actor || window.me?._decorMode || window.__punkIsCleanCapture?.()) return [];
   if (pose) {
-    return pose.kind === "lie"
-      ? [["stand", getUp], ["sleep", () => { pose.kind = "sleep"; }]]
-      : [["stand", getUp]];
+    if (pose.kind === "lie") return [["stand", getUp], ["sleep", () => { pose.kind = "sleep"; }]];
+    if (pose.kind === "study" && pose.finishAt) return [["stand", getUp], ["studying", null]];
+    if (pose.kind === "sleep") return [["stand", getUp], ["sleeping", null]];
+    return [["stand", getUp]];
   }
   if (loc === "room") {
     const list = [];
     if (nearby(BED, 1.85)) list.push(["lie", () => { pose = { ...BED, kind: "lie" }; }]);
+    if (nearby(DESK_SEAT, 1.25)) list.push(["study", () => {
+      pose = { ...DESK_SEAT, kind: "study", finishAt: performance.now() + 5200 };
+    }]);
     list.push(["build", () => window.toggleRoomDecor?.()]);
     return list;
   }
+  if (loc === "street") {
+    const list = [];
+    if (nearby(STREET_SHOP, 1.65)) list.push(["shop", () => window.openModal?.("shopModal")]);
+    list.push(["wave", () => { actor._gestureUntil = performance.now() + 1550; }]);
+    return list;
+  }
+  if (loc === "city" && nearby(WORK_BOARD, 1.65)) return [["work", () => window.openJobPanel?.()]];
   if (loc !== "kitchen") return [];
   const list = [];
   if (carrying === "soup") list.push(["eat", () => { performGesture("eat"); carrying = ""; meal = "empty"; }]);
@@ -154,7 +184,7 @@ function paintActions() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn secondary";
-    btn.textContent = (LABELS[lang] || LABELS.en)[KEYS.indexOf(id)];
+    btn.textContent = labelFor(id);
     btn.disabled = !action;
     btn.onclick = () => actions[index]?.[1]?.();
     return btn;
@@ -162,7 +192,7 @@ function paintActions() {
 }
 
 export function useHomeAction() {
-  const choice = choices().find(([id, action]) => id !== "build" && action);
+  const choice = choices().find(([id, action]) => id !== "build" && id !== "wave" && action);
   if (!choice) return false;
   choice[1]();
   return true;
@@ -210,7 +240,7 @@ function updateCarry(now) {
 function updatePose(dt) {
   if (!pose || !actor) return;
   actor.group.rotation.y = pose.yaw;
-  if (pose.kind === "sit") {
+  if (pose.kind === "sit" || pose.kind === "study") {
     actor.group.position.set(pose.x, pose.y - 0.56, pose.z);
     const bends = { LeftUpLeg: -1.35, RightUpLeg: -1.35, LeftLeg: 1.35, RightLeg: 1.35 };
     if (pose.actor !== actor) {
@@ -224,15 +254,23 @@ function updatePose(dt) {
     }
     pose.blend = THREE.MathUtils.damp(pose.blend || 0, 1, EASE, dt);
     for (const [bone, rest, bend] of pose.bones) bone.rotation.x = rest + bend * pose.blend;
+    const rig = actor._proc;
+    if (pose.kind === "study" && rig?.bones?.head) {
+      rig.bones.head.rotation.x = rig.rest.headX + 0.19 + Math.sin(performance.now() * 0.002) * 0.06;
+    }
   } else {
     actor.group.position.set(pose.x + 0.85, pose.y + 0.14, pose.z);
-    actor.group.rotation.x = -Math.PI / 2;
+    actor.group.rotation.x = -Math.PI / 2 + (pose.kind === "sleep" ? Math.sin(performance.now() * 0.002) * 0.012 : 0);
   }
 }
 
 export function tickHomeActions(dt, player) {
   actor = player;
   const now = performance.now();
+  if (pose?.kind === "study" && pose.finishAt && now >= pose.finishAt) {
+    pose.finishAt = 0;
+    finishStudy();
+  }
   if (gesture && gesture.until <= now) gesture = null;
   if (meal === "cooking" && mealReadyAt <= now) meal = "ready";
   if (loc === "kitchen") updateKitchen(dt);

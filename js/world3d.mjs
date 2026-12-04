@@ -12,8 +12,8 @@ import {
   moveWithCollision,
   findClearSpawn,
   pointInsideCollider
-} from "./world/locations.mjs";
-import { updateProcedural, markActorVisibleWhenReady } from "./character-rig.mjs";
+} from "./world/locations.mjs?v=house13-scene-life-1";
+import { updateProcedural, markActorVisibleWhenReady } from "./character-rig.mjs?v=house13-scene-life-1";
 import { attachAvatarLook, readAvatarLook } from "./avatar-mesh.mjs";
 import { isCyberBlue } from "./avatar-look.mjs";
 import { buildFurnitureMesh } from "./world/room-furniture-catalog.mjs";
@@ -27,7 +27,7 @@ import {
 } from "./world/meshy-punk.mjs";
 import { createAtmospherePipeline, renderAtmosphere } from "./world/atmosphere.mjs";
 import { loadPunkDogTemplate, createMeshyDog, updateMeshyDogAnim } from "./world/meshy-dog.mjs";
-import { resetHomeActions, tickHomeActions, cancelHomePose, useHomeAction } from "./world/home-actions.mjs";
+import { resetHomeActions, tickHomeActions, cancelHomePose, useHomeAction } from "./world/home-actions.mjs?v=house13-scene-life-1";
 import { pulseScene } from "./world/location-enrich.mjs";
 import {
   bindGameplayToWorld3D,
@@ -35,7 +35,7 @@ import {
   onGameplayLocationChanged,
   tickGameplayV21,
   isDuelActive
-} from "./world/gameplay-v21.mjs";
+} from "./world/gameplay-v21.mjs?v=house13-scene-life-1";
 import {
   ensureMarkerRoot,
   setQuestMarkerTarget,
@@ -44,7 +44,7 @@ import {
 } from "./world/quest-markers.mjs";
 import { initTouchControls } from "./touch-controls.mjs";
 import { buildHangoutVisual } from "./world/construction-hangout.mjs";
-import { tickStory } from "./story/story-engine.mjs";
+import { tickStory } from "./story/story-engine.mjs?v=house13-scene-life-1";
 import {
   getInputState,
   consumeJump,
@@ -480,6 +480,8 @@ function rebuildLocation(locId) {
   if (car) { scene.remove(car.group); car = null; }
   guideTarget = null;
   currentLoc = locId;
+  const locationTitle = document.getElementById("locTitle");
+  if (locationTitle) locationTitle.dataset.sceneCard = locId;
   const built = buildLocationScene(locId, texLoader);
   locationRoot = built.root;
   resetHomeActions(locId, locationRoot);
@@ -608,25 +610,36 @@ function ensureAngelina(playerActor) {
 
 function updateAngelinaFollow(dt, pl) {
   const guide = actors.get("angelina");
-  if (!guide || !pl) return;
+  if (!guide || !pl || !bounds || isDuelActive()) return;
+  const isTalking = talkingIds.has("angelina");
   const yaw = pl.group.rotation.y;
-  const tx = pl.wx - Math.sin(yaw) * 1.7 + Math.cos(yaw) * 1.35;
-  const tz = pl.wz - Math.cos(yaw) * 1.7 - Math.sin(yaw) * 1.35;
-  const tgt = clampWorld(tx, tz);
-  const lerp = Math.min(1, dt * 6.5);
-  guide.wx += (tgt.x - guide.wx) * lerp;
-  guide.wz += (tgt.z - guide.wz) * lerp;
-  guide.group.position.set(guide.wx, 0, guide.wz);
-  const move = Math.hypot(tgt.x - guide.wx, tgt.z - guide.wz);
-  const following = move > 0.08 || (pl._spd || 0) > 0.2;
-  if (following) {
-    const ty = Math.atan2(pl.wx - guide.wx, pl.wz - guide.wz);
-    let diff = ty - guide.group.rotation.y;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    guide.group.rotation.y += diff * Math.min(1, dt * 8);
+  const separation = Math.hypot(pl.wx - guide.wx, pl.wz - guide.wz);
+  // Pause next to the player during narration instead of sliding through the scene.
+  const follow = !isTalking || separation > 4.2;
+  const tx = pl.wx - Math.sin(yaw) * 1.55 + Math.cos(yaw) * 1.25;
+  const tz = pl.wz - Math.cos(yaw) * 1.55 - Math.sin(yaw) * 1.25;
+  const goal = clampWorld(tx, tz);
+  const dx = goal.x - guide.wx;
+  const dz = goal.z - guide.wz;
+  const distance = Math.hypot(dx, dz);
+  const speed = distance > 4 ? 3.8 : 2;
+  const step = follow && distance > 0.32 ? Math.min(speed * dt, distance) : 0;
+  let actual = 0;
+  if (step > 0) {
+    const next = moveWithCollision(guide.wx, guide.wz, dx * step / distance,
+      dz * step / distance, bounds, furnitureColliders, 0.33);
+    actual = Math.hypot(next.x - guide.wx, next.z - guide.wz);
+    guide.wx = next.x;
+    guide.wz = next.z;
+    guide.group.position.set(next.x, 0, next.z);
   }
-  fadeTo(guide, following ? "walk" : "idle");
+  const moving = actual > 0.004;
+  const heading = moving ? Math.atan2(dx, dz) : Math.atan2(pl.wx - guide.wx, pl.wz - guide.wz);
+  const angle = heading - guide.group.rotation.y;
+  guide.group.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * Math.min(1, dt * 6);
+  guide._locoSpeed = dt ? actual / dt : 0;
+  fadeTo(guide, moving ? guide._locoSpeed > 2.65 ? "run" : "walk" : "idle");
+  updateLocomotionTimeScale(guide);
 }
 
 function spawnParticles(locId) {
@@ -1250,9 +1263,17 @@ function updateThirdPersonCamera(dt = lastCameraDt) {
 }
 
 function tickNpcPatrols(dt) {
+  if (isDuelActive()) return;
   const pl = actors.get("player");
   actors.forEach((a, id) => {
     if (!id.startsWith("npc_")) return;
+    if (pl && talkingIds.has(id.slice(4))) {
+      const turn = Math.atan2(pl.wx - a.wx, pl.wz - a.wz) - a.group.rotation.y;
+      a.group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 5);
+      a._locoSpeed = 0;
+      fadeTo(a, "idle");
+      return;
+    }
     const greet = NPC_QUEST_GREET[currentLoc]?.[a.characterId];
     if (greet && pl) {
       const d = Math.hypot(pl.wx - a.wx, pl.wz - a.wz);
@@ -1292,10 +1313,11 @@ function tickNpcPatrols(dt) {
     const c = clampWorld(a.wx + ux * move, a.wz + uz * move);
     a.wx = c.x;
     a.wz = c.z;
-    a.group.rotation.y = Math.atan2(ux, uz);
+    const heading = Math.atan2(ux, uz) - a.group.rotation.y;
+    a.group.rotation.y += Math.atan2(Math.sin(heading), Math.cos(heading)) * Math.min(1, dt * 6);
     const spd = move / Math.max(dt, 0.001);
-    a._spd = spd;
-    fadeTo(a, spd > 1.15 ? "run" : "walk");
+    a._locoSpeed = a._spd = spd;
+    fadeTo(a, "walk");
     updateLocomotionTimeScale(a);
     a.group.position.x = a.wx;
     a.group.position.z = a.wz;
@@ -1324,7 +1346,7 @@ function processInput(dt) {
   const player = actors.get("player");
   if (!player || !bounds) return;
   const input = getInputState();
-  const step = (motionProbe || input.run ? 7.2 : 4.5) * LOCO_DT;
+  const step = (motionProbe || input.run ? 7.2 : 4.5) * (motionProbe ? LOCO_DT : dt);
   let mx = 0;
   let mz = 0;
   if (motionProbe) {
@@ -3034,7 +3056,9 @@ bindGameplayToWorld3D(api, () => ({
   currentLoc,
   hooks,
   camera,
-  car
+  car,
+  isBlockedAt: (x, z) => pointInsideCollider(x, z, furnitureColliders, 0.52),
+  canBuildAt: (x, z) => !PORTALS[currentLoc]?.some(p => Math.hypot(p.x - x, p.z - z) < p.r + 0.55)
 }));
 api.snapDialogueNpcShot = (npcId = "mohawk") => api.engageDialogueFraming(npcId, { live: false });
 window.World3D = api;
