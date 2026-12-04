@@ -27,6 +27,7 @@ import {
 } from "./world/meshy-punk.mjs";
 import { createAtmospherePipeline, renderAtmosphere } from "./world/atmosphere.mjs";
 import { loadPunkDogTemplate, createMeshyDog, updateMeshyDogAnim } from "./world/meshy-dog.mjs";
+import { resetHomeActions, tickHomeActions, cancelHomePose, useHomeAction } from "./world/home-actions.mjs";
 import { pulseScene } from "./world/location-enrich.mjs";
 import {
   bindGameplayToWorld3D,
@@ -481,6 +482,7 @@ function rebuildLocation(locId) {
   currentLoc = locId;
   const built = buildLocationScene(locId, texLoader);
   locationRoot = built.root;
+  resetHomeActions(locId, locationRoot);
   bounds = built.bounds;
   floorMesh = built.floor;
   scene.add(locationRoot);
@@ -1343,6 +1345,7 @@ function processInput(dt) {
     }
   }
   if (mx !== 0 || mz !== 0) {
+    cancelHomePose();
     const cols = furnitureColliders;
     const moved = moveWithCollision(player.wx, player.wz, mx, mz, bounds, cols, 0.42);
     const px = moved.x;
@@ -1365,10 +1368,12 @@ function processInput(dt) {
     updateLocomotionTimeScale(player);
   }
   if (consumeJump() && (player._onGround ?? true)) {
+    cancelHomePose();
     player._vy = 5.2;
     player._onGround = false;
   }
   if (consumeInteract()) {
+    if (useHomeAction()) return;
     window._lastInteract = true;
     hooks.onInteract?.();
   }
@@ -1661,7 +1666,7 @@ function onPointer(e) {
   const hit = hits.find(h => h.object.isMesh);
   if (hit && bounds) {
     if (window.me?._decorMode) {
-      if (api.decorPointerDown?.(hit.point.x, hit.point.z)) return;
+      if (api.decorPointerDown?.(hit.point.x, hit.point.z, raycaster)) return;
       window.decorPlaceAtWorld?.(hit.point.x, hit.point.z);
       return;
     }
@@ -1669,6 +1674,7 @@ function onPointer(e) {
       window.tryPlaceBuild?.(50, 50, { x: hit.point.x, z: hit.point.z });
       return;
     }
+    cancelHomePose();
     const g = worldToGameLoc(hit.point.x, hit.point.z, bounds);
     hooks.onMove?.(g.x, g.y);
   }
@@ -1752,6 +1758,7 @@ function loop() {
       car.wheels.forEach(w => { w.rotation.x += dt * 5 * car.dir; });
     }
   }
+  tickHomeActions(dt, pl);
   if (particles) particles.rotation.y += dt * 0.02;
   if (motionProbe && pl?.isPlayer) notePlayerMotion(pl);
   tickGameplayV21(dt, { actors, scene, locationRoot, bounds, currentLoc, hooks, camera });
@@ -2833,7 +2840,9 @@ const api = {
         new THREE.ConeGeometry(0.22, 0.35, 8),
         new THREE.MeshStandardMaterial({ color: 0xff00aa, emissive: 0xff0066, emissiveIntensity: 0.5 })
       );
-      h.position.set(0, 1.72, 0);
+      const head = pl._proc?.bones?.head;
+      const crown = head ? pl.group.worldToLocal(head.getWorldPosition(new THREE.Vector3())).y + 0.3 : 1.94;
+      h.position.set(0, crown, 0);
       heroCosmeticGroup.add(h);
     }
     if (collar) {

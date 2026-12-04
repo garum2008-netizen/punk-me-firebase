@@ -7,7 +7,7 @@ let state = {
   cemetery: null,
   duel: null,
   fetch: null,
-  decor: { mode: false, ghost: null, group: null, pick: "sofa", rot: 0, selected: null, keyHandler: null },
+  decor: { mode: false, ghost: null, group: null, pick: "sofa", tool: "place", rot: 0, selected: null, keyHandler: null },
   jukeboxTrack: 0
 };
 
@@ -46,6 +46,7 @@ export function bindGameplayToWorld3D(api, getCtx) {
   api.throwFetchBall = () => throwFetchBall();
   api.setDecorMode = on => setDecorMode(!!on);
   api.placeDecorAt = (wx, wz, type) => placeDecorAt(wx, wz, type);
+  api.refreshRoomBuildToolbar = paintDecorToolbar;
   api.getDecorPick = () => state.decor.pick;
   api.setDecorPick = id => setDecorPick(id);
   api.setDecorGhostAt = (wx, wz) => setDecorGhostAt(wx, wz);
@@ -75,7 +76,7 @@ export function bindGameplayToWorld3D(api, getCtx) {
     return true;
   };
   api.isGameplayActivityActive = isGameplayActivityActive;
-  api.decorPointerDown = (wx, wz) => decorPointerDown(wx, wz);
+  api.decorPointerDown = decorPointerDown;
   api.handleDecorKey = key => handleDecorKey(key);
   api.cycleJukebox = () => cycleJukebox();
   api.snapHeroForShop = bare => snapHeroCosmetics(!!bare);
@@ -90,6 +91,7 @@ export function endAllGameplayActivities() {
   document.getElementById("duel3dResult")?.classList.add("hidden");
   document.getElementById("fightOverlay")?.classList.remove("active");
   if (state.decor.mode) setDecorMode(false);
+  if (window.me) window.me._decorMode = false;
 }
 
 export function onGameplayLocationChanged(nextLocId, prevLocId) {
@@ -117,7 +119,7 @@ export function onGameplayLocationBuilt(locId, root, bounds) {
 
 function spawnDecorMesh(parent, item, idx) {
   const g = buildFurnitureMesh(item.type || "sofa");
-  g.position.set(item.x, 0, item.z);
+  g.position.set(item.x, item.y || 0, item.z);
   g.rotation.y = item.rot || 0;
   g.userData.decorIndex = idx;
   g.userData.decorType = item.type;
@@ -397,7 +399,22 @@ function startDuel3D(nid, opts = {}) {
     dodgeT: 0
   };
   document.getElementById("fightOverlay")?.classList.remove("active");
-  document.getElementById("duel3dHud")?.classList.remove("hidden");
+  const hud = document.getElementById("duel3dHud");
+  const controls = hud?.querySelector(".duel-3d-actions");
+  if (controls) {
+    let push = document.getElementById("duelPush");
+    if (!push) {
+      push = document.createElement("button");
+      push.type = "button";
+      push.className = "btn secondary";
+      push.id = "duelPush";
+      push.dataset.i18n = "duel_push";
+      push.onclick = () => { window._duelAttack = "push"; };
+      controls.children[0]?.after(push);
+    }
+    push.textContent = t("duel_push");
+  }
+  hud?.classList.remove("hidden");
   document.getElementById("duel3dResult")?.classList.add("hidden");
   return true;
 }
@@ -409,10 +426,7 @@ function ensureActorNpc(ctx, nid) {
 function stopDuel3D(win) {
   const d = state.duel;
   const wasTraining = d?.training;
-  if (d?.trail) {
-    d.trail.removeFromParent();
-    d.trail = null;
-  }
+  disposeChainTrail(d?.trail);
   state.duel = null;
   restoreDuelOccluders();
   document.getElementById("duel3dHud")?.classList.add("hidden");
@@ -434,23 +448,50 @@ function stopDuel3D(win) {
 }
 
 function spawnChainTrail(ctx, fromX, fromZ, toX, toZ) {
-  const g = new THREE.Group();
+  const links = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x00ffff,
-    emissive: 0x00ffff,
-    emissiveIntensity: 1.2,
-    transparent: true,
-    opacity: 0.85
+    color: 0xbbfaff, emissive: 0x00bcee, emissiveIntensity: 1.05,
+    metalness: 0.6, roughness: 0.4, transparent: true
   });
-  for (let i = 0; i < 6; i++) {
-    const seg = new THREE.Mesh(new THREE.TorusGeometry(0.14 - i * 0.015, 0.03, 6, 12), mat);
-    const t = i / 5;
-    seg.position.set(fromX + (toX - fromX) * t, 1.1 + Math.sin(t * 6) * 0.15, fromZ + (toZ - fromZ) * t);
-    seg.rotation.y = Math.atan2(toX - fromX, toZ - fromZ);
-    g.add(seg);
+  const geometry = new THREE.TorusGeometry(0.115, 0.028, 8, 14);
+  const reach = Math.hypot(toX - fromX, toZ - fromZ);
+  const yaw = Math.atan2(toX - fromX, toZ - fromZ);
+  links.position.set(fromX, 1.12, fromZ);
+  links.rotation.y = yaw;
+  links.userData.reach = reach;
+  links.userData.material = mat;
+  links.userData.geometry = geometry;
+  for (let i = 0; i < Math.min(20, Math.max(8, Math.ceil(reach / 0.15))); i++) {
+    const link = new THREE.Mesh(geometry, mat);
+    link.scale.set(0.68, 1.3, 1);
+    link.rotation.set(Math.PI / 2, i % 2 ? Math.PI / 2 : 0, 0);
+    links.add(link);
   }
-  ctx.scene.add(g);
-  return g;
+  ctx.scene.add(links);
+  progressChainTrail(links, 0.016);
+  return links;
+}
+
+function progressChainTrail(links, dt) {
+  const lifetime = 0.46;
+  const age = (links.userData.age || 0) + dt;
+  links.userData.age = age;
+  const flight = Math.min(1, age / 0.17);
+  const fade = Math.max(0, 1 - Math.max(0, age - 0.18) / (lifetime - 0.18));
+  links.userData.material.opacity = fade;
+  links.children.forEach((link, index) => {
+    const t = index / (links.children.length - 1);
+    const arc = Math.sin(Math.PI * t) * (1 - 0.7 * flight);
+    link.position.set(0.14 * (1 - t) + arc * 0.7, arc * 0.45, t * links.userData.reach * flight);
+  });
+  return age < lifetime;
+}
+
+function disposeChainTrail(links) {
+  if (!links) return;
+  links.removeFromParent();
+  links.userData.geometry.dispose();
+  links.userData.material.dispose();
 }
 
 function ensureHitMaterialSnap(mat) {
@@ -521,6 +562,7 @@ function prepareDuelCapturePose(nid = "razor") {
   d.npcCd = 999;
   d.plLunge = 0.26;
   d.npcLunge = 0;
+  disposeChainTrail(d.trail);
   d.trail = null;
   d.flashPl = 0;
   d.flashNpc = 0;
@@ -579,13 +621,9 @@ function tickDuel(dt, ctx) {
   d.dodgeT = Math.max(0, d.dodgeT - dt);
   d.flashPl = Math.max(0, d.flashPl - dt);
   d.flashNpc = Math.max(0, d.flashNpc - dt);
-  if (d.trail) {
-    d.trail.rotation.y += dt * 8;
-    d.trail.children.forEach(c => { c.material.opacity = Math.max(0, c.material.opacity - dt * 2.5); });
-    if (d.trail.children[0]?.material.opacity < 0.05) {
-      d.trail.removeFromParent();
-      d.trail = null;
-    }
+  if (d.trail && !progressChainTrail(d.trail, dt)) {
+    disposeChainTrail(d.trail);
+    d.trail = null;
   }
   [pl, npc].forEach(a => {
     if (a._hitFlash > 0) {
@@ -598,7 +636,13 @@ function tickDuel(dt, ctx) {
       window._duelAttack = false;
       d.cd = 0.35;
     } else {
-    const dmg = 12 + Math.floor(Math.random() * 8);
+    const chain = window._duelAttack !== "push";
+    if (!chain && Math.hypot(npc.wx - pl.wx, npc.wz - pl.wz) > 2.5) {
+      window._duelAttack = false;
+      d.cd = 0.25;
+      return;
+    }
+    const dmg = (chain ? 12 : 9) + Math.floor(Math.random() * 8);
     if (d.training) d.plHits += 1;
     else d.npcHp -= dmg;
     d.plLunge = 0.32;
@@ -611,7 +655,8 @@ function tickDuel(dt, ctx) {
     npc.wx -= (dx / len) * 0.55;
     npc.wz -= (dz / len) * 0.55;
     npc.group.position.set(npc.wx, 0, npc.wz);
-    d.trail = spawnChainTrail(ctx, pl.wx, pl.wz, npc.wx, npc.wz);
+    disposeChainTrail(d.trail);
+    d.trail = chain ? spawnChainTrail(ctx, pl.wx, pl.wz, npc.wx, npc.wz) : null;
     flashActor(npc, 0.11);
     d.flashNpc = 0.11;
     fadeEmote(pl, "interact");
@@ -782,6 +827,7 @@ function rebuildDecorGhost(ctx) {
     });
   });
   state.decor.ghost.rotation.y = state.decor.rot;
+  state.decor.ghost.visible = false;
   ctx.locationRoot.add(state.decor.ghost);
 }
 
@@ -790,6 +836,7 @@ function setDecorPick(id) {
   state.decor.pick = id;
   const ctx = ctxGet?.();
   if (state.decor.mode && ctx?.locationRoot) rebuildDecorGhost(ctx);
+  paintDecorToolbar();
 }
 
 function setDecorGhostAt(wx, wz) {
@@ -823,8 +870,65 @@ function setDecorGhostScreenCenter() {
   return setDecorGhostAt(hit.point.x, hit.point.z);
 }
 
+const DECOR_LABELS = {
+  ru: ["Диван", "Пуф", "Лампа", "Постер", "Ковёр", "Растение", "Стеллаж", "Гитара", "ТВ", "Кровать", "Неон", "Череп", "Блок"],
+  da: ["Sofa", "Sækkestol", "Lampe", "Plakat", "Tæppe", "Plante", "Reol", "Guitar", "TV", "Seng", "Neon", "Kranie", "Blok"]
+};
+
+function paintDecorToolbar() {
+  let toolbar = document.getElementById("roomBuildToolbar");
+  if (!toolbar && state.decor.mode) {
+    toolbar = document.createElement("div");
+    toolbar.id = "roomBuildToolbar";
+    toolbar.className = "room-build-toolbar";
+    document.body.append(toolbar);
+  }
+  if (!toolbar) return;
+  toolbar.hidden = !state.decor.mode;
+  if (toolbar.hidden) return;
+  const lang = window.getLanguage?.() || "ru";
+  const labels = {
+    ru: ["Переместить", "Разобрать", "Повернуть", "Готово"],
+    en: ["Move", "Remove", "Rotate", "Done"],
+    da: ["Flyt", "Fjern", "Drej", "Færdig"]
+  }[lang];
+  const button = (label, action, active) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn secondary";
+    btn.textContent = label;
+    if (active !== undefined) btn.setAttribute("aria-pressed", String(active));
+    btn.onclick = action;
+    return btn;
+  };
+  toolbar.replaceChildren(...FURNITURE_CATALOG.map((item, index) =>
+    button(DECOR_LABELS[lang]?.[index] || item.label, () => {
+      clearDecorSelection();
+      state.decor.tool = "place";
+      setDecorPick(item.id);
+    }, state.decor.tool === "place" && state.decor.pick === item.id)
+  ), ...["move", "remove"].map((tool, i) => button(labels[i], () => {
+    clearDecorSelection();
+    state.decor.tool = tool;
+    if (state.decor.ghost) state.decor.ghost.visible = false;
+    paintDecorToolbar();
+  }, state.decor.tool === tool)),
+  button(labels[2], () => handleDecorKey("r")),
+  button(labels[3], () => window.toggleRoomDecor?.()));
+}
+
+function clearDecorSelection() {
+  if (state.decor.selected) setDecorHighlight(state.decor.selected, false);
+  state.decor.selected = null;
+}
+
 function setDecorMode(on) {
   state.decor.mode = on;
+  if (!on) {
+    clearDecorSelection();
+    state.decor.tool = "place";
+  }
+  paintDecorToolbar();
   const ctx = ctxGet?.();
   if (!ctx?.locationRoot || ctx.currentLoc !== "room") return;
   if (on) {
@@ -836,8 +940,7 @@ function setDecorMode(on) {
       };
       window.addEventListener("keydown", state.decor.keyHandler);
     }
-    const label = FURNITURE_CATALOG.find(f => f.id === state.decor.pick)?.label || state.decor.pick;
-    setHud(`<b>${t("decor_mode_on")}</b> · ${label} · R rotate · [ ] catalog · Del remove`);
+
   } else {
     if (state.decor.ghost) {
       state.decor.ghost.removeFromParent();
@@ -866,7 +969,7 @@ function rayFloorFromEvent(e, ctx) {
 }
 
 function updateDecorGhostFromEvent(e) {
-  if (!state.decor.mode) return;
+  if (!state.decor.mode || state.decor.tool !== "place") return;
   const ctx = ctxGet?.();
   if (!ctx?.locationRoot || !state.decor.ghost) return;
   const pt = rayFloorFromEvent(e, ctx);
@@ -878,34 +981,48 @@ function updateDecorGhostFromEvent(e) {
     Math.round(pt.z / snap) * snap
   );
   state.decor.ghost.rotation.y = state.decor.rot;
+  state.decor.ghost.visible = true;
 }
 
-function decorPointerDown(wx, wz) {
-  if (!state.decor.mode) return false;
-  const ctx = ctxGet?.();
-  if (!ctx?.locationRoot) return false;
-  const rc = new THREE.Raycaster();
-  const from = ctx.camera.position.clone();
-  const to = new THREE.Vector3(wx, 0.1, wz);
-  rc.set(from, to.sub(from).normalize());
-  const hits = rc.intersectObject(state.decor.group, true);
-  const hit = hits.find(h => h.object.userData.decorItem || h.object.parent?.userData?.decorItem);
-  if (hit) {
-    let g = hit.object;
-    while (g.parent && !g.userData.decorIndex && g.parent !== state.decor.group) g = g.parent;
-    if (state.decor.selected) setDecorHighlight(state.decor.selected, false);
-    state.decor.selected = g.userData.decorItem ? g : g.parent;
-    setDecorHighlight(state.decor.selected, true);
+function decorPointerDown(wx, wz, raycaster) {
+  const decor = state.decor;
+  if (!decor.mode || !decor.group) return false;
+  const hit = raycaster?.intersectObject(decor.group, true)[0];
+  let item = hit?.object;
+  while (item && item.parent !== decor.group) item = item.parent;
+  if (item) {
+    if (decor.tool === "place" && decor.pick === "block" && item.userData.decorType === "block") {
+      const height = item.position.y + 0.5;
+      if (height <= 2) placeDecorAt(item.position.x, item.position.z, "block", height);
+      return true;
+    }
+    clearDecorSelection();
+    decor.selected = item;
+    if (decor.tool === "remove") handleDecorKey("Delete");
+    else setDecorHighlight(item, true);
     return true;
   }
-  return false;
+  if (decor.tool === "remove") return true;
+  if (decor.tool !== "move") return false;
+  if (!decor.selected) return true;
+  const stored = loadDecor();
+  const index = decor.selected.userData.decorIndex;
+  if (stored[index]) {
+    const x = Math.round(wx * 2) / 2;
+    const z = Math.round(wz * 2) / 2;
+    stored[index] = { ...stored[index], x, z, y: 0 };
+    saveDecor(stored);
+    decor.selected.position.set(x, 0, z);
+  }
+  clearDecorSelection();
+  return true;
 }
 
 function handleDecorKey(key) {
   if (!state.decor.mode) return;
   const k = key.toLowerCase();
   if (k === "r") {
-    state.decor.rot += Math.PI / 2;
+    state.decor.rot = ((state.decor.selected?.rotation.y ?? state.decor.rot) + Math.PI / 2) % (2 * Math.PI);
     if (state.decor.ghost) state.decor.ghost.rotation.y = state.decor.rot;
     if (state.decor.selected) {
       state.decor.selected.rotation.y = state.decor.rot;
@@ -914,28 +1031,27 @@ function handleDecorKey(key) {
       if (items[idx]) {
         items[idx].rot = state.decor.rot;
         saveDecor(items);
-  window.StoryEngine?.fireStoryEvent?.("decor_placed");
       }
     }
   } else if (key === "[" || key === "]") {
     const ids = FURNITURE_CATALOG.map(f => f.id);
     let i = ids.indexOf(state.decor.pick);
     i = key === "[" ? (i - 1 + ids.length) % ids.length : (i + 1) % ids.length;
+    state.decor.tool = "place";
+    clearDecorSelection();
     setDecorPick(ids[i]);
-    setDecorMode(true);
   } else if (key === "Delete" || key === "Backspace") {
     if (!state.decor.selected) return;
     const idx = state.decor.selected.userData.decorIndex;
     const items = loadDecor().filter((_, j) => j !== idx);
     saveDecor(items);
-  window.StoryEngine?.fireStoryEvent?.("decor_placed");
     state.decor.selected.removeFromParent();
     state.decor.selected = null;
     refreshDecorMeshes();
   }
 }
 
-function placeDecorAt(wx, wz, type) {
+function placeDecorAt(wx, wz, type, y = 0) {
   const items = loadDecor();
   if (items.length >= 12) return false;
   const snap = 0.5;
@@ -944,6 +1060,7 @@ function placeDecorAt(wx, wz, type) {
     type: pick,
     x: Math.round(wx / snap) * snap,
     z: Math.round(wz / snap) * snap,
+    y,
     rot: state.decor.rot
   };
   items.push(item);

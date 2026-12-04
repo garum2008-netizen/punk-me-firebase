@@ -918,3 +918,34 @@ body.clean-capture #contextHints { display: none !important; }
 body.clean-capture .angelina-guide,
 body.clean-capture #angelinaGuide { display: none !important; }
 body.clean-capture #angelinaGuide ~ .guide-arrow { top: auto; bottom: 100px; }
+
+.angelina-c2-goal { margin: 0 0 6px; color: #ffe599; font-size: 13px; line-height: 1.35; }
+.angelina-c2-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+.angelina-c2-controls .btn { font-size: 12px; padding: 5px 8px; }
+.story-listen { margin: 0 0 8px; }
+.room-build-toolbar,
+.home-action-bar {
+  position: fixed;
+  z-index: 44;
+  display: flex;
+  gap: 6px;
+  max-width: min(94vw, 680px);
+  overflow-x: auto;
+  padding: 8px;
+  border: 1px solid #ae60bd;
+  border-radius: 12px;
+  background: #160b21f2;
+}
+.room-build-toolbar { bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
+.home-action-bar { right: 12px; bottom: 76px; }
+.room-build-toolbar[hidden], .home-action-bar[hidden] { display: none; }
+.room-build-toolbar .btn, .home-action-bar .btn { flex: 0 0 auto; min-height: 42px; }
+.room-build-toolbar .btn { min-width: 62px; }
+.room-build-toolbar [aria-pressed="true"] { border-color: #ff76ce; background: #592648; }
+body.clean-capture .room-build-toolbar, body.clean-capture .home-action-bar { display: none; }
+@media (pointer: coarse), (max-width: 680px) {
+  .room-build-toolbar { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .home-action-bar { right: 8px; bottom: 138px; max-width: 57vw; }
+  .angelina-c2-host { bottom: 132px; }
+  .angelina-c2-host canvas { width: min(110px, 30vw); }
+}

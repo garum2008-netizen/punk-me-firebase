@@ -1,6 +1,8 @@
 /* Локализация: ru / en / da */
 const I18N = {
   ru: {
+    duel_push: "Толчок",
+    dialog_listen: "🔊 Прослушать",
     coins: "Монеты", xp: "XP", level: "Уровень", rep: "Репутация", chain: "Цепь", online: "Здесь", onlineGlobal: "Всего в игре",
     loading: "Вход в банду...", loading_retry: "Повторить", loading_fresh: "Начать заново (аккаунт сохранится)",
     loading_timeout: "Загрузка слишком долгая. Проверь сеть или нажми «Повторить».",
@@ -181,6 +183,8 @@ const I18N = {
     job_cemetery_hud: "Ночная смена", job_candles: "свечи", job_ghosts: "призраки"
   },
   en: {
+    duel_push: "Shove",
+    dialog_listen: "🔊 Listen",
     coins: "Coins", xp: "XP", level: "Level", rep: "Rep", chain: "Chain", online: "Here", onlineGlobal: "Total online",
     loading: "Joining the gang...", loading_retry: "Retry", loading_fresh: "Start fresh (keep account)",
     loading_timeout: "Loading is taking too long. Check your network or tap Retry.",
@@ -361,6 +365,8 @@ const I18N = {
     job_cemetery_hud: "Night shift", job_candles: "candles", job_ghosts: "ghosts"
   },
   da: {
+    duel_push: "Skub",
+    dialog_listen: "🔊 Lyt",
     coins: "Mønter", xp: "XP", level: "Niveau", rep: "Respekt", chain: "Kæde", online: "Her", onlineGlobal: "Online i alt",
     loading: "Går ind i banden...", loading_retry: "Prøv igen", loading_fresh: "Start forfra (behold konto)",
     loading_timeout: "Indlæsning tager for lang tid. Tjek netværket eller tryk Prøv igen.",

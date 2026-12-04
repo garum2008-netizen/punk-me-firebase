@@ -428,6 +428,7 @@ export function createAudioManager() {
     const url = `assets/audio/sfx/${name}.${ext()}`;
     try {
       const buf = await decodeUrl(url);
+      if (activeSpeech?.token !== token) return handle;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(channel.sfx.gain);
@@ -507,10 +508,11 @@ export function createAudioManager() {
     }
 
     rampDuck(true);
-    const url = resolveLineUrl(job.id, job.lang, job.characterId);
+    const url = job.url || resolveLineUrl(job.id, job.lang, job.characterId);
     let played = false;
     try {
       const buf = await decodeUrl(url);
+      if (activeSpeech?.token !== token) return handle;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       if (speechAnalyser) {
@@ -528,7 +530,8 @@ export function createAudioManager() {
       played = false;
     }
 
-    if (!played && settings.temporaryVoice && job.subtitle && window.speechSynthesis) {
+    if (activeSpeech?.token !== token) return handle;
+    if (!played && (job.allowSynthetic || settings.temporaryVoice) && job.subtitle && window.speechSynthesis) {
       const u = new SpeechSynthesisUtterance(job.subtitle);
       u.lang = langKey(job.lang) === "da" ? "da-DK" : langKey(job.lang) === "ru" ? "ru-RU" : "en-US";
       const voices = window.speechSynthesis.getVoices();
@@ -555,6 +558,8 @@ export function createAudioManager() {
       subtitle: opts.subtitle || "",
       lang: opts.lang,
       characterId: opts.characterId || null,
+      url: opts.url,
+      allowSynthetic: opts.allowSynthetic === true,
       onEnd: opts.onEnd
     };
     const handle = { id: job.id, cancel: () => {} };

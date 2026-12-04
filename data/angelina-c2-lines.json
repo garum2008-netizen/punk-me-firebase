@@ -33,5 +33,10 @@
     "emotion": "neutral",
     "ru": "Я рядом. Дальше — только твой ход.",
     "en": "I am still here. The next move is yours."
+  },
+  "c2_kitchen_cook": {
+    "emotion": "interest",
+    "ru": "Подойди к холодильнику и возьми продукты. Кастрюля на столешнице справа. Поставь её на плиту и приготовь суп.",
+    "en": "Walk up to the fridge and take the ingredients. Pick up the pot from the right counter, put it on the stove, and cook some soup."
   }
 }

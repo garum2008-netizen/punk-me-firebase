@@ -872,8 +872,7 @@ function showDialogueNode(dlg, node) {
       };
     });
   } else {
-    body.innerHTML = `<p class="story-line">${escapeHtml(text)}</p>
-      <button type="button" class="btn" id="storyDlgNext">${L({ ru: "Дальше", en: "Next", da: "Næste" })}</button>`;
+    body.innerHTML = `<button type="button" class="btn" id="storyDlgNext">${L({ ru: "Дальше", en: "Next", da: "Næste" })}</button>`;
     applyEffects(node.effects);
     el.querySelector("#storyDlgNext").onclick = () => {
       if (node.next === "END") closeDialogue();
@@ -884,6 +883,15 @@ function showDialogueNode(dlg, node) {
       }
     };
   }
+  const line = document.createElement("p");
+  line.className = "story-line";
+  line.textContent = text;
+  const listen = document.createElement("button");
+  listen.type = "button";
+  listen.className = "btn secondary story-listen";
+  listen.textContent = L({ ru: "🔊 Прослушать", en: "🔊 Listen", da: "🔊 Lyt" });
+  listen.onclick = () => window.Voice?.readDialogue(speaker, text);
+  if (text) body.prepend(line, listen);
 }
 
 function closeDialogue() {

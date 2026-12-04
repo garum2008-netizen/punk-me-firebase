@@ -399,18 +399,15 @@ export function addShowcaseProps(locId, root) {
     root.add(tagged("elev_scuff_mark", new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.3), mat(0x1a1820)).rotateX(-Math.PI / 2).translateY(0.012).translateZ(0.3)));
   } else if (locId === "kitchen") {
     root.add(tagged("kitchen_stove", box(0.7, 0.9, 0.55, mat(0x3a3a40)).translateY(0.45).translateZ(-4.1)));
-    root.add(tagged("kitchen_fridge", box(0.85, 2, 0.7, mat(0xe8ecef)).translateY(1).translateX(-4.3).translateZ(-4)));
     root.add(tagged("kitchen_sink", box(0.7, 0.2, 0.45, mat(0x99aabb, 0, 0.35)).translateY(0.9).translateX(-2.5).translateZ(-4.05)));
     root.add(tagged("kitchen_microwave", box(0.45, 0.32, 0.38, mat(0x2a2a30)).translateY(1.05).translateX(2.5).translateZ(-4.2)));
     root.add(tagged("kitchen_hood", box(0.9, 0.35, 0.5, mat(0x555560)).translateY(1.35).translateZ(-4.45)));
-    root.add(tagged("kitchen_pot", new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.2, 10), mat(0x888899)).translateY(1.02).translateZ(-4.15)));
     root.add(tagged("kitchen_kettle", box(0.2, 0.22, 0.18, mat(0xcc2222, 0xff4444)).translateY(1.02).translateZ(-4)));
     root.add(tagged("kitchen_jar_row", box(0.9, 0.25, 0.15, mat(0xffcc88)).translateY(2.35).translateZ(-4.55)));
     root.add(tagged("kitchen_cabinet", box(1, 0.8, 0.35, mat(0x5a4030)).translateY(2.35).translateX(-3.5).translateZ(-4.55)));
     root.add(tagged("kitchen_neon_punk", box(1.2, 0.35, 0.05, mat(0xff3399, 0xff3399)).translateY(2.15).translateZ(-4.85)));
     root.add(tagged("kitchen_rug", new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.2), mat(0x5a2040)).rotateX(-Math.PI / 2).translateY(0.01).translateZ(1.2)));
     root.add(tagged("kitchen_jukebox", box(0.55, 1.05, 0.4, mat(0x331144, 0xff00ff)).translateY(0.52).translateX(4.2).translateZ(2.8)));
-    root.add(tagged("kitchen_chair", box(0.35, 0.45, 0.35, mat(0x4a3048)).translateY(0.225).translateX(1.5).translateZ(0.5)));
     root.add(tagged("kitchen_table", box(1.2, 0.08, 0.7, mat(0x5a4030)).translateY(0.75).translateX(0).translateZ(1.8)));
     root.add(tagged("kitchen_bottle", box(0.08, 0.28, 0.08, mat(0x88aa44)).translateY(0.14).translateX(3.5).translateZ(2.5)));
     root.add(tagged("kitchen_can", box(0.1, 0.14, 0.1, mat(0xff6600)).translateY(0.07).translateX(-3).translateZ(1)));

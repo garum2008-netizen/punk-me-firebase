@@ -610,18 +610,30 @@ export function addCityDressing(root, helpers) {
 export function addKitchenDressing(root, helpers) {
   const { wall, colliders, pushCollider } = helpers;
   const fridge = new THREE.Group();
-  const fridgeBody = wall(0.85, 2.05, 0.72, new THREE.MeshStandardMaterial({ color: 0xe8ecef, metalness: 0.35, roughness: 0.4 }));
-  fridgeBody.position.y = 1.02;
-  const fridgeDoor = wall(0.82, 0.95, 0.04, new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.4 }));
-  fridgeDoor.position.set(0, 1.55, 0.38);
-  const freezer = wall(0.82, 0.55, 0.04, fridgeDoor.material);
-  freezer.position.set(0, 0.72, 0.38);
+  const fridgeMat = new THREE.MeshStandardMaterial({ color: 0xe8ecef, metalness: 0.35, roughness: 0.4 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.4 });
+  for (const x of [-0.39, 0.39]) {
+    const side = wall(0.07, 2.05, 0.72, fridgeMat);
+    side.position.set(x, 1.025, 0);
+    fridge.add(side);
+  }
+  const back = wall(0.78, 2.05, 0.07, fridgeMat);
+  back.position.set(0, 1.025, -0.32);
+  fridge.add(back);
+  for (const y of [0.07, 0.48, 0.92, 1.4, 2.02]) {
+    const shelf = wall(0.78, 0.055, 0.68, fridgeMat);
+    shelf.position.y = y;
+    fridge.add(shelf);
+  }
+  const hinge = new THREE.Group();
+  hinge.name = "home-fridge-door";
+  hinge.position.set(-0.41, 0, 0.37);
+  const fridgeDoor = wall(0.82, 2, 0.05, doorMat);
+  fridgeDoor.position.set(0.41, 1.025, 0);
   const handle = wall(0.06, 0.35, 0.05, new THREE.MeshStandardMaterial({ color: 0x888899, metalness: 0.75 }));
-  handle.position.set(0.32, 1.45, 0.42);
-  const handle2 = handle.clone();
-  handle2.position.y = 0.72;
-  handle2.scale.y = 0.65;
-  fridge.add(fridgeBody, fridgeDoor, freezer, handle, handle2);
+  handle.position.set(0.72, 1.45, 0.045);
+  hinge.add(fridgeDoor, handle);
+  fridge.add(hinge);
   fridge.position.set(-4.35, 0, -4.05);
   root.add(fridge);
   pushCollider(colliders, -4.35, -4.05, 0.45, 0.38);
@@ -705,9 +717,10 @@ export function addKitchenDressing(root, helpers) {
   pushCollider(colliders, 1.25, 0.62, 0.8, 0.5, 0.35);
   for (let c = 0; c < 2; c++) {
     const chair = wall(0.45, 0.55, 0.45, new THREE.MeshStandardMaterial({ color: 0x4a3020 }));
-    chair.position.set(0.85 + c * 0.7, 0.28, 1.05);
+    chair.position.set(0.85 + c * 0.7, 0.28, 1.16);
+    chair.name = "home-chair-" + c;
     root.add(chair);
-    pushCollider(colliders, chair.position.x, 1.35, 0.22, 0.22);
+    pushCollider(colliders, chair.position.x, chair.position.z, 0.22, 0.22);
   }
   addHangingChain(root, 1.25, 2.95, 0.62, 1.15);
   const kettle = new THREE.Group();
