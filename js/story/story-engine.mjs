@@ -890,11 +890,15 @@ function showDialogueNode(dlg, node) {
   listen.type = "button";
   listen.className = "btn secondary story-listen";
   listen.textContent = L({ ru: "🔊 Прослушать", en: "🔊 Listen", da: "🔊 Lyt" });
-  listen.onclick = () => window.Voice?.readDialogue(speaker, text);
-  if (text) body.prepend(line, listen);
+  listen.onclick = () => window.Voice?.readDialogue(speaker, text, { replay: true });
+  if (text) {
+    body.prepend(line, listen);
+    void window.Voice?.readDialogue(speaker, text);
+  }
 }
 
 function closeDialogue() {
+  window.Voice?.stop?.();
   if (activeDlg?.id === "dlg_plukh_enter" && story().flags.plukh_stays) fireStoryEvent("plukh_choice");
   if (activeDlg?.id === "dlg_plukh_enter" && story().flags.plukh_cemetery) fireStoryEvent("plukh_choice");
   activeDlg = null;

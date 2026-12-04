@@ -1,4 +1,4 @@
-import { getAudioManager } from "./audio-manager.mjs";
+import { getAudioManager } from "./audio-manager.mjs?v=house13-scene-life-1";
 
 let panelEl = null;
 let bound = false;

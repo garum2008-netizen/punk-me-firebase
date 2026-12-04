@@ -999,3 +999,96 @@ body.clean-capture .room-build-toolbar, body.clean-capture .home-action-bar { di
   .chapter-crawl.ms-intro-playing .chapter-crawl-stage { overflow-y: auto; mask-image: none; }
   .chapter-crawl.ms-intro-playing .chapter-crawl-body { animation: none; position: relative; }
 }
+
+/* Location strip, objective, chat and companion have their own screen edges. */
+#locTitle[data-scene-card] {
+  display: grid;
+  place-items: center;
+  min-width: 154px;
+  min-height: 34px;
+  padding: 3px 14px;
+  border: 1px solid #794f80;
+  border-radius: 9px;
+  isolation: isolate;
+  overflow: hidden;
+  color: #ffeafb;
+  text-shadow: 0 1px 5px #000;
+  background: #160e24;
+}
+#locTitle[data-scene-card]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #180e27dc, #25172e80, #180e27dc),
+    var(--scene-art, url("../assets/environment/pumpkingrad-night.webp")) center 60% / cover;
+}
+#locTitle[data-scene-card="room"] { --scene-art: url("../imagine_images/q4BXV.jpg"); }
+#locTitle[data-scene-card="kitchen"] { --scene-art: url("../imagine_images/kwt1b.jpg"); }
+#angelinaC2Host {
+  position: fixed;
+  inset-inline: auto max(12px, env(safe-area-inset-right));
+  top: auto;
+  bottom: max(106px, calc(env(safe-area-inset-bottom) + 92px));
+  z-index: 46;
+  width: min(295px, 42vw);
+  max-height: 65vh;
+  align-items: flex-end;
+}
+#angelinaC2Host canvas { width: min(166px, 28vw, 27vh); }
+#angelinaC2Host .angelina-c2-card {
+  width: 100%;
+  max-width: 100%;
+  background: #100a1bef;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#angelinaGuide {
+  top: 62px;
+  z-index: 31;
+}
+.room-build-toolbar {
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  width: max-content;
+  max-width: min(760px, 74vw);
+  flex-wrap: wrap;
+  justify-content: center;
+  max-height: 39vh;
+  overflow-y: auto;
+}
+.room-build-toolbar button { min-width: 60px; }
+.room-build-status {
+  flex: 0 0 100%;
+  margin: 0;
+  text-align: center;
+  color: #fff3cc;
+  font-size: 13px;
+}
+.room-build-status:empty { display: none; }
+body:has(.room-build-toolbar:not([hidden])) #chapterBuild { display: none; }
+@media (max-width: 720px), (pointer: coarse) {
+  #locTitle[data-scene-card] { min-width: 106px; min-height: 28px; padding-inline: 8px; }
+  #angelinaC2Host { bottom: 177px; width: min(220px, 47vw); }
+  #angelinaC2Host canvas { width: min(106px, 24vw, 15vh); }
+  #angelinaC2Host .angelina-c2-card { max-height: 26vh; }
+  .room-build-toolbar { max-width: 92vw; max-height: 31vh; bottom: 115px; }
+  .room-build-toolbar button { min-width: 48px; }
+  body:has(.room-build-toolbar:not([hidden])) #angelinaC2Host canvas { display: none; }
+}
+body:has(.home-action-bar:not([hidden])) #angelinaC2Host {
+  bottom: max(146px, calc(env(safe-area-inset-bottom) + 128px));
+}
+@media (max-width: 720px), (pointer: coarse) {
+  body:has(.home-action-bar:not([hidden])) #angelinaC2Host { bottom: 209px; }
+}
+body.room-building #roomBuildToolbar { z-index: 52; }
+body.room-building #angelinaC2Host {
+  top: clamp(112px, 16vh, 170px);
+  bottom: auto;
+  max-height: 38vh;
+}
+body.room-building #angelinaC2Host canvas { width: min(136px, 18vh); }
+@media (max-width: 720px), (max-height: 580px) {
+  body.room-building #angelinaC2Host canvas { display: none; }
+}
+#gameplayHud:empty { display: none; }

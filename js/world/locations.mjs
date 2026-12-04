@@ -26,6 +26,7 @@ import {
   addToiletDressing
 } from "./location-enrich.mjs";
 import { addV21Clutter } from "./location-clutter-v21.mjs";
+import { addCityDetails } from "./city-details.mjs";
 import { addShowcaseProps } from "./location-showcase-props.mjs";
 import { buildHangoutVisual } from "./construction-hangout.mjs";
 
@@ -684,6 +685,7 @@ export function buildLocationScene(locId, texLoader) {
 
   addV21Clutter(locId, root, texLoader, colliders, pushCollider);
   addShowcaseProps(locId, root);
+  addCityDetails(locId, root, texLoader);
   const merged = mergeOverlappingColliders(colliders, 0.08, bounds);
   colliders.length = 0;
   colliders.push(...merged);
