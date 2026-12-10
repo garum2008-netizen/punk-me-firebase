@@ -3,6 +3,8 @@ dist-preview/
 package-lock.json
 .DS_Store
 qa-out/
+# Regenerated locally; do not commit raw linkage emails/UIDs
+qa/accounts/test-results.json
 database-debug.log
 firebase-debug.log
 .worktrees/
