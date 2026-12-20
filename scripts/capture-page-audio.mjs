@@ -59,7 +59,7 @@ export const CAPTURE_BOOT_INIT = `(() => {
   localStorage.setItem("punkme_voice_mute", "0");
   localStorage.setItem("punkme_howto_seen", "1");
   localStorage.setItem("punkme_audio_v1", JSON.stringify({
-    music: 0.85, speech: 0.9, sfx: 0.82, muted: false, temporaryVoice: false
+    music: 0.42, speech: 0.92, sfx: 0.58, muted: false, temporaryVoice: false
   }));
 })();`;
 

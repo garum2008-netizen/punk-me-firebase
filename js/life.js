@@ -37,10 +37,10 @@ const LifeEngine = (() => {
     const am = window.AudioManager;
     if (!am?.playProceduralTone) return;
     am.unlockAudio?.();
-    am.playProceduralTone({ frequency: 180, type: "square", duration: 0.1, peak: 0.028 });
+    am.playProceduralTone({ frequency: 280, type: "sine", duration: 0.08, peak: 0.022 });
     setTimeout(() => {
-      am.playProceduralTone({ frequency: 220, type: "square", duration: 0.11, peak: 0.024 });
-    }, 95);
+      am.playProceduralTone({ frequency: 360, type: "triangle", duration: 0.09, peak: 0.02 });
+    }, 85);
   }
 
   function getMe() {

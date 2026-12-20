@@ -15,7 +15,8 @@ const unit = [
   ["controls", "node scripts/test-controls-physical.mjs"],
   ["ms-cold-gate", "node scripts/test-missing-signal-boot-gate.mjs"],
   ["ms-portal", "node scripts/test-ms-portal-reconcile.mjs"],
-  ["auth-local", "node scripts/test-auth-google-local.mjs"]
+  ["auth-local", "node scripts/test-auth-google-local.mjs"],
+  ["audio-gate", "node scripts/test-audio-tone-gate.mjs"]
 ];
 
 for (const [name, cmd] of unit) {

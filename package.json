@@ -17,6 +17,7 @@
     "test:loading": "node scripts/test-loading-recovery.js",
     "test:loading-early-save": "node scripts/test-loading-early-save.js",
     "test:accounts": "node scripts/test-accounts-auth.js",
+    "test:audio-gate": "node scripts/test-audio-tone-gate.mjs",
     "test:auth-messages": "node scripts/test-auth-messages.mjs",
     "test:controls": "node scripts/test-controls-physical.mjs",
     "test:rules": "node scripts/run-rules-emulator.js",

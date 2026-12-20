@@ -7,10 +7,15 @@ const STORAGE_KEY = "punkme_audio_v1";
 const DUCK_DB = -12;
 const DUCK_LINEAR = Math.pow(10, DUCK_DB / 20);
 const CROSSFADE_SEC = 1.8;
+const MUSIC_HPF_HZ = 138;
+const SFX_HPF_HZ = 105;
+const AMBIENT_SLOT_GAIN = 0.34;
+const JUKEBOX_SLOT_GAIN = 0.48;
+
 const DEFAULTS = {
-  music: 0.72,
-  speech: 0.88,
-  sfx: 0.8,
+  music: 0.4,
+  speech: 0.9,
+  sfx: 0.62,
   muted: false,
   temporaryVoice: false
 };
@@ -85,9 +90,9 @@ export function createAudioManager() {
 
   const masterGain = { node: null };
   const channel = {
-    music: { gain: null, duck: null },
+    music: { gain: null, hpf: null, duck: null },
     speech: { gain: null },
-    sfx: { gain: null }
+    sfx: { gain: null, hpf: null }
   };
 
   let musicA = null;
@@ -161,21 +166,31 @@ export function createAudioManager() {
       ctx = new AC();
       masterGain.node = ctx.createGain();
       channel.music.gain = ctx.createGain();
+      channel.music.hpf = ctx.createBiquadFilter();
+      channel.music.hpf.type = "highpass";
+      channel.music.hpf.frequency.value = MUSIC_HPF_HZ;
+      channel.music.hpf.Q.value = 0.65;
       channel.music.duck = ctx.createGain();
       channel.speech.gain = ctx.createGain();
       channel.sfx.gain = ctx.createGain();
-      channel.music.gain.connect(channel.music.duck);
+      channel.sfx.hpf = ctx.createBiquadFilter();
+      channel.sfx.hpf.type = "highpass";
+      channel.sfx.hpf.frequency.value = SFX_HPF_HZ;
+      channel.sfx.hpf.Q.value = 0.6;
+      channel.music.gain.connect(channel.music.hpf);
+      channel.music.hpf.connect(channel.music.duck);
       channel.music.duck.connect(masterGain.node);
       channel.speech.gain.connect(masterGain.node);
-      channel.sfx.gain.connect(masterGain.node);
+      channel.sfx.gain.connect(channel.sfx.hpf);
+      channel.sfx.hpf.connect(masterGain.node);
       limiter = ctx.createDynamicsCompressor();
-      limiter.threshold.value = -20;
-      limiter.knee.value = 4;
-      limiter.ratio.value = 14;
-      limiter.attack.value = 0.003;
-      limiter.release.value = 0.09;
+      limiter.threshold.value = -18;
+      limiter.knee.value = 8;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.006;
+      limiter.release.value = 0.12;
       outputBus = ctx.createGain();
-      outputBus.gain.value = 0.9;
+      outputBus.gain.value = 0.82;
       masterGain.node.connect(limiter);
       limiter.connect(outputBus);
       outputBus.connect(ctx.destination);
@@ -218,34 +233,42 @@ export function createAudioManager() {
     meterRaf = requestAnimationFrame(tick);
   }
 
+  function softOscType(type) {
+    if (type === "square" || type === "sawtooth") return "triangle";
+    return type === "triangle" ? "triangle" : "sine";
+  }
+
+  /** Short UI/world blips only — no continuous oscillators. */
   function playProceduralTone({ frequency = 440, type = "sine", duration = 0.12, peak = 0.045 } = {}) {
     if (!unlocked || settings.muted) return;
     if (!ensureGraph()) return;
     const t0 = ctx.currentTime;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = frequency;
-    const p = Math.min(Math.max(peak, 0.0001), 0.12);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(p, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    osc.type = softOscType(type);
+    osc.frequency.value = Math.max(120, Math.min(frequency, 2200));
+    const attack = Math.min(0.028, duration * 0.35);
+    const release = Math.min(0.14, duration * 0.55);
+    const p = Math.min(Math.max(peak, 0.0001), 0.055);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(p, t0 + attack);
+    g.gain.linearRampToValueAtTime(0, t0 + duration + release);
     osc.connect(g);
     g.connect(channel.sfx.gain);
     osc.start(t0);
-    osc.stop(t0 + duration + 0.03);
+    osc.stop(t0 + duration + release + 0.04);
   }
 
   function syncGains() {
     const m = settings.muted ? 0 : 1;
-    const captureBoost = typeof window !== "undefined" && window.__punkIsCleanCapture?.() ? 1.08 : 1;
+    const captureBoost = typeof window !== "undefined" && window.__punkIsCleanCapture?.() ? 1.05 : 1;
     if (masterGain.node) masterGain.node.gain.value = m * captureBoost;
-    if (outputBus?.gain) outputBus.gain.value = captureBoost > 1 ? 0.96 : 0.9;
-    const musicMul = captureBoost > 1 ? 1.25 : 1;
+    if (outputBus?.gain) outputBus.gain.value = captureBoost > 1 ? 0.88 : 0.82;
+    const musicMul = captureBoost > 1 ? 1.12 : 1;
     if (channel.music.gain) channel.music.gain.gain.value = intro ? 0 : settings.music * musicMul;
-    if (intro?.musicGain) intro.musicGain.gain.value = settings.music;
+    if (intro?.musicGain) intro.musicGain.gain.value = settings.music * 0.55;
     if (channel.speech.gain) channel.speech.gain.gain.value = settings.speech;
-    if (channel.sfx.gain) channel.sfx.gain.gain.value = settings.sfx * musicMul;
+    if (channel.sfx.gain) channel.sfx.gain.gain.value = settings.sfx * Math.min(musicMul, 1.08);
   }
 
   function rampDuck(on) {
@@ -365,10 +388,18 @@ export function createAudioManager() {
       slot.source.stop();
     } catch (e) {}
     slot.source = null;
+    slot.gain = null;
+  }
+
+  function stopAllMusicSlots() {
+    clearTimeout(musicTimer);
+    musicTimer = 0;
+    if (musicA) stopMusicSlot(musicA);
+    if (musicB) stopMusicSlot(musicB);
   }
 
   async function startMusicOnSlot(slot, bucket, fadeIn, request, jukebox) {
-    const url = jukebox ? musicUrl(bucket) : "assets/audio/voice/intro/missing-signal-music.mp3";
+    const url = musicUrl(bucket);
     let buf;
     try {
       buf = await decodeUrl(url);
@@ -379,9 +410,9 @@ export function createAudioManager() {
     if (request !== musicRequest) return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.loop = jukebox;
+    src.loop = true;
     const g = ctx.createGain();
-    const target = jukebox ? 1 : 0.58;
+    const target = jukebox ? JUKEBOX_SLOT_GAIN : AMBIENT_SLOT_GAIN;
     g.gain.value = fadeIn ? 0 : target;
     src.connect(g);
     g.connect(channel.music.gain);
@@ -392,16 +423,6 @@ export function createAudioManager() {
     }
     slot.source = src;
     slot.gain = g;
-    src.onended = () => {
-      src.disconnect();
-      g.disconnect();
-      if (slot.source !== src || request !== musicRequest || jukebox) return;
-      slot.source = null;
-      musicTimer = setTimeout(() => {
-        musicTimer = 0;
-        if (request === musicRequest) void startMusicOnSlot(slot, bucket, true, request, false);
-      }, 42000);
-    };
   }
 
   async function setLocationMusic(locOrBucket, { jukebox = false } = {}) {
@@ -470,7 +491,8 @@ export function createAudioManager() {
     const when = ctx.currentTime + 0.05;
     let duration = 0;
     playback.musicGain = ctx.createGain();
-    playback.musicGain.connect(masterGain.node);
+    playback.musicGain.connect(channel.music.gain);
+    stopAllMusicSlots();
     syncGains();
     const outputs = [playback.musicGain, channel.speech.gain];
     for (let index = 0; index < outputs.length; index++) {
@@ -492,8 +514,7 @@ export function createAudioManager() {
     if (!ensureGraph()) return;
     const url = `assets/audio/sfx/${name}.${ext()}`;
     try {
-      const buf = url ? await decodeUrl(url) : null;
-      if (activeSpeech?.token !== token) return handle;
+      const buf = await decodeUrl(url);
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(channel.sfx.gain);

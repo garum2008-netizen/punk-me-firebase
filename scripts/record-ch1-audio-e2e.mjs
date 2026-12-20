@@ -62,6 +62,7 @@ async function main() {
     return h && !h.hidden;
   }, { timeout: 60000 });
   await unlockAndSpeak(page);
+  await page.waitForTimeout(2800);
   await page.screenshot({ path: path.join(outDir, "kf_01_room_angelina.png") });
 
   await page.evaluate(() => {
@@ -81,7 +82,8 @@ async function main() {
 
   await page.locator('#navQuick button[onclick*="goLocation(\'street\')"]').click();
   await page.waitForFunction(() => window.me?.location === "street", { timeout: 25000 });
-  await page.screenshot({ path: path.join(outDir, "kf_post_reload_street_nav.png") });
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: path.join(outDir, "kf_street_nav.png") });
 
   await page.evaluate(() => {
     window.PlayV21?.endAllActivities?.();
@@ -97,7 +99,16 @@ async function main() {
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__playerLoaded, { timeout: 120000 });
+  await dismissHowTo(page);
+  await page.evaluate(() => {
+    window.MissingSignal?.reconcileTrainingPortals?.();
+    window.goLocation?.("street", true);
+  });
+  await page.waitForFunction(() => window.me?.location === "street", { timeout: 25000 });
   await unlockAndSpeak(page);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: path.join(outDir, "kf_post_reload_street_nav.png") });
+  await page.waitForTimeout(2500);
 
   const captured = await page.evaluate(() => window.__punkAudioStop?.());
   const video = page.video();
@@ -125,8 +136,9 @@ async function main() {
   }
   const metrics = analyzeAudioMetrics(mp4Path);
   fs.writeFileSync(path.join(outDir, "audio_metrics.json"), JSON.stringify(metrics, null, 2));
-  if (metrics.meanDb <= -60 || metrics.clipCount > 0) {
-    console.error("FAIL audio metrics", metrics);
+  const humOk = metrics.band65_150RmsDb < -38 || metrics.band65_150RmsDb <= metrics.meanDb - 8;
+  if (metrics.meanDb <= -60 || metrics.clipCount > 0 || !humOk) {
+    console.error("FAIL audio metrics", metrics, { humOk });
     process.exit(1);
   }
   console.log("PASS audio e2e", metrics);
