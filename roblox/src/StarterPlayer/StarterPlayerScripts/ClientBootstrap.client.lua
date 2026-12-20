@@ -11,6 +11,7 @@ local EndingLogic = require(ReplicatedStorage.Shared.EndingLogic)
 local FlyerEngine = require(ReplicatedStorage.Shared.FlyerEngine)
 local ShopCatalog = require(ReplicatedStorage.Config.ShopCatalog)
 local QuestEngine = require(ReplicatedStorage.Shared.QuestEngine)
+local ClientMsZoneGate = require(ReplicatedStorage.Shared.ClientMsZoneGate)
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -18,6 +19,7 @@ local profile: any = nil
 local interactDone = false
 local coldOpenDone = false
 local onboardTimerStarted = false
+local msZoneGate = ClientMsZoneGate.new()
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local profileUpdated = remotes:WaitForChild("ProfileUpdated") :: RemoteEvent
@@ -420,7 +422,8 @@ ch1EndSub.Font = Enum.Font.GothamBold
 ch1EndSub.TextSize = 18
 ch1EndSub.TextWrapped = true
 ch1EndSub.TextColor3 = Color3.fromRGB(240, 230, 255)
-ch1EndSub.Text = "ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?\nСигнал восстановлен. Ангелина ждёт на следующем этаже сюжета."
+ch1EndSub.Text =
+	"ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?\nСигнал восстановлен. Ангелина ждёт на следующем этаже сюжета."
 ch1EndSub.Parent = ch1EndFrame
 local ch1EndHint = Instance.new("TextLabel")
 ch1EndHint.Size = UDim2.new(1, -24, 0, 40)
@@ -429,7 +432,8 @@ ch1EndHint.BackgroundTransparency = 1
 ch1EndHint.Font = Enum.Font.Gotham
 ch1EndHint.TextSize = 14
 ch1EndHint.TextColor3 = Color3.fromRGB(180, 160, 200)
-ch1EndHint.Text = "Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
+ch1EndHint.Text =
+	"Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
 ch1EndHint.Parent = ch1EndFrame
 
 local endingFrame = Instance.new("Frame")
@@ -477,7 +481,8 @@ local function refreshQuest()
 	local st = profile.story
 	local step = QuestTable.stepDef(st.activeQuestId, st.activeStepId)
 	local langCode = lang()
-	local msDone = st.completedQuests[QuestTable.MS_CH1] == true or st.flags["ms_ch1_done"] == true
+	local msDone = st.completedQuests[QuestTable.MS_CH1] == true
+		or st.flags["ms_ch1_done"] == true
 		or (st.chapterComplete and st.chapterComplete[1] == true)
 	ch1EndFrame.Visible = msDone
 	if msDone then
@@ -534,7 +539,8 @@ local function refreshQuest()
 		questStepSince = tick()
 	end
 	helpBtn.Visible = (tick() - questStepSince) > 60
-	angelinaFrame.Visible = (tick() - questStepSince) > 60
+	local useC2Guide = st.activeQuestId == QuestTable.MS_CH1 and not msDone
+	angelinaFrame.Visible = not useC2Guide and (tick() - questStepSince) > 60
 	-- Street/interior camera handled by Ch1ClientWorldGate (third-person) + server teleport.
 	if st.activeQuestId == "q_initiation_graffiti" then
 		flyerLabel.Visible = true
@@ -561,6 +567,10 @@ end
 
 profileUpdated.OnClientEvent:Connect(function(p)
 	profile = p
+	if p and p.story and p.story.activeQuestId == QuestTable.MS_CH1 and p.story.activeStepId == "ms_cold_open" then
+		ClientMsZoneGate.reset(msZoneGate)
+		onboardTimerStarted = false
+	end
 	refreshQuest()
 	refreshEndings()
 end)
@@ -738,7 +748,12 @@ RunService.Heartbeat:Connect(function()
 	if st.activeStepId == "ch0_s_street" and hrp.Position.X > 55 then
 		requestAction:FireServer("quest_event", "ch0_enter_street")
 	end
-	if st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_street" and hrp.Position.X > 55 then
+	if
+		st.activeQuestId == QuestTable.MS_CH1
+		and st.activeStepId == "ms_street"
+		and hrp.Position.X > 55
+		and ClientMsZoneGate.tryMsStreet(msZoneGate)
+	then
 		requestAction:FireServer("quest_event", "ms_enter_street")
 	end
 	if st.activeQuestId == "q_ch4_castle" and st.activeStepId == "ch4_s_enter" and hrp.Position.X < -50 then
@@ -757,7 +772,9 @@ RunService.Heartbeat:Connect(function()
 				and math.abs(rel.Z) < inst.Size.Z / 2
 			then
 				if zoneId == "zone_room" or zoneId == "zone_hall" then
-					requestAction:FireServer("house_zone", zoneId)
+					if ClientMsZoneGate.tryHouseZone(msZoneGate, zoneId) then
+						requestAction:FireServer("house_zone", zoneId)
+					end
 				end
 			end
 		end

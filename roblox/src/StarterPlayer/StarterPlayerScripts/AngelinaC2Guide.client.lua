@@ -3,9 +3,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local AngelinaC2EmotionManifest = require(ReplicatedStorage.Config.AngelinaC2EmotionManifest)
 local AngelinaC2GuideCatalog = require(ReplicatedStorage.Config.AngelinaC2GuideCatalog)
+local AngelinaC2VoiceManifest = require(ReplicatedStorage.Config.AngelinaC2VoiceManifest)
+local ClientMsZoneGate = require(ReplicatedStorage.Shared.ClientMsZoneGate)
+local ClientTouch = require(ReplicatedStorage.Shared.ClientTouch)
+local QuestTable = require(ReplicatedStorage.Config.QuestTable)
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -14,22 +20,30 @@ local guideLine = remotes:WaitForChild("AngelinaGuideLine") :: RemoteEvent
 local guideSkip = remotes:WaitForChild("AngelinaGuideSkip") :: RemoteEvent
 local requestAction = remotes:WaitForChild("RequestAction") :: RemoteEvent
 
+local NEUTRAL_EMOTION = "neutral"
+
 local guideLang: "ru" | "en" = "ru"
 local queue: { any } = {}
 local active = false
 local currentSound: Sound? = nil
 local skipRequested = false
+local hostPinned = false
+local lineEndsAt = 0.0
+
+local zoneGate = ClientMsZoneGate.new()
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "AngelinaC2Guide"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 50
+gui.DisplayOrder = 55
+gui.IgnoreGuiInset = true
 gui.Parent = playerGui
 
 local card = Instance.new("Frame")
 card.Name = "HostCard"
+card.AnchorPoint = Vector2.new(1, 1)
 card.Size = UDim2.new(0, 340, 0, 148)
-card.Position = UDim2.new(1, -350, 1, -168)
+card.Position = UDim2.new(1, -10, 1, -10)
 card.BackgroundColor3 = Color3.fromRGB(32, 18, 38)
 card.BorderSizePixel = 0
 card.Parent = gui
@@ -91,7 +105,7 @@ btnRow.Parent = card
 
 local function mkBtn(text: string, x: number): TextButton
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0, 72, 1, 0)
+	b.Size = UDim2.new(0, 72, 0, 28)
 	b.Position = UDim2.new(0, x, 0, 0)
 	b.BackgroundColor3 = Color3.fromRGB(55, 35, 65)
 	b.TextColor3 = Color3.new(1, 1, 1)
@@ -99,6 +113,7 @@ local function mkBtn(text: string, x: number): TextButton
 	b.TextSize = 12
 	b.Text = text
 	b.Parent = btnRow
+	ClientTouch.stylePrimaryButton(b)
 	return b
 end
 
@@ -112,16 +127,24 @@ local speakPhase = 0.0
 local portraitHasAsset = false
 local currentLineId: string? = nil
 
-local function imageForEmotion(emotion: string, payloadImage: string?): string
-	if payloadImage and payloadImage ~= "" then
-		return "rbxassetid://" .. payloadImage
-	end
+local function emotionImageId(emotion: string): string
 	for _, row in AngelinaC2EmotionManifest.slots do
 		if row.emotion == emotion and row.robloxImageId ~= "" then
-			return "rbxassetid://" .. row.robloxImageId
+			return row.robloxImageId
 		end
 	end
 	return ""
+end
+
+local function imageForEmotion(emotion: string, payloadImage: string?): string
+	local id = payloadImage
+	if id == nil or id == "" then
+		id = emotionImageId(emotion)
+	end
+	if id == nil or id == "" then
+		return ""
+	end
+	return "rbxassetid://" .. id
 end
 
 local function stopAudio()
@@ -132,40 +155,8 @@ local function stopAudio()
 	end
 end
 
-local function finishActive()
-	stopAudio()
-	active = false
-	skipRequested = false
-	currentLineId = nil
-	card.Visible = #queue > 0
-end
-
-local function applyGuideLang()
-	if currentLineId then
-		local line = AngelinaC2GuideCatalog.get(currentLineId)
-		if line then
-			subtitle.Text = AngelinaC2GuideCatalog.text(line, guideLang)
-		end
-	end
-end
-
-local function playNext()
-	if active then
-		return
-	end
-	local payload = table.remove(queue, 1)
-	if not payload then
-		card.Visible = false
-		return
-	end
-	active = true
-	skipRequested = false
-	card.Visible = true
-	currentLineId = payload.lineId :: string
-	local emotion = payload.emotion :: string
-	emotionBadge.Text = string.upper(emotion)
-	subtitle.Text = payload.text :: string
-	local img = imageForEmotion(emotion, payload.imageId)
+local function applyPortraitEmotion(emotion: string, payloadImage: string?)
+	local img = imageForEmotion(emotion, payloadImage)
 	portraitHasAsset = img ~= ""
 	if portraitHasAsset then
 		portrait.Image = img
@@ -174,20 +165,106 @@ local function playNext()
 		portrait.Image = ""
 		portrait.ImageTransparency = 0.15
 	end
+	emotionBadge.Text = string.upper(emotion)
+end
 
+local function showNeutralIdle()
+	hostPinned = true
+	card.Visible = true
+	active = false
+	currentLineId = nil
+	lineEndsAt = 0
+	subtitle.Text = ""
+	applyPortraitEmotion(NEUTRAL_EMOTION, emotionImageId(NEUTRAL_EMOTION))
+end
+
+local function playAudioForLine(lineId: string, lang: "ru" | "en", duration: number)
 	stopAudio()
-	local audioId = payload.audioId :: string
-	local duration = (payload.durationSec :: number?) or 4
-	if audioId ~= "" then
-		local s = Instance.new("Sound")
-		s.SoundId = "rbxassetid://" .. audioId
-		s.Volume = 1
-		s.Parent = SoundService
-		currentSound = s
-		s:Play()
-	else
-		currentSound = nil
+	local audioId = AngelinaC2VoiceManifest.audioId(lineId, lang)
+	if audioId == "" then
+		return
 	end
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. audioId
+	s.Volume = 1
+	s.Parent = SoundService
+	currentSound = s
+	s:Play()
+	lineEndsAt = tick() + math.max(duration, AngelinaC2VoiceManifest.duration(lineId, lang))
+end
+
+local function finishActive()
+	stopAudio()
+	active = false
+	skipRequested = false
+	currentLineId = nil
+	lineEndsAt = 0
+	if hostPinned then
+		showNeutralIdle()
+	else
+		card.Visible = #queue > 0
+	end
+end
+
+local function applyGuideLang()
+	if currentLineId then
+		local line = AngelinaC2GuideCatalog.get(currentLineId)
+		if line then
+			subtitle.Text = AngelinaC2GuideCatalog.text(line, guideLang)
+			if active then
+				local remain = math.max(0.5, lineEndsAt - tick())
+				playAudioForLine(currentLineId, guideLang, remain)
+			end
+		end
+	end
+end
+
+local function applyLayout()
+	local camera = workspace.CurrentCamera
+	local vh = if camera then camera.ViewportSize.Y else 720
+	local mobile = ClientTouch.isTouch() or vh < 640
+	local inset = GuiService:GetGuiInset()
+	if mobile then
+		card.AnchorPoint = Vector2.new(0.5, 1)
+		card.Size = UDim2.new(0.94, 0, 0, 140)
+		card.Position = UDim2.new(0.5, 0, 1, -(inset.Y + 120))
+	else
+		card.AnchorPoint = Vector2.new(1, 1)
+		card.Size = UDim2.new(0, 340, 0, 148)
+		card.Position = UDim2.new(1, -12, 1, -(inset.Y + 12))
+	end
+end
+
+applyLayout()
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyLayout)
+end
+
+local function playNext()
+	if active then
+		return
+	end
+	local payload = table.remove(queue, 1)
+	if not payload then
+		if hostPinned then
+			showNeutralIdle()
+		else
+			card.Visible = false
+		end
+		return
+	end
+	active = true
+	skipRequested = false
+	card.Visible = true
+	hostPinned = true
+	currentLineId = payload.lineId :: string
+	local emotion = payload.emotion :: string
+	local lineDef = AngelinaC2GuideCatalog.get(currentLineId :: string)
+	subtitle.Text = if lineDef then AngelinaC2GuideCatalog.text(lineDef, guideLang) else payload.text :: string
+	applyPortraitEmotion(emotion, payload.imageId)
+	local duration = payload.durationSec :: number?
+		or AngelinaC2VoiceManifest.duration(currentLineId :: string, guideLang)
+	playAudioForLine(currentLineId :: string, guideLang, duration)
 
 	task.spawn(function()
 		local t0 = tick()
@@ -210,15 +287,18 @@ local function enqueue(payload: any)
 	end
 end
 
+local function skipAll()
+	skipRequested = true
+	table.clear(queue)
+	stopAudio()
+	active = false
+	guideSkip:FireServer()
+	showNeutralIdle()
+end
+
 guideLine.OnClientEvent:Connect(enqueue)
 
-btnSkip.MouseButton1Click:Connect(function()
-	skipRequested = true
-	stopAudio()
-	guideSkip:FireServer()
-	finishActive()
-	playNext()
-end)
+btnSkip.MouseButton1Click:Connect(skipAll)
 
 btnRu.MouseButton1Click:Connect(function()
 	guideLang = "ru"
@@ -240,6 +320,20 @@ profileUpdated.OnClientEvent:Connect(function(profile: any)
 		guideLang = "ru"
 	end
 	applyGuideLang()
+	if profile and profile.story then
+		local st = profile.story
+		local msDone = st.completedQuests[QuestTable.MS_CH1] == true
+			or st.flags["ms_ch1_done"] == true
+			or (st.chapterComplete and st.chapterComplete[1] == true)
+		if msDone then
+			hostPinned = false
+			table.clear(queue)
+			stopAudio()
+			card.Visible = false
+		elseif st.activeQuestId == QuestTable.MS_CH1 and st.activeStepId == "ms_cold_open" then
+			ClientMsZoneGate.reset(zoneGate)
+		end
+	end
 end)
 
 RunService.RenderStepped:Connect(function(dt)
@@ -247,7 +341,7 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	speakPhase += dt
-	local speaking = currentSound ~= nil and currentSound.IsPlaying
+	local speaking = currentSound ~= nil and currentSound.Parent ~= nil and currentSound.IsPlaying
 	local pulse = if speaking then 1 + math.sin(speakPhase * 14) * 0.025 else 1
 	portrait.Size = UDim2.new(0, 96 * pulse, 0, 96 * pulse)
 	portrait.Position = UDim2.new(0, 8 - (96 * pulse - 96) / 2, 0, 8 - (96 * pulse - 96) / 2)
@@ -262,12 +356,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
--- Cemetery zone trigger (once server dedupes line ids)
-local cemeteryFired = false
 RunService.Heartbeat:Connect(function()
-	if cemeteryFired then
-		return
-	end
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp then
@@ -281,8 +370,9 @@ RunService.Heartbeat:Connect(function()
 				and math.abs(rel.Y) < inst.Size.Y / 2
 				and math.abs(rel.Z) < inst.Size.Z / 2
 			then
-				cemeteryFired = true
-				requestAction:FireServer("angelina_guide_zone", "zone_cemetery")
+				if ClientMsZoneGate.tryCemeteryGuide(zoneGate) then
+					requestAction:FireServer("angelina_guide_zone", "zone_cemetery")
+				end
 				return
 			end
 		end

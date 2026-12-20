@@ -105,6 +105,10 @@ function AngelinaC2GuideService.onProfileReady(player: Player, profile: any)
 	if story == nil or story.activeQuestId ~= QuestTable.MS_CH1 then
 		return
 	end
+	local msDone = story.completedQuests[QuestTable.MS_CH1] == true or story.flags["ms_ch1_done"] == true
+	if msDone then
+		return
+	end
 	local lang = guideLang(profile.language or "ru")
 	AngelinaC2GuideService.tryTrigger(player, "guide:play", lang)
 end

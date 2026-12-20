@@ -26,6 +26,7 @@ local MissingSignalEngine = require("../../src/ReplicatedStorage/Shared/MissingS
 local AngelinaC2GuideCatalog = require("../../src/ReplicatedStorage/Config/AngelinaC2GuideCatalog")
 local AngelinaC2VoiceManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2VoiceManifest")
 local AngelinaC2EmotionManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2EmotionManifest")
+local ClientMsZoneGate = require("../../src/ReplicatedStorage/Shared/ClientMsZoneGate")
 
 local passed = 0
 
@@ -198,6 +199,16 @@ test("angelina c2 ch1 triggers", function()
 	assertEq(hall ~= nil and hall.trigger, "zone:zone_hall", "hall")
 	local txt = AngelinaC2GuideCatalog.text(play[1], "en")
 	assertEq(string.find(txt, "Angelina") ~= nil, true, "en text")
+end)
+
+test("client ms zone gate once", function()
+	local g = ClientMsZoneGate.new()
+	assertEq(ClientMsZoneGate.tryHouseZone(g, "zone_hall"), true, "hall1")
+	assertEq(ClientMsZoneGate.tryHouseZone(g, "zone_hall"), false, "hall2")
+	assertEq(ClientMsZoneGate.tryMsStreet(g), true, "street1")
+	assertEq(ClientMsZoneGate.tryMsStreet(g), false, "street2")
+	ClientMsZoneGate.reset(g)
+	assertEq(ClientMsZoneGate.tryMsStreet(g), true, "street_after_reset")
 end)
 
 test("angelina c2 uploaded rbxasset ids", function()

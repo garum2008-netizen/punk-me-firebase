@@ -76,6 +76,8 @@ local RATE_LIMITS: { [string]: { number } } = {
 	shop_buy = { 2, 6 },
 	flyer_post = { 1, 20 },
 	duel_action = { 0.8, 24 },
+	house_zone = { 0.35, 8 },
+	angelina_guide_zone = { 0.5, 4 },
 }
 
 local rateBuckets: { [number]: { [string]: RemoteValidation.Bucket } } = {}
