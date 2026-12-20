@@ -1,10 +1,14 @@
 /** Shared keyboard + pointer orbit state for World3D. */
-const state = {
-  w: false, a: false, s: false, d: false,
-  arrowup: false, arrowdown: false, arrowleft: false, arrowright: false,
+const keys = {
+  forward: false,
+  back: false,
+  left: false,
+  right: false,
   shift: false,
   jump: false,
-  interact: false,
+  interact: false
+};
+const state = {
   moveX: 0,
   moveZ: 0,
   run: false
@@ -24,46 +28,48 @@ function storyUiOpen() {
   return !!document.querySelector(".modal.active");
 }
 
+function resetMovement() {
+  state.moveX = 0;
+  state.moveZ = 0;
+  state.run = false;
+}
+
 export function getInputState() {
   if (storyUiOpen()) {
-    state.moveX = 0;
-    state.moveZ = 0;
-    state.jump = false;
-    state.interact = false;
-    state.run = false;
+    resetMovement();
+    keys.jump = false;
+    keys.interact = false;
     return state;
   }
-  const up = state.w || state.arrowup;
-  const down = state.s || state.arrowdown;
-  const left = state.a || state.arrowleft;
-  const right = state.d || state.arrowright;
+  const up = keys.forward;
+  const down = keys.back;
+  const left = keys.left;
+  const right = keys.right;
   const keyX = (right ? 1 : 0) - (left ? 1 : 0);
   const keyZ = (up ? 1 : 0) - (down ? 1 : 0);
   if (keyX !== 0 || keyZ !== 0) {
     state.moveX = keyX;
     state.moveZ = keyZ;
-    state.run = state.shift;
+    state.run = keys.shift;
   } else if (touch.active) {
     state.moveX = touch.x;
     state.moveZ = touch.z;
     state.run = touch.run;
   } else {
-    state.moveX = 0;
-    state.moveZ = 0;
-    state.run = false;
+    resetMovement();
   }
   return state;
 }
 
 export function consumeJump() {
-  if (!state.jump) return false;
-  state.jump = false;
+  if (!keys.jump) return false;
+  keys.jump = false;
   return true;
 }
 
 export function consumeInteract() {
-  if (!state.interact) return false;
-  state.interact = false;
+  if (!keys.interact) return false;
+  keys.interact = false;
   return true;
 }
 
@@ -78,19 +84,73 @@ export function initControls3D(canvas, onOrbitDelta) {
   canvas.addEventListener("pointercancel", onPtrUp);
 }
 
+function setPhysicalKey(code, down) {
+  switch (code) {
+    case "KeyW":
+    case "ArrowUp":
+      keys.forward = down;
+      break;
+    case "KeyS":
+    case "ArrowDown":
+      keys.back = down;
+      break;
+    case "KeyA":
+    case "ArrowLeft":
+      keys.left = down;
+      break;
+    case "KeyD":
+    case "ArrowRight":
+      keys.right = down;
+      break;
+    case "ShiftLeft":
+    case "ShiftRight":
+      keys.shift = down;
+      break;
+    case "Space":
+      if (down) keys.jump = true;
+      break;
+    case "KeyE":
+      if (down) keys.interact = true;
+      break;
+    default:
+      break;
+  }
+}
+
+/** Physical key positions (KeyW, KeyE, …) — layout-independent EN/RU/DA. */
 export function applyKeyDown(e) {
   if (e.repeat) return;
   if (e.target?.matches?.("input, textarea, select")) return;
   if (storyUiOpen()) return;
-  const k = e.key.toLowerCase();
-  if (k === "w" || k === "a" || k === "s" || k === "d") state[k] = true;
-  if (e.key === "ArrowUp") state.arrowup = true;
-  if (e.key === "ArrowDown") state.arrowdown = true;
-  if (e.key === "ArrowLeft") state.arrowleft = true;
-  if (e.key === "ArrowRight") state.arrowright = true;
-  if (e.key === "Shift") state.shift = true;
-  if (e.key === " ") { state.jump = true; e.preventDefault(); }
-  if (k === "e") state.interact = true;
+  if (e.code && e.code !== "Unidentified") {
+    setPhysicalKey(e.code, true);
+    if (e.code === "Space") e.preventDefault();
+    return;
+  }
+  const k = e.key?.toLowerCase?.() || "";
+  if (k === "w") keys.forward = true;
+  if (k === "s") keys.back = true;
+  if (k === "a") keys.left = true;
+  if (k === "d") keys.right = true;
+  if (e.key === "Shift") keys.shift = true;
+  if (e.key === " ") {
+    keys.jump = true;
+    e.preventDefault();
+  }
+  if (k === "e") keys.interact = true;
+}
+
+export function applyKeyUp(e) {
+  if (e.code && e.code !== "Unidentified") {
+    setPhysicalKey(e.code, false);
+    return;
+  }
+  const k = e.key?.toLowerCase?.() || "";
+  if (k === "w") keys.forward = false;
+  if (k === "s") keys.back = false;
+  if (k === "a") keys.left = false;
+  if (k === "d") keys.right = false;
+  if (e.key === "Shift") keys.shift = false;
 }
 
 function onKeyDown(e) {
@@ -98,13 +158,7 @@ function onKeyDown(e) {
 }
 
 function onKeyUp(e) {
-  const k = e.key.toLowerCase();
-  if (k === "w" || k === "a" || k === "s" || k === "d") state[k] = false;
-  if (e.key === "ArrowUp") state.arrowup = false;
-  if (e.key === "ArrowDown") state.arrowdown = false;
-  if (e.key === "ArrowLeft") state.arrowleft = false;
-  if (e.key === "ArrowRight") state.arrowright = false;
-  if (e.key === "Shift") state.shift = false;
+  applyKeyUp(e);
 }
 
 function onPtrDown(e) {
@@ -135,9 +189,20 @@ export function setTouchMove(x, z, run) {
 }
 
 export function touchJump() {
-  state.jump = true;
+  keys.jump = true;
 }
 
 export function touchInteract() {
-  state.interact = true;
+  keys.interact = true;
+}
+
+/** Test hook: simulated Russian layout — Cyrillic labels on WASD/E physical keys. */
+export function __testPhysicalKeysSnapshot() {
+  return {
+    forward: keys.forward,
+    back: keys.back,
+    left: keys.left,
+    right: keys.right,
+    interact: keys.interact
+  };
 }

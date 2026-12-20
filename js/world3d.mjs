@@ -77,6 +77,7 @@ let meLastDx = 0;
 let meLastDy = 0;
 let playerAnimState = "idle";
 let modelsReady = false;
+let lastSyncPayload = null;
 let captureFrameLock = false;
 let dialogueLiveMinHead = 0;
 let portalGraceUntil = 0;
@@ -363,6 +364,7 @@ async function loadModels() {
   await loadAllCc0Templates();
   punkDogTemplate = await loadPunkDogTemplate();
   modelsReady = true;
+  if (lastSyncPayload) sync(lastSyncPayload);
 }
 
 function plotMesh(kind) {
@@ -1519,6 +1521,7 @@ function getNearPortal() {
 }
 
 function sync(data) {
+  lastSyncPayload = data;
   if (!modelsReady) return;
   const { player, others, npcs, location, hasDog, carVisible } = data;
   const justChangedLoc = location !== currentLoc;
@@ -1954,9 +1957,26 @@ const api = {
   placeCityPlot: plot => placeCityPlot(plot, true),
   ensurePlotPads,
   angelinaMark: () => {
+    const plotPads =
+      currentLoc === "city"
+        ? (window.ChapterBuild?.CITY_PLOTS || []).filter(plot =>
+            !!locationRoot?.getObjectByName("plot-pad-" + plot.id)
+          ).length
+        : 0;
+    const roomPieces =
+      currentLoc === "room"
+        ? (window.me?.roomPieces || []).filter((_, index) =>
+            !!locationRoot?.getObjectByName("room-piece-" + index)
+          ).length
+        : (window.me?.roomPieces || []).length;
+    const plots = (window.me?.cityPlots || []).filter(plot =>
+      !!locationRoot?.getObjectByName("plot-built-" + plot.id)
+    ).length;
     const guide = actors.get("angelina");
     const pl = actors.get("player");
-    if (!guide?.root) return { present: false, following: false, dist: null };
+    if (!guide?.root) {
+      return { present: false, following: false, dist: null, plotPads, roomPieces, plots };
+    }
     const dist = pl ? Math.hypot(guide.wx - pl.wx, guide.wz - pl.wz) : null;
     return {
       present: true,
@@ -1964,15 +1984,9 @@ const api = {
       dist,
       mesh: guide.root.name === "angelina-mesh",
       named: !!guide.group.getObjectByName("angelina-name"),
-      plotPads: currentLoc === "city" ? (window.ChapterBuild?.CITY_PLOTS || []).filter(plot =>
-        !!locationRoot?.getObjectByName("plot-pad-" + plot.id)
-      ).length : 0,
-      roomPieces: currentLoc === "room" ? (window.me?.roomPieces || []).filter((_, index) =>
-        !!locationRoot?.getObjectByName("room-piece-" + index)
-      ).length : (window.me?.roomPieces || []).length,
-      plots: (window.me?.cityPlots || []).filter(plot =>
-        !!locationRoot?.getObjectByName("plot-built-" + plot.id)
-      ).length
+      plotPads,
+      roomPieces,
+      plots
     };
   },
   setPortalGrace: (ms = 1500) => {

@@ -57,11 +57,11 @@ function buildPanel() {
     <button type="button" class="close" id="audioSettingsClose">✕</button>
     <h2 data-i18n="audio_settings_title">Audio</h2>
     <label class="audio-slider-row"><span data-i18n="audio_music">Music</span>
-      <input type="range" id="audioVolMusic" min="0" max="100" value="72"></label>
+      <input type="range" id="audioVolMusic" min="0" max="100" value="40"></label>
     <label class="audio-slider-row"><span data-i18n="audio_speech">Speech</span>
       <input type="range" id="audioVolSpeech" min="0" max="100" value="88"></label>
     <label class="audio-slider-row"><span data-i18n="audio_sfx">SFX</span>
-      <input type="range" id="audioVolSfx" min="0" max="100" value="80"></label>
+      <input type="range" id="audioVolSfx" min="0" max="100" value="62"></label>
     <label class="audio-toggle-row">
       <input type="checkbox" id="audioTemporaryVoice">
       <span data-i18n="audio_temp_voice">Temporary computer voice</span>

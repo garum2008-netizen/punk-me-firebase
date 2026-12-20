@@ -8,7 +8,7 @@ const FIREBASE_CONFIG = {
   appId: "1:761070335468:web:4bffd5120ef98e79f47cc9",
   storageBucket: "punk-me-40605.firebasestorage.app"
 };
-const OWNER_EMAIL = "garum2008@gmail.com";
+/** Owner/admin: Firebase custom claim `admin: true` only (never client email). */
 const GAME_VERSION = "living3d-v22r6-ch1";
 window.GAME_VERSION = GAME_VERSION;
 window.__punkFirebaseReady =
@@ -813,6 +813,7 @@ function init() {
   };
   initLanguage();
   document.querySelectorAll(".lang-btn").forEach(btn => {
+    if (!btn?.dataset?.lang) return;
     btn.onclick = () => setLanguage(btn.dataset.lang, true);
     btn.classList.toggle("active", btn.dataset.lang === getLanguage());
   });
@@ -837,16 +838,24 @@ function init() {
     showLoadingFailure(t("loading_boot_error"), bootErr.message || String(bootErr));
     return;
   }
+  window.__punkOnAuthClaimsRefreshed = refreshOwnerFromClaims;
+  async function refreshOwnerFromClaims() {
+    const u = auth?.currentUser;
+    isOwner = false;
+    if (u && !u.isAnonymous) {
+      try {
+        const token = await u.getIdTokenResult(true);
+        isOwner = token.claims.admin === true;
+      } catch (_) {}
+    }
+    window.isOwner = isOwner;
+    if (window.__playerLoaded) renderAll();
+  }
   if (!isPreviewBuild()) auth.onAuthStateChanged(async u => {
     if (u) {
       uid = u.uid;
       window.uid = uid;
-      isOwner = false;
-      try {
-        const token = await u.getIdTokenResult();
-        isOwner = token.claims.admin === true;
-      } catch (_) {}
-      window.isOwner = isOwner;
+      await refreshOwnerFromClaims();
       window.__punkUpdateAccountUi?.(u);
       try {
         if (new URLSearchParams(location.search).get("loadtest") !== "timeout") loadMe();
@@ -1051,6 +1060,7 @@ function continueGameBoot() {
     syncStage3D();
     window.__punkUpdateAccountUi?.(auth?.currentUser);
     window.ChapterBuild?.refresh?.();
+    window.MissingSignal?.reconcileTrainingPortals?.();
     window.Chapter1?.onWorldReady?.();
     if (isCleanCapture()) {
       document.getElementById("howToOverlay")?.classList.remove("active");
@@ -1542,6 +1552,7 @@ function onKey(e) {
 
 function renderAll() {
   const loc = LOCATIONS[me.location];
+  if (!loc) return;
   const world3d = document.body.classList.contains("mode-world3d");
   if (!world3d) {
     document.getElementById("bg").src = loc.bg;
@@ -1557,18 +1568,22 @@ function renderAll() {
   window.StoryEngine?.Authority?.renderAuthorityHud?.(me);
 
   const doors = document.getElementById("doors");
-  if (world3d) doors.innerHTML = "";
-  else doors.innerHTML = loc.doors.map(d =>
-    `<div class="hotspot door" data-label="${escapeHtml(doorT(d.labelKey || d.label))}" style="left:${d.x}%;top:${d.y}%;width:${d.w}%;height:${d.h}%;" data-to="${d.to}"></div>`
-  ).join("");
-  doors.querySelectorAll(".hotspot").forEach(el => {
-    el.onpointerdown = (e) => e.stopPropagation();
-    el.onclick = (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      goLocation(el.dataset.to);
-    };
-  });
+  if (doors) {
+    if (world3d) doors.innerHTML = "";
+    else if (loc?.doors) {
+      doors.innerHTML = loc.doors.map(d =>
+        `<div class="hotspot door" data-label="${escapeHtml(doorT(d.labelKey || d.label))}" style="left:${d.x}%;top:${d.y}%;width:${d.w}%;height:${d.h}%;" data-to="${d.to}"></div>`
+      ).join("");
+      doors.querySelectorAll(".hotspot").forEach(el => {
+        el.onpointerdown = (e) => e.stopPropagation();
+        el.onclick = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (el?.dataset?.to) goLocation(el.dataset.to);
+        };
+      });
+    }
+  }
 
   document.getElementById("btnJob").style.display = "inline-block";
   document.getElementById("btnBuild").style.display = loc.buildZone === "city" ? "inline-block" : "none";
@@ -1722,7 +1737,10 @@ function questBump(key, amt = 1) {
 
 function openModal(id) {
   document.getElementById(id).classList.add("active");
-  if (id === "shopModal") renderShop();
+  if (id === "shopModal") {
+    renderShop();
+    window.Chapter1?.refreshGuide?.();
+  }
   if (id === "gangModal") renderGangList();
   if (id === "mapModal") renderMapModal();
   if (id === "magicModal") renderMagic();
@@ -1852,9 +1870,14 @@ function renderShop() {
         ${own && it.cat !== "materials" ? t("owned") : t("buy")}
       </button></div>`;
   }).join("");
-  document.querySelectorAll(".tab").forEach(t => {
-    t.classList.toggle("active", t.dataset.tab === shopTab);
-    t.onclick = () => { shopTab = t.dataset.tab; renderShop(); };
+  document.querySelectorAll("#shopModal .tab[data-tab]").forEach(tab => {
+    if (!tab?.dataset?.tab) return;
+    tab.classList.toggle("active", tab.dataset.tab === shopTab);
+    tab.onclick = () => {
+      if (!tab?.dataset?.tab) return;
+      shopTab = tab.dataset.tab;
+      renderShop();
+    };
   });
 }
 

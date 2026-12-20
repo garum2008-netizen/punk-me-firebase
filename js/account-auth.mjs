@@ -64,7 +64,9 @@ export function authErrorMessage(code, { emailForm = false } = {}) {
     "auth/user-disabled": t("auth_err_user_disabled"),
     "auth/invalid-credential": t("auth_err_invalid_credential"),
     "auth/account-exists-with-different-credential": t("auth_err_account_exists"),
-    "auth/requires-recent-login": t("auth_err_requires_recent_login")
+    "auth/requires-recent-login": t("auth_err_requires_recent_login"),
+    "auth/popup-closed-by-user": t("auth_err_popup_closed"),
+    "auth/unauthorized-domain": t("auth_err_unauthorized_domain")
   };
   return map[code] || t("auth_err_generic");
 }
@@ -77,6 +79,17 @@ function setModalOpen(open) {
   }
   m.classList.toggle("active", open);
   document.body.classList.toggle("account-modal-open", open);
+}
+
+export async function refreshAuthClaims(user) {
+  const auth = getAuth();
+  const u = user || auth?.currentUser;
+  if (!u || u.isAnonymous) return null;
+  try {
+    return await u.getIdTokenResult(true);
+  } catch (_) {
+    return null;
+  }
 }
 
 function showConflictDialog({ email, credential, providerLabel }) {
@@ -113,7 +126,10 @@ async function signInWithExistingCredential(credential) {
   const auth = getAuth();
   if (!auth || !credential) return;
   await auth.signInWithCredential(credential);
+  await refreshAuthClaims(auth.currentUser);
+  setModalOpen(false);
   toast(t("auth_signed_in_existing"));
+  window.__punkOnAuthClaimsRefreshed?.();
 }
 
 async function redirectGoogleAuth(mode) {
@@ -146,10 +162,21 @@ export function beginGooglePopupAuth() {
 }
 
 async function handleGooglePopupError(e, mode) {
-  if (e?.code === "auth/credential-already-in-use" && e.credential) {
+  if (e?.code === "auth/credential-already-in-use") {
     const email = e.email || e.customData?.email || "Google";
-    const choice = await showConflictDialog({ email, credential: e.credential, providerLabel: "Google" });
-    if (choice === "signin") await signInWithExistingCredential(e.credential);
+    if (e.credential) {
+      const choice = await showConflictDialog({ email, credential: e.credential, providerLabel: "Google" });
+      if (choice === "signin") await signInWithExistingCredential(e.credential);
+      return;
+    }
+    toast(t("auth_err_account_exists_google"));
+    setModalOpen(false);
+    try {
+      await getAuth()?.signInWithPopup(googleProvider());
+      await onLinkedOrSignedInAccount(getAuth()?.currentUser, "signin");
+    } catch (err) {
+      if (err?.code) toast(authErrorMessage(err.code));
+    }
     return;
   }
   if (REDIRECT_FALLBACK_CODES.has(e?.code)) {
@@ -159,9 +186,20 @@ async function handleGooglePopupError(e, mode) {
   toast(authErrorMessage(e?.code));
 }
 
-function completeGooglePopupSuccess(mode) {
+async function onLinkedOrSignedInAccount(user, mode) {
+  if (!user || user.isAnonymous) return;
+  await refreshAuthClaims(user);
+  setModalOpen(false);
   if (mode === "link") toast(t("auth_linked_ok"));
   else toast(t("auth_signed_in"));
+  window.__punkOnAuthClaimsRefreshed?.();
+}
+
+function completeGooglePopupSuccess(mode) {
+  onLinkedOrSignedInAccount(getAuth()?.currentUser, mode).catch(() => {
+    if (mode === "link") toast(t("auth_linked_ok"));
+    else toast(t("auth_signed_in"));
+  });
 }
 
 /**
@@ -276,7 +314,7 @@ async function handleRedirectResult() {
     const result = await auth.getRedirectResult();
     sessionStorage.removeItem(REDIRECT_KEY);
     if (result?.user) {
-      toast(t("auth_signed_in"));
+      await onLinkedOrSignedInAccount(result.user, "signin");
     }
   } catch (e) {
     sessionStorage.removeItem(REDIRECT_KEY);
@@ -339,12 +377,16 @@ export async function initAccountAuth() {
   updateAccountAuthUi(auth.currentUser);
   auth.onAuthStateChanged(u => {
     updateAccountAuthUi(u);
-    if (u && !u.isAnonymous && window.me) {
-      window.me.linkedAuth = {
-        email: u.email || null,
-        provider: u.providerData?.[0]?.providerId || null
-      };
-      if (window.__playerLoaded) window.saveMe?.();
+    if (u && !u.isAnonymous) {
+      setModalOpen(false);
+      refreshAuthClaims(u).then(() => window.__punkOnAuthClaimsRefreshed?.());
+      if (window.me) {
+        window.me.linkedAuth = {
+          email: u.email || null,
+          provider: u.providerData?.[0]?.providerId || null
+        };
+        if (window.__playerLoaded) window.saveMe?.();
+      }
     }
   });
 }
@@ -358,10 +400,12 @@ export async function __testLinkEmailKeepUid(email, password) {
   return { uid: auth.currentUser.uid };
 }
 
-window.__punkSignOut = punkSignOut;
-window.__punkUpdateAccountUi = updateAccountAuthUi;
-window.__punkIsAccountModalOpen = isAccountModalOpen;
-window.__punkAccountAuthTestLink = __testLinkEmailKeepUid;
-window.__punkWaitFirebase = waitForFirebaseApp;
-window.__punkBeginGooglePopupAuth = beginGooglePopupAuth;
-window.__punkOnGoogleSignInClick = onGoogleSignInClick;
+if (typeof window !== "undefined") {
+  window.__punkSignOut = punkSignOut;
+  window.__punkUpdateAccountUi = updateAccountAuthUi;
+  window.__punkIsAccountModalOpen = isAccountModalOpen;
+  window.__punkAccountAuthTestLink = __testLinkEmailKeepUid;
+  window.__punkWaitFirebase = waitForFirebaseApp;
+  window.__punkBeginGooglePopupAuth = beginGooglePopupAuth;
+  window.__punkOnGoogleSignInClick = onGoogleSignInClick;
+}

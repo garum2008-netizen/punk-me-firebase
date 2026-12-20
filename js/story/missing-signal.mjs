@@ -42,6 +42,27 @@ function bag(p = player()) {
   return p.missingSignal;
 }
 
+/**
+ * Chapter 1 training visits street/cemetery/city before screenplay sets door_unlocked.
+ * Persist flags on save so reload + gang initiation navigation is not soft-locked.
+ */
+export function reconcileTrainingPortals(p = player()) {
+  if (!owns(p)) return false;
+  const f = bag(p).flags;
+  const ob = p.onboarding;
+  if (!ob) return false;
+  let changed = false;
+  if ((ob.paid?.go_street || ob.done) && !f.door_unlocked) {
+    f.door_unlocked = true;
+    changed = true;
+  }
+  if ((ob.paid?.visit_cemetery || ob.paid?.city_build || ob.done) && !f.cctv_seen) {
+    f.cctv_seen = true;
+    changed = true;
+  }
+  return changed;
+}
+
 export function showAngelina() {
   if (!owns()) return true;
   return !!bag().flags.companion;
@@ -66,11 +87,18 @@ function applySets(list) {
 }
 
 function portalAllowed(to) {
+  reconcileTrainingPortals();
   if (window.__punkIsCleanCapture?.()) return true;
   if (!owns()) return true;
   if (bag().step === "cold" || bag().step === "end") return to === player()?.location;
   const f = bag().flags;
-  if (!f.door_unlocked) return to === "room";
+  if (!f.door_unlocked) {
+    const ob = player()?.onboarding;
+    if (ob && !ob.done) {
+      if (["street", "kitchen", "cemetery", "city"].includes(to)) return true;
+    }
+    return to === "room";
+  }
   if (!f.cctv_seen) return ["room", "street", "city", "elevator", "kitchen", "cemetery"].includes(to);
   return true;
 }
@@ -364,6 +392,9 @@ const INTRO_LABELS = {
 
 function playCold() {
   if (coldStarted || window.__skipMissingCold) return;
+  const charGate = document.getElementById("charSelect");
+  if (charGate?.classList.contains("active")) return;
+  if (!window.__playerLoaded && !window.me?.characterId) return;
   const root = document.getElementById("chapterCrawl");
   const body = root?.querySelector(".chapter-crawl-body");
   const skip = root?.querySelector(".chapter-crawl-skip");
@@ -457,6 +488,7 @@ function finishCold() {
 
 export async function boot() {
   if (!owns()) return;
+  if (reconcileTrainingPortals()) save();
   if (!book) {
     const res = await fetch("data/story/missing-signal/screenplay.json");
     if (!res.ok) throw new Error("screenplay " + res.status);
@@ -515,12 +547,11 @@ export function debugState() {
   };
 }
 
-if (typeof window !== "undefined" && !new URLSearchParams(location.search).has("tutorial")) {
+if (typeof window !== "undefined" && typeof location !== "undefined" && !new URLSearchParams(location.search).has("tutorial")) {
   fetch("data/story/missing-signal/screenplay.json")
     .then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))))
     .then(data => {
       book = data;
-      playCold();
     })
     .catch(() => {});
 }
@@ -528,6 +559,7 @@ if (typeof window !== "undefined" && !new URLSearchParams(location.search).has("
 if (typeof window !== "undefined") {
   window.MissingSignal = {
     owns,
+    reconcileTrainingPortals,
     hasNarration: () => owns() && !!step()?.objective && bag().step !== "cold",
     boot,
     refresh,

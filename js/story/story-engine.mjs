@@ -44,13 +44,13 @@ let lastMoveT = Date.now();
 let activeDlg = null;
 let initiationReopen = 0;
 const STORY_SFX = {
-  sfx_whistle: { f: 880, dur: 0.12, type: "sine", peak: 0.035 },
-  sfx_spoon: { f: 520, dur: 0.08, type: "triangle", peak: 0.03 },
-  sfx_bubble: { f: 220, dur: 0.15, type: "sine", peak: 0.028 },
-  sfx_crane: { f: 180, dur: 0.25, type: "square", peak: 0.022 },
-  sfx_horn: { f: 440, dur: 0.18, type: "sawtooth", peak: 0.028 },
-  sfx_lantern: { f: 660, dur: 0.1, type: "sine", peak: 0.03 },
-  sfx_chain: { f: 320, dur: 0.14, type: "triangle", peak: 0.032 }
+  sfx_whistle: { f: 880, dur: 0.1, type: "sine", peak: 0.028 },
+  sfx_spoon: { f: 520, dur: 0.07, type: "triangle", peak: 0.024 },
+  sfx_bubble: { f: 420, dur: 0.12, type: "sine", peak: 0.022 },
+  sfx_crane: { f: 240, dur: 0.18, type: "triangle", peak: 0.02 },
+  sfx_horn: { f: 520, dur: 0.14, type: "triangle", peak: 0.022 },
+  sfx_lantern: { f: 660, dur: 0.09, type: "sine", peak: 0.024 },
+  sfx_chain: { f: 380, dur: 0.12, type: "triangle", peak: 0.026 }
 };
 
 function lang() {
@@ -457,6 +457,22 @@ export function syncBeacon() {
   const t = chapter || resolveGuideTarget();
   window.World3D?.setGuideTarget?.(t || null);
   if (t?.ui === "decor") hooks.toast?.(L({ ru: "Нажми «Декор» внизу", en: "Tap Decor below", da: "Tryk Dekor" }));
+}
+
+/** If a quest was completed elsewhere or the step event already fired, unstick tracking. */
+function recoverStalledQuest() {
+  const p = me();
+  if (!p?.onboarding?.done) return;
+  const st = ensureStoryState(p);
+  const qid = st.quest.activeId;
+  if (!qid) return;
+  if (st.quest.completed?.[qid]) {
+    st.quest.activeId = null;
+    st.quest.step = 0;
+    pickNextObjective();
+    return;
+  }
+  checkStepComplete();
 }
 
 function checkStepComplete() {
@@ -998,6 +1014,7 @@ export function tickStory(dt) {
     }
   }
   checkStepComplete();
+  if (Math.random() < dt * 0.12) recoverStalledQuest();
   if (Math.random() < dt * 0.15) tryCallouts();
   Authority.tryStage1ProximityCallout?.();
 }

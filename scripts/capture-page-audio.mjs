@@ -53,12 +53,13 @@ export const AUDIO_INIT = `(() => {
 })();`;
 
 export const CAPTURE_BOOT_INIT = `(() => {
-  document.documentElement.dataset.cleanCapture = "1";
+  const root = document.documentElement;
+  if (root) root.dataset.cleanCapture = "1";
   localStorage.setItem("punkme_lang", "ru");
   localStorage.setItem("punkme_voice_mute", "0");
   localStorage.setItem("punkme_howto_seen", "1");
   localStorage.setItem("punkme_audio_v1", JSON.stringify({
-    music: 0.85, speech: 0.9, sfx: 0.82, muted: false, temporaryVoice: false
+    music: 0.42, speech: 0.92, sfx: 0.58, muted: false, temporaryVoice: false
   }));
 })();`;
 

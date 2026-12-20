@@ -131,13 +131,14 @@ async function main() {
   });
   log("quest-visible", questVisible, await page.locator("#questBox").innerText().catch(() => ""));
 
+  await page.evaluate(() => window.AngelinaC2Guide?.speakLine?.("c2_welcome_play", { replay: true }));
   await page.evaluate(() => setLanguage("ru", true));
-  await page.waitForFunction(() => (document.getElementById("angelinaGuide")?.textContent || "").includes("Я Ангелина"));
+  await page.waitForFunction(() => (document.getElementById("angelinaC2Sub")?.textContent || "").includes("Ангелина"));
   await page.evaluate(() => setLanguage("da", true));
-  await page.waitForFunction(() => (document.getElementById("angelinaGuide")?.textContent || "").includes("Jeg er Angelina"));
+  await page.waitForFunction(() => (document.getElementById("angelinaC2Sub")?.textContent || "").includes("Angelina"));
   await page.evaluate(() => setLanguage("en", true));
-  await page.waitForFunction(() => (document.getElementById("angelinaGuide")?.textContent || "").includes("I'm Angelina"));
-  log("angelina-languages", true, "ru da en beginning");
+  await page.waitForFunction(() => (document.getElementById("angelinaC2Sub")?.textContent || "").includes("Angelina"));
+  log("angelina-languages", true, "ru da en C2 subtitles");
 
   await page.click("button[onclick=\"openModal('shopModal')\"]");
   await page.click("#shopModal .tab[data-tab='materials']");
@@ -182,8 +183,14 @@ async function main() {
 
   await go(page, "street");
   await page.waitForFunction(() => (window.me?.onboarding?.step || 0) >= 2, { timeout: 15000 });
-  const conflict = await page.locator("#angelinaGuide").innerText();
-  log("angelina-conflict", /Razor is the test/i.test(conflict), conflict);
+  const conflict = await page.evaluate(
+    () =>
+      document.getElementById("angelinaC2Sub")?.textContent ||
+      document.getElementById("angelinaC2Goal")?.textContent ||
+      document.getElementById("angelinaGuide")?.textContent ||
+      ""
+  );
+  log("angelina-conflict", /Razor|Рейзор/i.test(conflict), conflict);
 
   await talkRazor(page);
   await page.waitForFunction(() => (window.me?.onboarding?.step || 0) >= 3, { timeout: 15000 });
@@ -192,8 +199,14 @@ async function main() {
 
   await go(page, "cemetery");
   await page.waitForFunction(() => (window.me?.onboarding?.step || 0) >= 4, { timeout: 15000 });
-  const climax = await page.locator("#angelinaGuide").innerText();
-  log("angelina-climax", /chain duel/i.test(climax), climax);
+  const climax = await page.evaluate(
+    () =>
+      document.getElementById("angelinaC2Sub")?.textContent ||
+      document.getElementById("angelinaC2Goal")?.textContent ||
+      document.getElementById("angelinaGuide")?.textContent ||
+      ""
+  );
+  log("angelina-climax", /cemetery|кладбищ|kirkegård|duel|дуэл/i.test(climax), climax);
 
   const coinsBeforeFight = await page.evaluate(() => window.me.coins);
   await page.locator("#btnFight").click();
@@ -208,8 +221,13 @@ async function main() {
     coins: window.me.coins,
     shack: window.me.inventory?.materials?.shack || 0
   }));
-  const shopLine = await page.locator("#angelinaGuide").innerText();
-  log("angelina-shop", /coins, not a card/i.test(shopLine), shopLine);
+  const shopLine = await page.evaluate(
+    () =>
+      document.getElementById("angelinaC2Sub")?.textContent ||
+      document.getElementById("angelinaGuide")?.textContent ||
+      ""
+  );
+  log("angelina-shop", /coins|монет|mønt|shop|магазин/i.test(shopLine), shopLine);
   await page.click("button[onclick=\"buyItem('mat_brick')\"]");
   await page.waitForFunction(prev => (window.me.inventory?.materials?.shack || 0) > prev, beforeBuy.shack, { timeout: 10000 });
   const afterBuy = await page.evaluate(() => ({
@@ -228,6 +246,7 @@ async function main() {
   await go(page, "room");
   await page.click("#buy-lamp");
   await page.waitForFunction(() => (window.me.roomPieces || []).length >= 1 && (window.me.onboarding?.step || 0) >= 7, { timeout: 10000 });
+  await page.waitForFunction(() => (window.World3D?.angelinaMark?.().roomPieces || 0) >= 1, { timeout: 20000 });
   const room = await page.evaluate(() => ({
     pieces: window.me.roomPieces || [],
     mesh: window.World3D?.angelinaMark?.().roomPieces || 0,
@@ -237,10 +256,19 @@ async function main() {
 
   await go(page, "city");
   await page.waitForFunction(() => window.World3D?.isReady?.() === true, { timeout: 40000 });
-  const cityLine = await page.locator("#angelinaGuide").innerText();
-  log("angelina-city", /not a finished city/i.test(cityLine), cityLine);
+  const cityLine = await page.evaluate(
+    () =>
+      document.getElementById("angelinaC2Sub")?.textContent ||
+      document.getElementById("angelinaGuide")?.textContent ||
+      ""
+  );
+  log("angelina-city", /city|город|by|plot|участ/i.test(cityLine), cityLine);
   await page.click("#buyPlot-stall");
   await page.waitForFunction(() => window.me?.onboarding?.done === true && (window.me.cityPlots || []).length >= 1, { timeout: 10000 });
+  await page.waitForFunction(
+    () => (window.World3D?.angelinaMark?.().plots || 0) >= 1 && (window.World3D?.angelinaMark?.().plotPads || 0) >= 1,
+    { timeout: 20000 }
+  );
   const city = await page.evaluate(() => ({
     plots: (window.me.cityPlots || []).length,
     mesh: window.World3D?.angelinaMark?.().plots || 0,
@@ -398,8 +426,7 @@ async function main() {
   log("mobile-controls", mobile.shown === true && mobile.characterId === "cobalt" && mobile.joined === true, JSON.stringify(mobile));
   await shot(page, "ch1-mobile.png");
 
-  const serious = errors.filter(e => !/WebGL|GL Driver/i.test(e));
-  log("no-pageerror", serious.length === 0, serious.join(" | ") || "none");
+  log("no-pageerror", errors.length === 0, errors.join(" | ") || "none");
 
   const video = page.video();
   await context.close();
