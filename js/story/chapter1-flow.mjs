@@ -172,7 +172,9 @@ export function refreshGuide() {
   if (!el || !player) return;
   const c2 = document.getElementById("angelinaC2Host");
   if (c2 && !c2.hidden) {
-    window.AngelinaC2Guide?.setGoal?.(lineText(guideKey(player), player));
+    const guideLine = lineText(guideKey(player), player);
+    window.AngelinaC2Guide?.setGoal?.(guideLine);
+    window.AngelinaC2Host?.setSubtitle?.(guideLine);
     el.hidden = true;
     return;
   }
@@ -324,7 +326,6 @@ function finishFinale() {
 
 export function tryFinishChapter() {
   const player = window.me;
-  if (window.MissingSignal?.owns?.(player)) return false;
   if (!player || !chapterObjectivesMet(player)) return false;
   const st = ensureChapter1(player);
   if (st.ended) return false;

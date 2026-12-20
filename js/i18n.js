@@ -757,6 +757,7 @@ function applyI18nDom() {
   const side = document.querySelector(".players-drawer-title");
   if (side) side.textContent = t("onlineSide");
   document.querySelectorAll(".tab[data-tab]").forEach(tab => {
+    if (!tab?.dataset?.tab) return;
     const k = "tab_" + tab.dataset.tab;
     if (I18N[currentLang][k]) tab.textContent = t(k);
   });

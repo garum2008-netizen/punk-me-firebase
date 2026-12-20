@@ -1059,6 +1059,7 @@ function continueGameBoot() {
     syncStage3D();
     window.__punkUpdateAccountUi?.(auth?.currentUser);
     window.ChapterBuild?.refresh?.();
+    window.MissingSignal?.reconcileTrainingPortals?.();
     window.Chapter1?.onWorldReady?.();
     if (isCleanCapture()) {
       document.getElementById("howToOverlay")?.classList.remove("active");
@@ -1550,6 +1551,7 @@ function onKey(e) {
 
 function renderAll() {
   const loc = LOCATIONS[me.location];
+  if (!loc) return;
   const world3d = document.body.classList.contains("mode-world3d");
   if (!world3d) {
     document.getElementById("bg").src = loc.bg;
@@ -1565,18 +1567,22 @@ function renderAll() {
   window.StoryEngine?.Authority?.renderAuthorityHud?.(me);
 
   const doors = document.getElementById("doors");
-  if (world3d) doors.innerHTML = "";
-  else doors.innerHTML = loc.doors.map(d =>
-    `<div class="hotspot door" data-label="${escapeHtml(doorT(d.labelKey || d.label))}" style="left:${d.x}%;top:${d.y}%;width:${d.w}%;height:${d.h}%;" data-to="${d.to}"></div>`
-  ).join("");
-  doors.querySelectorAll(".hotspot").forEach(el => {
-    el.onpointerdown = (e) => e.stopPropagation();
-    el.onclick = (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      goLocation(el.dataset.to);
-    };
-  });
+  if (doors) {
+    if (world3d) doors.innerHTML = "";
+    else if (loc?.doors) {
+      doors.innerHTML = loc.doors.map(d =>
+        `<div class="hotspot door" data-label="${escapeHtml(doorT(d.labelKey || d.label))}" style="left:${d.x}%;top:${d.y}%;width:${d.w}%;height:${d.h}%;" data-to="${d.to}"></div>`
+      ).join("");
+      doors.querySelectorAll(".hotspot").forEach(el => {
+        el.onpointerdown = (e) => e.stopPropagation();
+        el.onclick = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (el?.dataset?.to) goLocation(el.dataset.to);
+        };
+      });
+    }
+  }
 
   document.getElementById("btnJob").style.display = "inline-block";
   document.getElementById("btnBuild").style.display = loc.buildZone === "city" ? "inline-block" : "none";
@@ -1730,7 +1736,10 @@ function questBump(key, amt = 1) {
 
 function openModal(id) {
   document.getElementById(id).classList.add("active");
-  if (id === "shopModal") renderShop();
+  if (id === "shopModal") {
+    renderShop();
+    window.Chapter1?.refreshGuide?.();
+  }
   if (id === "gangModal") renderGangList();
   if (id === "mapModal") renderMapModal();
   if (id === "magicModal") renderMagic();
@@ -1860,9 +1869,12 @@ function renderShop() {
         ${own && it.cat !== "materials" ? t("owned") : t("buy")}
       </button></div>`;
   }).join("");
-  document.querySelectorAll(".tab").forEach(t => {
-    t.classList.toggle("active", t.dataset.tab === shopTab);
-    t.onclick = () => { shopTab = t.dataset.tab; renderShop(); };
+  document.querySelectorAll("#shopModal .tab[data-tab]").forEach(tab => {
+    tab.classList.toggle("active", tab.dataset.tab === shopTab);
+    tab.onclick = () => {
+      shopTab = tab.dataset.tab;
+      renderShop();
+    };
   });
 }
 

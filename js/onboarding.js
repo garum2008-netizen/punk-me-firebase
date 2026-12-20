@@ -114,9 +114,13 @@ function completeStep() {
   const next = currentStep();
   if (st.id === "talk_razor") window.Chapter1?.showScene?.("conflict");
   if (st.id === "visit_cemetery" || st.id === "win_fight") window.Chapter1?.showScene?.("climax");
+  if (st.id === "go_street" || st.id === "visit_cemetery" || st.id === "city_build") {
+    if (window.MissingSignal?.reconcileTrainingPortals?.()) window.saveMe?.();
+  }
   if (window.me.onboarding.step >= ONBOARDING_STEPS.length) {
     window.me.onboarding.done = true;
     toast(typeof t === "function" ? t("onboard_all_done") : "Onboarding complete!");
+    window.MissingSignal?.reconcileTrainingPortals?.();
     window.StoryEngine?.onOnboardingComplete?.();
   }
   if (window.saveMe) saveMe();

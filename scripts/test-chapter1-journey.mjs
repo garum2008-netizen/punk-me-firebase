@@ -246,6 +246,7 @@ async function main() {
   await go(page, "room");
   await page.click("#buy-lamp");
   await page.waitForFunction(() => (window.me.roomPieces || []).length >= 1 && (window.me.onboarding?.step || 0) >= 7, { timeout: 10000 });
+  await page.waitForFunction(() => (window.World3D?.angelinaMark?.().roomPieces || 0) >= 1, { timeout: 20000 });
   const room = await page.evaluate(() => ({
     pieces: window.me.roomPieces || [],
     mesh: window.World3D?.angelinaMark?.().roomPieces || 0,
@@ -264,6 +265,10 @@ async function main() {
   log("angelina-city", /city|город|by|plot|участ/i.test(cityLine), cityLine);
   await page.click("#buyPlot-stall");
   await page.waitForFunction(() => window.me?.onboarding?.done === true && (window.me.cityPlots || []).length >= 1, { timeout: 10000 });
+  await page.waitForFunction(
+    () => (window.World3D?.angelinaMark?.().plots || 0) >= 1 && (window.World3D?.angelinaMark?.().plotPads || 0) >= 1,
+    { timeout: 20000 }
+  );
   const city = await page.evaluate(() => ({
     plots: (window.me.cityPlots || []).length,
     mesh: window.World3D?.angelinaMark?.().plots || 0,
@@ -421,8 +426,7 @@ async function main() {
   log("mobile-controls", mobile.shown === true && mobile.characterId === "cobalt" && mobile.joined === true, JSON.stringify(mobile));
   await shot(page, "ch1-mobile.png");
 
-  const serious = errors.filter(e => !/WebGL|GL Driver/i.test(e));
-  log("no-pageerror", serious.length === 0, serious.join(" | ") || "none");
+  log("no-pageerror", errors.length === 0, errors.join(" | ") || "none");
 
   const video = page.video();
   await context.close();

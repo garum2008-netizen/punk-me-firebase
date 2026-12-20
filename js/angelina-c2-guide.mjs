@@ -107,28 +107,48 @@ function hookStoryEvents() {
   };
 }
 
+function skipCurrentLine() {
+  requestId++;
+  window.AudioManager?.stopSpeech?.();
+  window.AngelinaC2Host?.setSubtitle?.("");
+  window.AngelinaC2Host?.setEmotion?.("neutral");
+  window.AngelinaC2Host?.ensureVisible?.();
+}
+
 function addGuideControls() {
-  const skip = document.getElementById("angelinaC2Skip");
-  if (!skip) return;
+  const card = document.querySelector(".angelina-c2-card");
+  if (!card || document.getElementById("angelinaC2Goal")) return;
   const goal = document.createElement("p");
   goal.id = "angelinaC2Goal";
   goal.className = "angelina-c2-goal";
   const controls = document.createElement("div");
   controls.className = "angelina-c2-controls";
-  for (const id of ["angelinaC2Replay", "angelinaC2Mute"]) {
+  for (const spec of [
+    { id: "angelinaC2Replay", cls: "btn secondary" },
+    { id: "angelinaC2Mute", cls: "btn secondary" },
+    { id: "angelinaC2Skip", cls: "btn secondary angelina-c2-skip", labelKey: "crawl_skip" }
+  ]) {
     const button = document.createElement("button");
     button.type = "button";
-    button.id = id;
-    button.className = "btn secondary";
+    button.id = spec.id;
+    button.className = spec.cls;
+    if (spec.labelKey) button.textContent = window.t?.(spec.labelKey) || "Skip";
     controls.append(button);
   }
-  skip.replaceWith(goal, controls);
+  const skipLegacy = document.getElementById("angelinaC2Skip");
+  if (skipLegacy && skipLegacy.parentElement === card) {
+    card.insertBefore(goal, skipLegacy);
+    skipLegacy.replaceWith(controls);
+  } else {
+    card.append(goal, controls);
+  }
 }
 
 export function initAngelinaC2Guide() {
   addGuideControls();
   const replay = () => speakLine(currentLineId, { replay: true });
   document.getElementById("angelinaC2Replay")?.addEventListener("click", replay);
+  document.getElementById("angelinaC2Skip")?.addEventListener("click", () => skipCurrentLine());
   document.getElementById("angelinaC2Mute")?.addEventListener("click", () => {
     textOnly = !textOnly;
     try { localStorage.setItem(MUTE_KEY, textOnly ? "1" : "0"); } catch {}
@@ -156,7 +176,7 @@ export function initAngelinaC2Guide() {
     onDiscovery,
     setGoal,
     isTextOnly: () => textOnly,
-    skip: () => window.AudioManager?.stopSpeech?.(),
+    skip: skipCurrentLine,
     speakLine,
     get currentLineId() { return currentLineId; },
     resetSession: () => {

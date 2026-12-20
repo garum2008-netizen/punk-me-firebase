@@ -161,14 +161,7 @@ async function main() {
   await page.evaluate(() => document.getElementById("accountModal")?.classList.remove("active"));
   rate("auth_modal_ui", "works", "account modal opens");
 
-  await page.evaluate(() => {
-    const bag = window.me?.missingSignal;
-    if (bag?.flags) {
-      bag.flags.door_unlocked = true;
-      bag.flags.cctv_seen = true;
-    }
-    window.goLocation?.("cemetery", true);
-  });
+  await page.locator('#navQuick button[onclick*="goLocation(\'cemetery\')"]').click();
   await page.waitForFunction(() => window.me?.location === "cemetery", { timeout: 25000 }).catch(() => {});
   await page.waitForTimeout(800);
   rate(
