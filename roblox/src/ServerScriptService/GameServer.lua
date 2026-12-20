@@ -21,15 +21,25 @@ local EndingScenes = require(ReplicatedStorage.Config.EndingScenes)
 local ActionGuards = require(ReplicatedStorage.Shared.ActionGuards)
 local SceneTriggers = require(ReplicatedStorage.Shared.SceneTriggers)
 local Ch1SceneTransitions = require(script.Parent.Ch1SceneTransitions)
+local Ch1PlaySpawn = require(ReplicatedStorage.Config.Ch1PlaySpawn)
 local AngelinaC2GuideService = require(script.Parent.AngelinaC2GuideService)
 local GameServer = {}
 
-local function teleportToHouse13(player: Player, worldFolder: Folder)
+local function teleportToHouse13(player: Player, worldFolder: Folder, story: any?)
+	local house = workspace:FindFirstChild("House13", true) or worldFolder:FindFirstChild("House13", true)
 	local vista = workspace:FindFirstChild("Ch1SpawnVista", true) or worldFolder:FindFirstChild("Ch1SpawnVista", true)
-	local spawn = vista and vista:FindFirstChildWhichIsA("SpawnLocation", true)
-	if not spawn or spawn.Enabled == false then
-		local house = workspace:FindFirstChild("House13", true) or worldFolder:FindFirstChild("House13", true)
-		spawn = house and house:FindFirstChildWhichIsA("SpawnLocation", true)
+	local preferHouse = true
+	if story and story.activeQuestId == QuestTable.MS_CH1 and type(story.activeStepId) == "string" then
+		preferHouse = Ch1PlaySpawn.preferredSpawnKind(story.activeStepId) == "house13"
+	end
+	local spawn = if preferHouse
+		then house and house:FindFirstChildWhichIsA("SpawnLocation", true)
+		else vista and vista:FindFirstChildWhichIsA("SpawnLocation", true)
+	if (not spawn or spawn.Enabled == false) and house then
+		spawn = house:FindFirstChildWhichIsA("SpawnLocation", true)
+	end
+	if (not spawn or spawn.Enabled == false) and vista then
+		spawn = vista:FindFirstChildWhichIsA("SpawnLocation", true)
 	end
 	if not spawn then
 		warn("[PunkMeServer] No SpawnLocation in World")
@@ -44,6 +54,7 @@ local function teleportToHouse13(player: Player, worldFolder: Folder)
 		return
 	end
 	hrp.CFrame = spawn.CFrame * CFrame.new(0, 3, 0)
+	hrp.AssemblyLinearVelocity = Vector3.zero
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.PlatformStand = false
@@ -410,11 +421,10 @@ function GameServer.onPlayerAdded(player: Player)
 			if not player.Character then
 				player.CharacterAdded:Wait()
 			end
-			teleportToHouse13(player, world)
+			teleportToHouse13(player, world, storySnap)
 			Ch1SceneTransitions.onPlayerJoin(player, world, storySnap)
-			if storySnap.activeQuestId == QuestTable.MS_CH1 then
-				local step = if storySnap.activeStepId == "ms_cold_open" then "ms_cold_open" else storySnap.activeStepId
-				Ch1SceneTransitions.applyForStep(player, world, step)
+			if storySnap.activeQuestId == QuestTable.MS_CH1 and type(storySnap.activeStepId) == "string" then
+				Ch1SceneTransitions.applyForStep(player, world, storySnap.activeStepId)
 			end
 		end)
 	end
@@ -431,6 +441,7 @@ end
 
 function GameServer.start()
 	print("[PunkMeServer] GameServer.start")
+	workspace.FallenPartsDestroyHeight = -500
 	local prebuilt = false
 	LightingSetup.apply()
 	MonetizationService.bind()
@@ -477,6 +488,7 @@ function GameServer.start()
 	if preview and preview:IsA("Folder") then
 		preview:Destroy()
 	end
+	Ch1SceneTransitions.ensureHouseSpawnForNewCh1(worldFolder)
 	workspace:SetAttribute("PunkMeWorldBuilt", true)
 	workspace:SetAttribute("PunkMeServerBooted", true)
 	print("[PunkMeServer] World ready; prebuilt=", prebuilt)

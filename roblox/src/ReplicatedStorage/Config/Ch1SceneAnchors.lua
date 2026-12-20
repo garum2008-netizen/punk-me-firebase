@@ -19,7 +19,11 @@ local STREET_LOOK = Vector3.new(0, ROAD_SURFACE_Y + 11, 50)
 local STREET_CAM_EYE = Vector3.new(0, ROAD_SURFACE_Y + 5, -76)
 
 local byStep: { [string]: Anchor } = {
-	ms_cold_open = { position = STREET_SPAWN, lookAt = STREET_LOOK, streetCam = true },
+	ms_cold_open = {
+		position = house(Vector3.new(-10, 4, -14)),
+		lookAt = house(Vector3.new(-12, 5, -17)),
+		streetCam = false,
+	},
 	ms_phone = {
 		position = house(Vector3.new(-10, 4, -14)),
 		lookAt = house(Vector3.new(-12, 5, -17)),

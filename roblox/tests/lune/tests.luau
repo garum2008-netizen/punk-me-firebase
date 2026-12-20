@@ -29,6 +29,7 @@ local AngelinaC2EmotionManifest = require("../../src/ReplicatedStorage/Config/An
 local ClientMsZoneGate = require("../../src/ReplicatedStorage/Shared/ClientMsZoneGate")
 local MsCh1PromptCatalog = require("../../src/ReplicatedStorage/Config/MsCh1PromptCatalog")
 local MsCh1ObjectiveGuide = require("../../src/ReplicatedStorage/Config/MsCh1ObjectiveGuide")
+local Ch1PlaySpawn = require("../../src/ReplicatedStorage/Config/Ch1PlaySpawn")
 
 local passed = 0
 
@@ -211,6 +212,20 @@ test("client ms zone gate once", function()
 	assertEq(ClientMsZoneGate.tryMsStreet(g), false, "street2")
 	ClientMsZoneGate.reset(g)
 	assertEq(ClientMsZoneGate.tryMsStreet(g), true, "street_after_reset")
+end)
+
+test("ch1 spawn house not street vista for cold open", function()
+	assertEq(Ch1PlaySpawn.preferredSpawnKind("ms_cold_open"), "house13", "cold house")
+	assertEq(Ch1PlaySpawn.usesStreetCamera("ms_cold_open"), false, "no street cam")
+	local sx, sy, sz = Ch1PlaySpawn.house13RoomSpawnXyz()
+	assertEq(sz > -20 and sz < 10, true, "house interior z")
+	assertEq(math.abs(sx) < 20, true, "house interior x")
+	assertEq(sy > 0, true, "above void")
+end)
+
+test("ch1 client scripts safe requires", function()
+	assertEq(type(MsCh1ObjectiveGuide.forStep("ms_phone")) == "table", true, "objective guide")
+	assertEq(type(MsCh1PromptCatalog.apply("phone_watch", "en")) == "string", true, "prompt catalog")
 end)
 
 test("ms ch1 friendly prompts", function()

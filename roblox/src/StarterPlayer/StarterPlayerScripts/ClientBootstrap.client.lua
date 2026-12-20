@@ -287,35 +287,33 @@ local function seedHudFromQuestDefaults()
 	local langCode: AngelinaLines.Lang = "ru"
 	local ms = QuestTable.get(QuestTable.MS_CH1)
 	local step = if ms and ms.steps[1] then ms.steps[1] else nil
-	if step and step.id == "ms_cold_open" then
-		questLabel.Visible = false
-		questLabel.Text = ""
-		coldFrame.Visible = true
-		narratorBar.Visible = false
-		angelinaFrame.Visible = false
-	else
-		if step then
-			questLabel.Text = step.objective[langCode] or step.objective.en or step.id
-			questLabel.Visible = true
-		end
+	if step then
+		questLabel.Text = step.objective[langCode] or step.objective.en or step.id
+		questLabel.Visible = true
 	end
+	coldFrame.Visible = false
+	narratorBar.Visible = false
+	angelinaFrame.Visible = false
 end
 seedHudFromQuestDefaults()
 
-local function autoDismissColdOpen()
-	task.delay(3.5, function()
-		if not coldOpenDone and coldFrame.Visible then
-			coldOpenDone = true
-			coldFrame.Visible = false
-			narratorBar.Text = AngelinaLines.forContext("ms_cold", "ru")
-			narratorBar.Visible = true
-			if workspace:GetAttribute("PunkMeAcceptanceRun") == true then
-				requestAction:FireServer("quest_event", "ms_cold_open_done")
-			end
+local function autoAdvanceColdOpenStep()
+	task.delay(2.5, function()
+		if coldOpenDone then
+			return
 		end
+		local st = profile and profile.story
+		if st and st.activeStepId ~= "ms_cold_open" then
+			coldOpenDone = true
+			return
+		end
+		coldOpenDone = true
+		coldFrame.Visible = false
+		narratorBar.Visible = false
+		requestAction:FireServer("quest_event", "ms_cold_open_done")
 	end)
 end
-autoDismissColdOpen()
+autoAdvanceColdOpenStep()
 
 workspace:GetAttributeChangedSignal("PunkMeDiagReport"):Connect(function()
 	local report = workspace:GetAttribute("PunkMeDiagReport")
@@ -497,27 +495,15 @@ local function refreshQuest()
 	end
 	if step then
 		local isCold = st.activeStepId == "ms_cold_open"
-		if isCold then
-			questLabel.Visible = false
-			questLabel.Text = ""
-			coldFrame.Visible = true
-			narratorBar.Visible = false
-			angelinaFrame.Visible = false
-		else
-			questLabel.Visible = true
-			questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
-			coldFrame.Visible = false
+		questLabel.Visible = true
+		questLabel.Text = step.objective[langCode] or step.objective.en or st.activeStepId
+		coldFrame.Visible = false
+		if not isCold then
 			coldOpenDone = true
-			if step.angelina then
-				angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
-			end
-			if st.activeQuestId == QuestTable.MS_CH1 and not step.angelina then
-				local obj = step.objective[langCode] or step.objective.en or ""
-				narratorBar.Text = obj
-				narratorBar.Visible = #obj > 0
-			else
-				narratorBar.Visible = false
-			end
+		end
+		narratorBar.Visible = false
+		if step.angelina and not isCold then
+			angelinaText.Text = AngelinaLines.forContext(step.angelina :: AngelinaLines.Context, langCode)
 		end
 		touchInteract.Visible = ClientTouch.isTouch() or game:GetService("UserInputService").TouchEnabled
 		msChoiceFrame.Visible = st.activeStepId == "ms_razor_choice"
@@ -530,9 +516,8 @@ local function refreshQuest()
 		questLabel.Text = st.activeQuestId .. " / " .. st.activeStepId
 	end
 	coinsLabel.Text = "🪙 " .. tostring(profile.coins)
-	local coldOpenActive = st.activeStepId == "ms_cold_open"
-	coinsLabel.Visible = not coldOpenActive
-	langRow.Visible = profile ~= nil and not coldOpenActive
+	coinsLabel.Visible = true
+	langRow.Visible = profile ~= nil
 	local stepKey = st.activeQuestId .. "/" .. st.activeStepId
 	if stepKey ~= questStepKey then
 		questStepKey = stepKey

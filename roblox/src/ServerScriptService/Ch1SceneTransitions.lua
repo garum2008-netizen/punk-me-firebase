@@ -1,13 +1,9 @@
 --!strict
-local Ch1SceneAnchors = require(game:GetService("ReplicatedStorage").Config.Ch1SceneAnchors)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Ch1SceneAnchors = require(ReplicatedStorage.Config.Ch1SceneAnchors)
+local Ch1PlaySpawn = require(ReplicatedStorage.Config.Ch1PlaySpawn)
 
 local Ch1SceneTransitions = {}
-
-local HOUSE_INTERIOR: { [string]: boolean } = {
-	ms_phone = true,
-	ms_blackout = true,
-	ms_lamp = true,
-}
 
 local function setStreetSpawns(world: Folder, useStreet: boolean)
 	local vista = workspace:FindFirstChild("Ch1SpawnVista", true)
@@ -49,12 +45,22 @@ local function applyCameraAttrs(world: Folder, anchor: Ch1SceneAnchors.Anchor)
 	world:SetAttribute("Ch1CamStep", workspace:GetServerTimeNow())
 end
 
-local function teleportPlayer(player: Player, pos: Vector3)
+local function teleportPlayer(player: Player, pos: Vector3, useHouseSpawn: boolean?)
 	local char = player.Character
 	local hrp = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if hrp then
-		hrp.CFrame = CFrame.new(pos)
+	if not hrp then
+		return
 	end
+	if useHouseSpawn == true then
+		local house = workspace:FindFirstChild("House13", true)
+		local hs = house and house:FindFirstChildWhichIsA("SpawnLocation", true)
+		if hs then
+			hrp.CFrame = hs.CFrame * CFrame.new(0, 3, 0)
+			return
+		end
+		pos = Ch1PlaySpawn.house13RoomSpawn()
+	end
+	hrp.CFrame = CFrame.new(Ch1PlaySpawn.teleportPosition(pos))
 end
 
 local eventToStep: { [string]: string } = {
@@ -87,10 +93,19 @@ function Ch1SceneTransitions.applyForStep(player: Player, world: Folder, stepId:
 	if not anchor then
 		return
 	end
-	local useStreet = not (HOUSE_INTERIOR[stepId] == true)
+	local interior = Ch1PlaySpawn.isHouseInteriorStep(stepId)
+	local useStreet = not interior
 	setStreetSpawns(world, useStreet)
-	applyCameraAttrs(world, anchor)
-	teleportPlayer(player, anchor.position)
+	local streetCam = Ch1PlaySpawn.usesStreetCamera(stepId)
+	world:SetAttribute("Ch1StreetCam", streetCam)
+	workspace:SetAttribute("PunkMeCh1StreetCam", streetCam)
+	if streetCam then
+		applyCameraAttrs(world, anchor)
+	else
+		world:SetAttribute("Ch1StreetCam", false)
+		applyCameraAttrs(world, { position = anchor.position, lookAt = anchor.lookAt, streetCam = false })
+	end
+	teleportPlayer(player, anchor.position, interior)
 	print("[PunkMeServer] Ch1 scene", stepId, "->", anchor.position)
 end
 
@@ -102,6 +117,12 @@ function Ch1SceneTransitions.afterQuestEvent(player: Player, world: Folder, _sto
 	Ch1SceneTransitions.applyForStep(player, world, nextStep)
 end
 
+function Ch1SceneTransitions.ensureHouseSpawnForNewCh1(world: Folder)
+	setStreetSpawns(world, false)
+	world:SetAttribute("Ch1StreetCam", false)
+	workspace:SetAttribute("PunkMeCh1StreetCam", false)
+end
+
 function Ch1SceneTransitions.onPlayerJoin(player: Player, world: Folder, story: any)
 	if story.activeQuestId ~= "q_ms_missing_signal" then
 		return
@@ -109,9 +130,16 @@ function Ch1SceneTransitions.onPlayerJoin(player: Player, world: Folder, story: 
 	local step = story.activeStepId
 	local anchor = Ch1SceneAnchors.get(step)
 	if anchor then
-		local useStreet = not (HOUSE_INTERIOR[step] == true)
-		setStreetSpawns(world, useStreet)
-		applyCameraAttrs(world, anchor)
+		local interior = Ch1PlaySpawn.isHouseInteriorStep(step)
+		setStreetSpawns(world, not interior)
+		local streetCam = Ch1PlaySpawn.usesStreetCamera(step)
+		world:SetAttribute("Ch1StreetCam", streetCam)
+		workspace:SetAttribute("PunkMeCh1StreetCam", streetCam)
+		if streetCam then
+			applyCameraAttrs(world, anchor)
+		else
+			applyCameraAttrs(world, { position = anchor.position, lookAt = anchor.lookAt, streetCam = false })
+		end
 	end
 end
 

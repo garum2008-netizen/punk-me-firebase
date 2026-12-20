@@ -11,10 +11,10 @@ export type StepGuide = {
 
 local guides: { [string]: StepGuide } = {
 	ms_cold_open = {
-		beaconName = "zone_room",
-		beaconKind = "zone",
-		labelRu = "Твоя комната",
-		labelEn = "Your room",
+		beaconName = "ms_phone",
+		beaconKind = "part",
+		labelRu = "Кот и телефон",
+		labelEn = "Cat & phone",
 		helpLineId = "ch1_play_welcome",
 		autoVoice = true,
 	},

@@ -54,6 +54,12 @@ check "Angelina guide client HUD" 'AngelinaC2Guide' \
   src/StarterPlayer/StarterPlayerScripts/AngelinaC2Guide.client.lua
 check "cemetery guide zone" 'zone_cemetery' \
   src/Workspace/Cemetery/zone_cemetery.model.json
+check "Ch1 house spawn policy" 'ms_cold_open = true' \
+  src/ReplicatedStorage/Config/Ch1PlaySpawn.lua
+check "release player camera client" 'CameraType.Custom' \
+  src/StarterPlayer/StarterPlayerScripts/Ch1PlayerCamera.client.lua
+check "no studio street cam lock in play" 'PunkMeAcceptanceRun' \
+  src/StarterPlayer/StarterPlayerScripts/Ch1ClientWorldGate.client.lua
 
 echo "---"
 if [[ "$fail" -eq 0 ]]; then
