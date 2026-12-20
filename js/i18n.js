@@ -686,6 +686,7 @@ function setLanguage(lang, persist) {
   }
   applyI18nDom();
   document.querySelectorAll(".lang-btn").forEach(btn => {
+    if (!btn?.dataset?.lang) return;
     btn.classList.toggle("active", btn.dataset.lang === currentLang);
   });
   if (typeof window.onLanguageChanged === "function") window.onLanguageChanged();

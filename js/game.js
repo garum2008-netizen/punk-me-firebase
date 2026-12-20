@@ -813,6 +813,7 @@ function init() {
   };
   initLanguage();
   document.querySelectorAll(".lang-btn").forEach(btn => {
+    if (!btn?.dataset?.lang) return;
     btn.onclick = () => setLanguage(btn.dataset.lang, true);
     btn.classList.toggle("active", btn.dataset.lang === getLanguage());
   });
@@ -1870,8 +1871,10 @@ function renderShop() {
       </button></div>`;
   }).join("");
   document.querySelectorAll("#shopModal .tab[data-tab]").forEach(tab => {
+    if (!tab?.dataset?.tab) return;
     tab.classList.toggle("active", tab.dataset.tab === shopTab);
     tab.onclick = () => {
+      if (!tab?.dataset?.tab) return;
       shopTab = tab.dataset.tab;
       renderShop();
     };

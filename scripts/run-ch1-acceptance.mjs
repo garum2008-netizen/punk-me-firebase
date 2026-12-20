@@ -33,6 +33,7 @@ const runs = [];
 for (let i = 1; i <= 3; i++) {
   const t0 = Date.now();
   const r = spawnSync("node scripts/test-chapter1-journey.mjs", {
+    shell: true,
     env: { ...process.env, PUNK_BASE: base, CH1_OUT: `${outDir}/run${i}` },
     encoding: "utf8"
   });
@@ -47,6 +48,7 @@ for (let i = 1; i <= 3; i++) {
 }
 
 const mob = spawnSync("node scripts/test-chapter1-mobile.mjs", {
+  shell: true,
   env: { ...process.env, PUNK_BASE: base },
   encoding: "utf8"
 });

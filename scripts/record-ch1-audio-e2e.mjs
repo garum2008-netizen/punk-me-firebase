@@ -43,7 +43,10 @@ async function main() {
   await context.addInitScript(AUDIO_INIT);
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", e => errors.push(e.message));
+  page.on("pageerror", e => {
+    errors.push(e.message);
+    if (errors.length <= 3) console.error("PAGEERROR stack:", e.stack || e.message);
+  });
 
   await page.goto(`${base}/?solo=1&v=ch1-audio-e2e`, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForSelector("#charSelectConfirm", { timeout: 90000 });
