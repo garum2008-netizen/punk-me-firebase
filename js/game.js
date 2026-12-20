@@ -8,7 +8,7 @@ const FIREBASE_CONFIG = {
   appId: "1:761070335468:web:4bffd5120ef98e79f47cc9",
   storageBucket: "punk-me-40605.firebasestorage.app"
 };
-const OWNER_EMAIL = "garum2008@gmail.com";
+/** Owner/admin: Firebase custom claim `admin: true` only (never client email). */
 const GAME_VERSION = "living3d-v22r6-ch1";
 window.GAME_VERSION = GAME_VERSION;
 window.__punkFirebaseReady =
@@ -837,16 +837,24 @@ function init() {
     showLoadingFailure(t("loading_boot_error"), bootErr.message || String(bootErr));
     return;
   }
+  window.__punkOnAuthClaimsRefreshed = refreshOwnerFromClaims;
+  async function refreshOwnerFromClaims() {
+    const u = auth?.currentUser;
+    isOwner = false;
+    if (u && !u.isAnonymous) {
+      try {
+        const token = await u.getIdTokenResult(true);
+        isOwner = token.claims.admin === true;
+      } catch (_) {}
+    }
+    window.isOwner = isOwner;
+    if (window.__playerLoaded) renderAll();
+  }
   if (!isPreviewBuild()) auth.onAuthStateChanged(async u => {
     if (u) {
       uid = u.uid;
       window.uid = uid;
-      isOwner = false;
-      try {
-        const token = await u.getIdTokenResult();
-        isOwner = token.claims.admin === true;
-      } catch (_) {}
-      window.isOwner = isOwner;
+      await refreshOwnerFromClaims();
       window.__punkUpdateAccountUi?.(u);
       try {
         if (new URLSearchParams(location.search).get("loadtest") !== "timeout") loadMe();

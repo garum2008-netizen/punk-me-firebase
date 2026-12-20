@@ -459,6 +459,22 @@ export function syncBeacon() {
   if (t?.ui === "decor") hooks.toast?.(L({ ru: "Нажми «Декор» внизу", en: "Tap Decor below", da: "Tryk Dekor" }));
 }
 
+/** If a quest was completed elsewhere or the step event already fired, unstick tracking. */
+function recoverStalledQuest() {
+  const p = me();
+  if (!p?.onboarding?.done) return;
+  const st = ensureStoryState(p);
+  const qid = st.quest.activeId;
+  if (!qid) return;
+  if (st.quest.completed?.[qid]) {
+    st.quest.activeId = null;
+    st.quest.step = 0;
+    pickNextObjective();
+    return;
+  }
+  checkStepComplete();
+}
+
 function checkStepComplete() {
   const q = getActiveQuest();
   const step = getActiveStep();
@@ -998,6 +1014,7 @@ export function tickStory(dt) {
     }
   }
   checkStepComplete();
+  if (Math.random() < dt * 0.12) recoverStalledQuest();
   if (Math.random() < dt * 0.15) tryCallouts();
   Authority.tryStage1ProximityCallout?.();
 }

@@ -70,7 +70,13 @@ function portalAllowed(to) {
   if (!owns()) return true;
   if (bag().step === "cold" || bag().step === "end") return to === player()?.location;
   const f = bag().flags;
-  if (!f.door_unlocked) return to === "room";
+  if (!f.door_unlocked) {
+    const ob = player()?.onboarding;
+    if (ob && !ob.done) {
+      if (["street", "kitchen", "cemetery", "city"].includes(to)) return true;
+    }
+    return to === "room";
+  }
   if (!f.cctv_seen) return ["room", "street", "city", "elevator", "kitchen", "cemetery"].includes(to);
   return true;
 }
@@ -364,6 +370,9 @@ const INTRO_LABELS = {
 
 function playCold() {
   if (coldStarted || window.__skipMissingCold) return;
+  const charGate = document.getElementById("charSelect");
+  if (charGate?.classList.contains("active")) return;
+  if (!window.__playerLoaded && !window.me?.characterId) return;
   const root = document.getElementById("chapterCrawl");
   const body = root?.querySelector(".chapter-crawl-body");
   const skip = root?.querySelector(".chapter-crawl-skip");
@@ -520,7 +529,6 @@ if (typeof window !== "undefined" && !new URLSearchParams(location.search).has("
     .then(r => r.ok ? r.json() : Promise.reject(new Error(String(r.status))))
     .then(data => {
       book = data;
-      playCold();
     })
     .catch(() => {});
 }

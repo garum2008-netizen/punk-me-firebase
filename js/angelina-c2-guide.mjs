@@ -145,7 +145,7 @@ export function initAngelinaC2Guide() {
     prevLang?.();
     window.World3D?.refreshRoomBuildToolbar?.();
     refreshControls();
-    if (currentLineId) void speakLine(currentLineId);
+    if (currentLineId) void speakLine(currentLineId, { replay: true });
   };
 
   window.AngelinaC2Guide = {
