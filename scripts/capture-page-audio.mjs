@@ -53,7 +53,8 @@ export const AUDIO_INIT = `(() => {
 })();`;
 
 export const CAPTURE_BOOT_INIT = `(() => {
-  document.documentElement.dataset.cleanCapture = "1";
+  const root = document.documentElement;
+  if (root) root.dataset.cleanCapture = "1";
   localStorage.setItem("punkme_lang", "ru");
   localStorage.setItem("punkme_voice_mute", "0");
   localStorage.setItem("punkme_howto_seen", "1");

@@ -48,14 +48,17 @@ const interactOk = await page.evaluate(() => {
 
 const overlap = await page.evaluate(() => {
   const host = document.getElementById("angelinaC2Host");
-  const touch = document.getElementById("touchControls");
-  if (!host || host.hidden || !touch) return { ok: true };
+  if (!host || host.hidden) return { ok: true };
   const a = host.getBoundingClientRect();
-  const b = touch.getBoundingClientRect();
-  const overlapX = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
-  const overlapY = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
-  const area = overlapX * overlapY;
-  return { ok: area < 8000, area, host: { w: a.width, h: a.height }, touch: { w: b.width, h: b.height } };
+  const controls = ["touchJoystick", "touchInteract"].map(id => document.getElementById(id)).filter(Boolean);
+  let worst = 0;
+  for (const el of controls) {
+    const b = el.getBoundingClientRect();
+    const overlapX = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    const overlapY = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    worst = Math.max(worst, overlapX * overlapY);
+  }
+  return { ok: worst < 8000, area: worst, host: { w: a.width, h: a.height } };
 });
 
 await page.screenshot({ path: "/opt/cursor/artifacts/punk-me-web-ch1-qa/kf_mobile_controls.png", fullPage: false });
