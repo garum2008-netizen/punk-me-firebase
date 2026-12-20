@@ -48,22 +48,22 @@
     "Lighting": {
       "$properties": {
         "ClockTime": 21,
-        "Brightness": 4.25,
+        "Brightness": 1.5,
         "GlobalShadows": true,
-        "Ambient": [0.333, 0.235, 0.392],
-        "OutdoorAmbient": [0.275, 0.216, 0.353],
-        "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.4
+        "Ambient": [0.294, 0.255, 0.384],
+        "OutdoorAmbient": [0.345, 0.306, 0.439],
+        "EnvironmentDiffuseScale": 0.55,
+        "EnvironmentSpecularScale": 0.35
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.35,
-          "Offset": 0.15,
-          "Color": [0.47, 0.24, 0.55],
-          "Decay": [0.31, 0.16, 0.39],
-          "Glare": 0.15,
-          "Haze": 1.2
+          "Density": 0.28,
+          "Offset": 0.12,
+          "Color": [0.353, 0.216, 0.451],
+          "Decay": [0.216, 0.157, 0.294],
+          "Glare": 0.12,
+          "Haze": 0.55
         }
       },
       "Sky": {

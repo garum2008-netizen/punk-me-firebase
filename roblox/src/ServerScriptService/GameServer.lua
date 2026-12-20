@@ -78,6 +78,7 @@ local RATE_LIMITS: { [string]: { number } } = {
 	duel_action = { 0.8, 24 },
 	house_zone = { 0.35, 8 },
 	angelina_guide_zone = { 0.5, 4 },
+	angelina_guide_help = { 1.2, 8 },
 }
 
 local rateBuckets: { [number]: { [string]: RemoteValidation.Bucket } } = {}
@@ -220,6 +221,9 @@ function GameServer.setupRemotes()
 				AngelinaC2GuideService.onGuideZone(player, zone, profile)
 				ok = true
 			end
+		elseif action == "angelina_guide_help" then
+			AngelinaC2GuideService.helpForStep(player, profile)
+			ok = true
 		elseif action == "initiation_choice" then
 			local path = RemoteValidation.validateString(payload, 16)
 			if path then

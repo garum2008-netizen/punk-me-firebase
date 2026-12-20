@@ -45,6 +45,11 @@ function CharacterDresser.apply(npcId: string, model: Model)
 		chain.Color = Color3.fromRGB(180, 180, 200)
 		chain.Material = Enum.Material.Metal
 		weld(chain, torso, CFrame.new(0, 0.2, -0.55))
+		local chainGlow = Instance.new("PointLight")
+		chainGlow.Brightness = 1.1
+		chainGlow.Range = 10
+		chainGlow.Color = Color3.fromRGB(200, 210, 255)
+		chainGlow.Parent = chain
 		local sign = Instance.new("Part")
 		sign.Size = Vector3.new(3.5, 0.8, 0.2)
 		sign.Color = WorldTheme.VioletDark

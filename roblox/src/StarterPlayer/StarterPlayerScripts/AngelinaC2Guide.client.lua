@@ -118,8 +118,9 @@ local function mkBtn(text: string, x: number): TextButton
 end
 
 local btnRu = mkBtn("RU", 0)
-local btnEn = mkBtn("EN", 78)
-local btnSkip = mkBtn("Skip", 156)
+local btnEn = mkBtn("EN", 62)
+local btnHelp = mkBtn("Help", 124)
+local btnSkip = mkBtn("Skip", 188)
 
 card.Visible = false
 
@@ -299,6 +300,14 @@ end
 guideLine.OnClientEvent:Connect(enqueue)
 
 btnSkip.MouseButton1Click:Connect(skipAll)
+
+btnHelp.MouseButton1Click:Connect(function()
+	requestAction:FireServer("angelina_guide_help")
+	local pulse = (_G :: any).PunkMePulseCh1Guide
+	if type(pulse) == "function" then
+		pulse(4)
+	end
+end)
 
 btnRu.MouseButton1Click:Connect(function()
 	guideLang = "ru"

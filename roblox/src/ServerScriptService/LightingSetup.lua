@@ -4,14 +4,14 @@ local Lighting = game:GetService("Lighting")
 local LightingSetup = {}
 
 function LightingSetup.apply()
-	Lighting.ClockTime = 0
-	Lighting.Brightness = 1.25
-	Lighting.Ambient = Color3.fromRGB(40, 30, 70)
-	Lighting.OutdoorAmbient = Color3.fromRGB(38, 28, 65)
-	Lighting.EnvironmentDiffuseScale = 0.35
-	Lighting.EnvironmentSpecularScale = 0.25
+	Lighting.ClockTime = 21
+	Lighting.Brightness = 1.5
+	Lighting.Ambient = Color3.fromRGB(75, 65, 98)
+	Lighting.OutdoorAmbient = Color3.fromRGB(88, 78, 112)
+	Lighting.EnvironmentDiffuseScale = 0.55
+	Lighting.EnvironmentSpecularScale = 0.35
 	pcall(function()
-		(Lighting :: any).ExposureCompensation = -0.65
+		(Lighting :: any).ExposureCompensation = 0.3
 	end)
 
 	local sky = Lighting:FindFirstChildOfClass("Sky")
@@ -30,12 +30,12 @@ function LightingSetup.apply()
 		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Parent = Lighting
 	end
-	atmosphere.Density = 0.35
-	atmosphere.Offset = 0.2
-	atmosphere.Color = Color3.fromRGB(110, 50, 130)
-	atmosphere.Decay = Color3.fromRGB(70, 35, 95)
-	atmosphere.Glare = 0.08
-	atmosphere.Haze = 0.85
+	atmosphere.Density = 0.28
+	atmosphere.Offset = 0.12
+	atmosphere.Color = Color3.fromRGB(90, 55, 115)
+	atmosphere.Decay = Color3.fromRGB(55, 40, 75)
+	atmosphere.Glare = 0.12
+	atmosphere.Haze = 0.55
 
 	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	if not cc then
@@ -43,9 +43,9 @@ function LightingSetup.apply()
 		cc.Name = "PunkMeColorGrade"
 		cc.Parent = Lighting
 	end
-	cc.Saturation = 0.2
-	cc.Contrast = 0.05
-	cc.Brightness = 0
+	cc.Saturation = 0.18
+	cc.Contrast = 0.04
+	cc.Brightness = 0.02
 
 	local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
 	if not bloom then
@@ -53,9 +53,9 @@ function LightingSetup.apply()
 		bloom.Name = "PunkMeBloom"
 		bloom.Parent = Lighting
 	end
-	bloom.Intensity = 0.22
-	bloom.Size = 18
-	bloom.Threshold = 1.15
+	bloom.Intensity = 0.28
+	bloom.Size = 20
+	bloom.Threshold = 1.05
 end
 
 return LightingSetup

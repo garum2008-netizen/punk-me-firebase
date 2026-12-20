@@ -116,7 +116,7 @@ end
 function WorldBuilder.build(parent: Folder)
 	if WorldBuilder.isPrebuilt(parent) then
 		print("[PunkMeServer] WorldBuilder: pre-baked world present, skip rebuild")
-		WorldBuilder.afterStaticLoad(parent)
+			WorldBuilder.afterStaticLoad(parent)
 		WorldDiagnostics.publish(parent)
 		return
 	end
@@ -615,9 +615,11 @@ function WorldBuilder.afterStaticLoad(parent: Folder)
 		local sf = street:FindFirstChild("StreetFloor")
 		if sf and sf:IsA("BasePart") then
 			sf.Material = Enum.Material.Asphalt
-			attachLight(sf, 0.4, 50, Color3.fromRGB(100, 90, 120))
+			attachLight(sf, 0.65, 56, Color3.fromRGB(110, 95, 130))
 		end
 	end
+	local Ch1InteractivesSetup = require(script.Parent.Ch1InteractivesSetup)
+	Ch1InteractivesSetup.apply(parent)
 end
 
 return WorldBuilder

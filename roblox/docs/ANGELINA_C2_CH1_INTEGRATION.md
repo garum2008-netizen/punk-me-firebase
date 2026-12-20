@@ -50,7 +50,7 @@ cd roblox && pip install edge-tts && python3 scripts/build_angelina_c2_vo.py
 
 ## Studio playtest (1 step)
 
-In Roblox Studio, signed in as **InnaKragh**, open the latest artifact (e.g. **`/opt/cursor/artifacts/roblox-ch1-polish/punk-me-ch1-angelina-c2-v2.rbxl`**), then press **Play (F5)** and walk Missing Signal: welcome → House 13 hall → Punk Room → street (Razor) → cemetery zone.
+In Roblox Studio, signed in as **InnaKragh**, open the latest artifact (e.g. **`/opt/cursor/artifacts/punk-me-roblox-v3/punk-me-ch1-angelina-c2-v3.rbxl`**), then press **Play (F5)** and walk Missing Signal: welcome → House 13 hall → Punk Room → street (Razor) → cemetery zone. v3 adds readable night-half-light (Inna lighting pass), objective beam + Help replay, and friendly RU/EN prompts.
 
 Chapter 1 polish (PR #84): C-v2 host stays pinned (neutral portrait after lines/skip), legacy bottom-right Angelina hint is hidden during `MS_CH1`, zone remotes are debounced once-per-run on the client, and the guide card reflows on mobile above touch controls.
 

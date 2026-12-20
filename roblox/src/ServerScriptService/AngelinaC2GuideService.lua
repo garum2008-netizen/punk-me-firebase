@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AngelinaC2GuideCatalog = require(ReplicatedStorage.Config.AngelinaC2GuideCatalog)
 local AngelinaC2VoiceManifest = require(ReplicatedStorage.Config.AngelinaC2VoiceManifest)
 local AngelinaC2EmotionManifest = require(ReplicatedStorage.Config.AngelinaC2EmotionManifest)
+local MsCh1ObjectiveGuide = require(ReplicatedStorage.Config.MsCh1ObjectiveGuide)
 local QuestTable = require(ReplicatedStorage.Config.QuestTable)
 
 export type PlayedMap = { [string]: boolean }
@@ -65,6 +66,28 @@ local function emotionImageId(emotion: string): string
 		end
 	end
 	return ""
+end
+
+function AngelinaC2GuideService.pushLineReplay(player: Player, lineId: string, lang: "ru" | "en")
+	local line = AngelinaC2GuideCatalog.get(lineId)
+	if not line then
+		return
+	end
+	local audioId = AngelinaC2VoiceManifest.audioId(lineId, lang)
+	local duration = AngelinaC2VoiceManifest.duration(lineId, lang)
+	local ev = remoteLine
+	if ev then
+		ev:FireClient(player, {
+			lineId = lineId,
+			emotion = line.emotion,
+			text = AngelinaC2GuideCatalog.text(line, lang),
+			lang = lang,
+			audioId = audioId,
+			durationSec = duration,
+			imageId = emotionImageId(line.emotion),
+			replay = true,
+		})
+	end
 end
 
 function AngelinaC2GuideService.pushLine(player: Player, lineId: string, lang: "ru" | "en")
@@ -142,6 +165,23 @@ function AngelinaC2GuideService.onGuideZone(player: Player, zoneId: string, prof
 	end
 	local lang = guideLang(profile.language or "ru")
 	AngelinaC2GuideService.tryTrigger(player, "zone:zone_cemetery", lang)
+end
+
+function AngelinaC2GuideService.helpForStep(player: Player, profile: any)
+	local story = profile.story
+	if not story or story.activeQuestId ~= QuestTable.MS_CH1 then
+		return
+	end
+	local guide = MsCh1ObjectiveGuide.forStep(story.activeStepId)
+	local lineId = guide and guide.helpLineId
+	if lineId then
+		local lang = guideLang(profile.language or "ru")
+		AngelinaC2GuideService.pushLineReplay(player, lineId, lang)
+	end
+	local ev = remoteLine
+	if ev then
+		ev:FireClient(player, { action = "pulse_guide" })
+	end
 end
 
 function AngelinaC2GuideService.start()

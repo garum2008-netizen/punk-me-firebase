@@ -27,6 +27,8 @@ local AngelinaC2GuideCatalog = require("../../src/ReplicatedStorage/Config/Angel
 local AngelinaC2VoiceManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2VoiceManifest")
 local AngelinaC2EmotionManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2EmotionManifest")
 local ClientMsZoneGate = require("../../src/ReplicatedStorage/Shared/ClientMsZoneGate")
+local MsCh1PromptCatalog = require("../../src/ReplicatedStorage/Config/MsCh1PromptCatalog")
+local MsCh1ObjectiveGuide = require("../../src/ReplicatedStorage/Config/MsCh1ObjectiveGuide")
 
 local passed = 0
 
@@ -209,6 +211,21 @@ test("client ms zone gate once", function()
 	assertEq(ClientMsZoneGate.tryMsStreet(g), false, "street2")
 	ClientMsZoneGate.reset(g)
 	assertEq(ClientMsZoneGate.tryMsStreet(g), true, "street_after_reset")
+end)
+
+test("ms ch1 friendly prompts", function()
+	local action, object = MsCh1PromptCatalog.apply("phone_watch", "ru")
+	assertEq(action, "Посмотреть", "phone action ru")
+	assertEq(object, "Телефон у кота", "phone object ru")
+	assertEq(MsCh1PromptCatalog.isFriendlyObjectText("ms_phone"), false, "raw ms")
+	assertEq(MsCh1PromptCatalog.isFriendlyObjectText(object), true, "friendly object")
+end)
+
+test("ms ch1 objective help lines", function()
+	local g = MsCh1ObjectiveGuide.forStep("ms_phone")
+	assertEq(g ~= nil and g.beaconName == "ms_phone", true, "phone beacon")
+	assertEq(g and g.helpLineId, "ch1_play_signal", "help line")
+	assertEq(AngelinaC2VoiceManifest.audioId("ch1_play_signal", "ru") ~= "", true, "voice id")
 end)
 
 test("angelina c2 uploaded rbxasset ids", function()
