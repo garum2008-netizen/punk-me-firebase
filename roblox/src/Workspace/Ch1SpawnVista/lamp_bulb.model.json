@@ -1,0 +1,25 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      12,
+      11.2,
+      40
+    ],
+    "Color": [
+      1,
+      0.7843137254901961,
+      0.47058823529411764
+    ],
+    "Material": "Neon",
+    "Anchored": true,
+    "Size": [
+      1.2,
+      0.5,
+      1.2
+    ]
+  },
+  "attributes": {
+    "PunkMeStreetLamp": true
+  }
+}

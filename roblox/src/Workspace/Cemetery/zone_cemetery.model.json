@@ -1,0 +1,15 @@
+{
+  "className": "Part",
+  "properties": {
+    "Name": "zone_cemetery",
+    "Anchored": true,
+    "CanCollide": false,
+    "Transparency": 1,
+    "Size": [80, 12, 60],
+    "Position": [0, 4, 125],
+    "Material": "SmoothPlastic"
+  },
+  "attributes": {
+    "ZoneId": "zone_cemetery"
+  }
+}

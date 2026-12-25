@@ -23,6 +23,16 @@ local ReceiptStore = require("../../src/ReplicatedStorage/Shared/ReceiptStore")
 local DataStoreScope = require("../../src/ReplicatedStorage/Shared/DataStoreScope")
 local QuestTable = require("../../src/ReplicatedStorage/Config/QuestTable")
 local MissingSignalEngine = require("../../src/ReplicatedStorage/Shared/MissingSignalEngine")
+local AngelinaC2GuideCatalog = require("../../src/ReplicatedStorage/Config/AngelinaC2GuideCatalog")
+local AngelinaC2VoiceManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2VoiceManifest")
+local AngelinaC2EmotionManifest = require("../../src/ReplicatedStorage/Config/AngelinaC2EmotionManifest")
+local ClientMsZoneGate = require("../../src/ReplicatedStorage/Shared/ClientMsZoneGate")
+local MsCh1PromptCatalog = require("../../src/ReplicatedStorage/Config/MsCh1PromptCatalog")
+local MsCh1ObjectiveGuide = require("../../src/ReplicatedStorage/Config/MsCh1ObjectiveGuide")
+local Ch1PlaySpawn = require("../../src/ReplicatedStorage/Config/Ch1PlaySpawn")
+local Ch1E2ESimulator = require("./Ch1E2ESimulator")
+local MissingSignalQuest = require("../../src/ReplicatedStorage/Config/MissingSignalQuest")
+local Ch1LocationRegistry = require("../../src/ReplicatedStorage/Config/Ch1LocationRegistry")
 
 local passed = 0
 
@@ -186,6 +196,120 @@ test("shop purchase funds", function()
 	assertEq(r.ok, false, "poor")
 	local r2 = Economy.tryPurchase(60, item, false)
 	assertEq(r2.ok, true, "buy")
+end)
+
+test("angelina c2 ch1 triggers", function()
+	local play = AngelinaC2GuideCatalog.forTrigger("guide:play")
+	assertEq(#play >= 2, true, "play lines")
+	local hall = AngelinaC2GuideCatalog.get("ch1_house_entrance")
+	assertEq(hall ~= nil and hall.trigger, "zone:zone_hall", "hall")
+	local txt = AngelinaC2GuideCatalog.text(play[1], "en")
+	assertEq(string.find(txt, "Angelina") ~= nil, true, "en text")
+end)
+
+test("client ms zone gate once", function()
+	local g = ClientMsZoneGate.new()
+	assertEq(ClientMsZoneGate.tryHouseZone(g, "zone_hall"), true, "hall1")
+	assertEq(ClientMsZoneGate.tryHouseZone(g, "zone_hall"), false, "hall2")
+	assertEq(ClientMsZoneGate.tryMsStreet(g), true, "street1")
+	assertEq(ClientMsZoneGate.tryMsStreet(g), false, "street2")
+	ClientMsZoneGate.reset(g)
+	assertEq(ClientMsZoneGate.tryMsStreet(g), true, "street_after_reset")
+end)
+
+test("ch1 spawn house not street vista for cold open", function()
+	assertEq(Ch1PlaySpawn.preferredSpawnKind("ms_cold_open"), "house13", "cold house")
+	assertEq(Ch1PlaySpawn.usesStreetCamera("ms_cold_open"), false, "no street cam")
+	local sx, sy, sz = Ch1PlaySpawn.house13RoomSpawnXyz()
+	assertEq(sz > -20 and sz < 10, true, "house interior z")
+	assertEq(math.abs(sx) < 20, true, "house interior x")
+	assertEq(sy > 0, true, "above void")
+end)
+
+test("ch1 client scripts safe requires", function()
+	assertEq(type(MsCh1ObjectiveGuide.forStep("ms_phone")) == "table", true, "objective guide")
+	assertEq(type(MsCh1PromptCatalog.apply("phone_watch", "en")) == "string", true, "prompt catalog")
+end)
+
+test("ms ch1 friendly prompts", function()
+	local action, object = MsCh1PromptCatalog.apply("phone_watch", "ru")
+	assertEq(action, "Посмотреть", "phone action ru")
+	assertEq(object, "Телефон у кота", "phone object ru")
+	assertEq(MsCh1PromptCatalog.isFriendlyObjectText("ms_phone"), false, "raw ms")
+	assertEq(MsCh1PromptCatalog.isFriendlyObjectText(object), true, "friendly object")
+end)
+
+test("ms ch1 objective help lines", function()
+	local g = MsCh1ObjectiveGuide.forStep("ms_phone")
+	assertEq(g ~= nil and g.beaconName == "ms_phone", true, "phone beacon")
+	assertEq(g and g.helpLineId, "ch1_play_signal", "help line")
+	assertEq(AngelinaC2VoiceManifest.audioId("ch1_play_signal", "ru") ~= "", true, "voice id")
+end)
+
+test("ms ch1 objective labels never raw ids", function()
+	for _, step in MissingSignalQuest.def.steps do
+		local g = MsCh1ObjectiveGuide.forStep(step.id)
+		if g then
+			assertEq(MsCh1PromptCatalog.isFriendlyObjectText(g.labelRu), true, "ru " .. step.id)
+			assertEq(MsCh1PromptCatalog.isFriendlyObjectText(g.labelEn), true, "en " .. step.id)
+		end
+		local objRu = step.objective.ru or ""
+		assertEq(string.find(objRu, "ms_") == nil, true, "objective ru " .. step.id)
+	end
+end)
+
+test("ch1 e2e playthrough 1 negotiate ru", function()
+	local p = Ch1E2ESimulator.newProfile("ru")
+	local r = Ch1E2ESimulator.run(p, { razorPath = "negotiate", forkChoice = "right", language = "ru" })
+	assertEq(r.ok, true, r.error or "run1")
+	assertEq(r.msDone, true, "ms done 1")
+end)
+
+test("ch1 e2e playthrough 2 outwit en wrong fork", function()
+	local p = Ch1E2ESimulator.newProfile("en")
+	local r = Ch1E2ESimulator.run(p, { razorPath = "outwit", forkChoice = "wrong", language = "en" })
+	assertEq(r.ok, true, r.error or "run2")
+end)
+
+test("ch1 location registry covers three beats", function()
+	assertEq(#Ch1LocationRegistry.allLocationIds(), 4, "4 zones")
+	local house = Ch1LocationRegistry.locations.house13
+	local street = Ch1LocationRegistry.locations.gang_street
+	local cem = Ch1LocationRegistry.locations.cemetery_crypt
+	assertEq(table.find(house.essentialParts, "ms_phone") ~= nil, true, "phone")
+	assertEq(table.find(street.essentialParts, "StreetFloor") ~= nil, true, "street")
+	assertEq(table.find(cem.essentialParts, "ms_fork_right") ~= nil, true, "fork")
+	assertEq(table.find(cem.essentialParts, "ms_crypt_gate") ~= nil, true, "crypt")
+end)
+
+test("ch1 e2e playthrough beat duel path", function()
+	local p = Ch1E2ESimulator.newProfile("ru")
+	local r = Ch1E2ESimulator.run(p, { razorPath = "beat", forkChoice = "right", language = "ru" })
+	assertEq(r.ok, true, r.error or "beat run")
+end)
+
+test("ch1 e2e playthrough 3 negotiate replay reload", function()
+	local p = Ch1E2ESimulator.newProfile("ru")
+	p.language = "en"
+	local r1 = Ch1E2ESimulator.run(p, { razorPath = "negotiate", forkChoice = "right", language = "en" })
+	assertEq(r1.ok, true, r1.error or "run3a")
+	local p2 = Ch1E2ESimulator.newProfile("en")
+	local r2 = Ch1E2ESimulator.run(p2, { razorPath = "negotiate", forkChoice = "right", language = "en" })
+	assertEq(r2.ok, true, r2.error or "run3b")
+	assertEq(p2.story.activeStepId ~= "ms_cold_open" or r2.msDone, true, "fresh replay profile")
+end)
+
+test("angelina c2 uploaded rbxasset ids", function()
+	assertEq(#AngelinaC2EmotionManifest.slots, 6, "6 emotions")
+	for _, row in AngelinaC2EmotionManifest.slots do
+		assertEq(row.robloxImageId ~= "", true, "image " .. row.emotion)
+		assertEq(string.match(row.robloxImageId, "^%d+$") ~= nil, true, "numeric image " .. row.emotion)
+	end
+	assertEq(#AngelinaC2VoiceManifest.slots, 18, "18 voice lines")
+	for _, row in AngelinaC2VoiceManifest.slots do
+		assertEq(row.robloxAudioId ~= "", true, row.lineId .. " " .. row.lang)
+		assertEq(string.match(row.robloxAudioId, "^%d+$") ~= nil, true, "numeric audio " .. row.lineId)
+	end
 end)
 
 print(string.format("All %d tests passed", passed))

@@ -1,13 +1,6 @@
 {
   "className": "Part",
   "properties": {
-    "Name": "CityFloor",
-    "Anchored": true,
-    "Size": [
-      40,
-      1,
-      40
-    ],
     "Position": [
       80,
       0,
@@ -18,6 +11,12 @@
       0.19607843137254902,
       0.21568627450980393
     ],
-    "Material": "Concrete"
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      40,
+      1,
+      40
+    ]
   }
 }

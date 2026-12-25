@@ -3,13 +3,13 @@
 
 local WorldTheme = {}
 
-WorldTheme.VioletDark = Color3.fromRGB(18, 8, 28)
+WorldTheme.VioletDark = Color3.fromRGB(52, 32, 62)
 WorldTheme.VioletWall = Color3.fromRGB(32, 12, 48)
 WorldTheme.NeonPink = Color3.fromRGB(255, 40, 140)
 WorldTheme.NeonCyan = Color3.fromRGB(0, 220, 255)
 WorldTheme.NeonYellow = Color3.fromRGB(255, 230, 80)
 WorldTheme.FloorMagenta = Color3.fromRGB(160, 30, 120)
-WorldTheme.StreetAsphalt = Color3.fromRGB(28, 26, 34)
+WorldTheme.StreetAsphalt = Color3.fromRGB(58, 56, 68)
 WorldTheme.WindowGlass = Color3.fromRGB(80, 200, 255)
 
 WorldTheme.AngelinaHair = Color3.fromRGB(255, 50, 170)

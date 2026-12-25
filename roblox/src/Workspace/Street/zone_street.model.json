@@ -1,0 +1,27 @@
+{
+  "className": "Part",
+  "properties": {
+    "Transparency": 0.85,
+    "CanCollide": false,
+    "Position": [
+      80,
+      5,
+      0
+    ],
+    "Color": [
+      1,
+      0.1568627450980392,
+      0.5490196078431373
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      55,
+      10,
+      28
+    ]
+  },
+  "attributes": {
+    "ZoneId": "zone_street"
+  }
+}

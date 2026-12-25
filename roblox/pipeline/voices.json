@@ -1,0 +1,4 @@
+{"_note":"free edge-tts presets for Angelina (synthetic, no real-person cloning). Owner approves ONE preset (t226u).",
+ "sample1": {"ru": ["ru-RU-SvetlanaNeural", "+8%", "+12Hz"], "en": ["en-US-AvaNeural", "+8%", "+14Hz"]},
+ "sample2": {"ru": ["en-US-AvaMultilingualNeural", "+6%", "+10Hz"], "en": ["en-US-AvaMultilingualNeural", "+6%", "+10Hz"]},
+ "sample3": {"ru": ["fr-FR-VivienneMultilingualNeural", "+6%", "+14Hz"], "en": ["en-GB-MaisieNeural", "+4%", "+0Hz"]}}

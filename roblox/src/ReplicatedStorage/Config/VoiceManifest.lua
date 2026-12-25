@@ -1,6 +1,7 @@
 --!strict
 --[[
 	Required voice recordings (upload to Roblox as Audio). IDs empty until owner provides assets.
+	After Open Cloud upload, mirror ids in AssetSwapManifest.lua audio[] for one-shot swap.
 ]]
 
 export type VoiceSlot = {

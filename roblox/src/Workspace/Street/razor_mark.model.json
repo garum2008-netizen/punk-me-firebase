@@ -1,0 +1,22 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      70,
+      0.1,
+      5
+    ],
+    "Color": [
+      1,
+      0.1568627450980392,
+      0.5490196078431373
+    ],
+    "Material": "Neon",
+    "Anchored": true,
+    "Size": [
+      6,
+      0.15,
+      6
+    ]
+  }
+}

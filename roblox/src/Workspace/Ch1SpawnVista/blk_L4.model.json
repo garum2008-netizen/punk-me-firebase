@@ -1,0 +1,22 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      -23,
+      7,
+      32
+    ],
+    "Color": [
+      0.17254901960784313,
+      0.10980392156862745,
+      0.14901960784313725
+    ],
+    "Material": "Brick",
+    "Anchored": true,
+    "Size": [
+      12,
+      14,
+      12
+    ]
+  }
+}

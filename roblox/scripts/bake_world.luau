@@ -115,7 +115,16 @@ local typeof = function(v)
 end
 
 local Enum = {
-	Material = { Concrete = "Concrete", Neon = "Neon", SmoothPlastic = "SmoothPlastic" },
+	Material = {
+		Concrete = "Concrete",
+		Neon = "Neon",
+		SmoothPlastic = "SmoothPlastic",
+		Asphalt = "Asphalt",
+		Brick = "Brick",
+		Glass = "Glass",
+		Wood = "Wood",
+		Metal = "Metal",
+	},
 	NormalId = { Front = "Front" },
 	Font = { GothamBold = "GothamBold", Gotham = "Gotham" },
 	HumanoidRigType = { R15 = "R15" },
@@ -149,10 +158,11 @@ local function indexRemoveChild(parent: MockInst, child: MockInst)
 end
 
 local function setParent(child: MockInst, parent: MockInst?)
-	if child.Parent then
-		indexRemoveChild(child.Parent, child)
+	local old = rawget(child, "Parent")
+	if old then
+		indexRemoveChild(old, child)
 	end
-	child.Parent = parent
+	rawset(child, "Parent", parent)
 	if parent then
 		table.insert(parent.Children, child)
 	end
@@ -194,6 +204,10 @@ local function applyMockMetatable(inst: MockInst)
 			return rawget(self, key)
 		end,
 		__newindex = function(self, key, value)
+			if key == "Parent" then
+				setParent(self, value)
+				return
+			end
 			if
 				key == "Name"
 				or key == "Size"
@@ -552,6 +566,8 @@ local SSS_ORDER = {
 	"WorldDiagnostics.lua",
 	"CharacterDresser.lua",
 	"RigFactory.lua",
+	"Ch1SpawnVista.lua",
+	"Ch1SceneEnvironments.lua",
 	"WorldBuilder.lua",
 }
 
@@ -658,186 +674,110 @@ print("[bake] Running WorldBuilder.build…")
 WorldBuilder.build(world)
 print("[bake] mock world children after build:", #world:GetChildren(), "descendants:", #world:GetDescendants())
 
--- Rojo export -----------------------------------------------------------------
+local SKIP_DUMP = { BillboardGui = true, SurfaceGui = true, TextLabel = true, TextButton = true, ScreenGui = true }
+local nodes: { any } = {}
 
-local MATERIAL_ENUM: { [string]: string } = {
-	Concrete = "Concrete",
-	Neon = "Neon",
-	SmoothPlastic = "SmoothPlastic",
-}
-
-local function colorToRojo(c: any): { number }
-	return { c.R, c.G, c.B }
-end
-
-local function vecToRojo(v: any): { number }
-	return { v.X, v.Y, v.Z }
-end
-
-local function wipeWorkspaceChildren()
-	if not fs.isDir(WORKSPACE_OUT) then
-		fs.writeFile(WORKSPACE_OUT .. "/init.meta.json", "")
+local function walkDump(inst: MockInst, parentPath: string)
+	if SKIP_DUMP[inst.ClassName] then
+		return
 	end
-	for _, name in fs.readDir(WORKSPACE_OUT) do
-		if name ~= "init.meta.json" and name ~= "StudioCamera.rbxmx" then
-			local p = WORKSPACE_OUT .. "/" .. name
-			-- stale entries removed by build_port.sh rm -rf src/Workspace
+	local name = inst.Properties.Name or inst.Name or inst.ClassName
+	local pathStr = if parentPath == "" then name else parentPath .. "/" .. name
+	if inst.ClassName == "Folder" or inst.ClassName == "Model" then
+		table.insert(nodes, {
+			className = inst.ClassName,
+			name = name,
+			parentPath = parentPath,
+			attributes = inst.Attributes,
+		})
+		for _, ch in inst.Children do
+			walkDump(ch, if inst.ClassName == "Folder" or inst.ClassName == "Model" then pathStr else parentPath)
 		end
-	end
-	-- recursive remove
-	local function rm(path: string)
-		if fs.isFile(path) then
-			fs.writeFile(path, "")
-			-- lune doesn't have remove - overwrite only; use os
+	elseif inst.ClassName == "Part" or inst.ClassName == "SpawnLocation" then
+		local props: { [string]: any } = {}
+		for _, key in {
+			"Size",
+			"Position",
+			"Color",
+			"Material",
+			"Anchored",
+			"Transparency",
+			"CanCollide",
+			"Enabled",
+			"Neutral",
+			"Reflectance",
+			"Shape",
+		} do
+			local v = inst.Properties[key]
+			if v ~= nil then
+				if typeof(v) == "Color3" then
+					props[key] = { v.R, v.G, v.B }
+				elseif typeof(v) == "Vector3" then
+					props[key] = { v.X, v.Y, v.Z }
+				else
+					props[key] = v
+				end
+			end
 		end
-	end
-end
-
--- output dir created by first writeFile below
-
-fs.writeFile(
-	WORKSPACE_OUT .. "/init.meta.json",
-	HttpService.JSONEncode({
-		className = "Folder",
-		attributes = { PunkMePrebaked = true },
-	})
-)
-
-local ROJO_PROPS = {
-	"Size",
-	"Position",
-	"Color",
-	"Material",
-	"Anchored",
-	"Transparency",
-	"CanCollide",
-	"Neutral",
-	"Enabled",
-	"Shape",
-	"ActionText",
-	"ObjectText",
-	"MaxActivationDistance",
-	"Face",
-	"Text",
-	"TextColor3",
-	"BackgroundTransparency",
-	"BackgroundColor3",
-	"Font",
-	"TextScaled",
-	"TextWrapped",
-	"Brightness",
-	"Range",
-}
-
-local function exportProps(inst: MockInst): { [string]: any }
-	local props: { [string]: any } = {}
-	for _, key in ROJO_PROPS do
-		local v = inst.Properties[key]
-		if v == nil then
-			continue
+		table.insert(nodes, {
+			className = inst.ClassName,
+			name = name,
+			parentPath = parentPath,
+			properties = props,
+			attributes = inst.Attributes,
+		})
+	elseif inst.ClassName == "ProximityPrompt" then
+		local props: { [string]: any } = {}
+		for _, key in { "ActionText", "ObjectText", "MaxActivationDistance" } do
+			if inst.Properties[key] ~= nil then
+				props[key] = inst.Properties[key]
+			end
 		end
-		if v._ctype == "Color3" then
-			props[key] = colorToRojo(v)
-		elseif v._ctype == "Vector3" then
-			props[key] = vecToRojo(v)
-		elseif key == "Material" then
-			props[key] = MATERIAL_ENUM[v] or v
-		else
-			props[key] = v
-		end
-	end
-	return props
-end
-
-local INVALID_FS = '[\\/:*?"<>|]'
-
-local function safeName(n: string): string
-	return n:gsub(INVALID_FS, "_")
-end
-
-local function exportTree(inst: MockInst, basePath: string)
-	local name = safeName(inst.Properties.Name or inst.Name)
-	local attributes = inst.Attributes
-	local hasKids = #inst.Children > 0
-	if inst.ClassName == "Folder" or hasKids or (attributes and next(attributes)) then
-		local dir = basePath .. "/" .. name
-		-- lune fs: writeFile creates parent path
-		local meta: any = { className = inst.ClassName }
-		if next(attributes :: any) then
-			meta.attributes = attributes
-		end
-		local props = exportProps(inst)
-		if next(props) then
-			meta.properties = props
-		end
-		fs.writeFile(dir .. "/init.meta.json", HttpService.JSONEncode(meta))
-		for _, child in inst.Children do
-			exportTree(child, dir)
-		end
-	elseif inst.ClassName == "Model" then
-		local dir = basePath .. "/" .. name
-		-- lune fs: writeFile creates parent path
-		local meta: any = { className = "Model" }
-		if next(attributes :: any) then
-			meta.attributes = attributes
-		end
-		fs.writeFile(dir .. "/init.meta.json", HttpService.JSONEncode(meta))
-		for _, child in inst.Children do
-			exportTree(child, dir)
-		end
+		table.insert(nodes, {
+			className = inst.ClassName,
+			name = name,
+			parentPath = parentPath,
+			properties = props,
+			attributes = inst.Attributes,
+		})
 	else
-		local meta: any = { className = inst.ClassName }
-		if next(attributes :: any) then
-			meta.attributes = attributes
+		for _, ch in inst.Children do
+			walkDump(ch, parentPath)
 		end
-		local props = exportProps(inst)
-		if next(props) then
-			meta.properties = props
-		end
-		local filePath = basePath .. "/" .. name .. ".model.json"
-		fs.writeFile(filePath, HttpService.JSONEncode(meta))
 	end
 end
 
-for _, child in world.Children do
-	exportTree(child, WORKSPACE_OUT)
+for _, ch in world.Children do
+	walkDump(ch, "")
 end
 
--- Studio edit camera (House 13)
+if not fs.isDir(WORKSPACE_OUT) then
+	fs.writeDir(WORKSPACE_OUT)
+end
 fs.writeFile(
-	WORKSPACE_OUT .. "/StudioCamera.model.json",
+	WORKSPACE_OUT .. "/.bake_dump.json",
 	HttpService.JSONEncode({
-		className = "Camera",
-		properties = {
-			CFrame = {
-				-8,
-				12,
-				10,
-				0.866,
-				-0.223,
-				0.447,
-				0,
-				0.894,
-				0.447,
-				-0.5,
-				-0.387,
-				0.774,
+		nodes = nodes,
+		studioCamera = {
+			className = "Camera",
+			properties = {
+				CFrame = {
+					-8,
+					12,
+					10,
+					0.866,
+					-0.223,
+					0.447,
+					0,
+					0.894,
+					0.447,
+					-0.5,
+					-0.387,
+					0.774,
+				},
 			},
 		},
 	})
 )
-
-local parts = 0
-local function countParts(i: MockInst)
-	if i.ClassName == "Part" or i.ClassName == "SpawnLocation" then
-		parts += 1
-	end
-	for _, c in i.Children do
-		countParts(c)
-	end
-end
-for _, c in world.Children do
-	countParts(c)
-end
-print("[bake] Exported World children:", #world.Children, "parts:", parts)
-print("[bake] Done →", WORKSPACE_OUT)
+print("[bake] wrote", #nodes, "nodes →", WORKSPACE_OUT .. "/.bake_dump.json")
+print("[bake] Done (materialize via materialize_bake_json.py)")

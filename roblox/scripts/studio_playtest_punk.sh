@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# DEPRECATED for agents (owner 22:29): uses `open -n` — ban risk. Use ONE existing Studio window.
 # Punk Me Angel playtest in a dedicated Studio instance (does not close KidsAndGrow).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

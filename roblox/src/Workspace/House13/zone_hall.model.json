@@ -1,0 +1,27 @@
+{
+  "className": "Part",
+  "properties": {
+    "Transparency": 0.85,
+    "CanCollide": false,
+    "Position": [
+      8,
+      4,
+      0
+    ],
+    "Color": [
+      0,
+      0.8627450980392157,
+      1
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      20,
+      8,
+      20
+    ]
+  },
+  "attributes": {
+    "ZoneId": "zone_hall"
+  }
+}

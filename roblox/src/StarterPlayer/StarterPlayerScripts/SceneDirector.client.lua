@@ -27,6 +27,8 @@ dialogue.BackgroundTransparency = 0.15
 dialogue.TextColor3 = Color3.fromRGB(255, 240, 255)
 dialogue.TextWrapped = true
 dialogue.TextSize = 18
+dialogue.Text = ""
+dialogue.Font = Enum.Font.GothamMedium
 dialogue.Visible = false
 dialogue.Parent = gui
 
@@ -54,7 +56,10 @@ local function playMusic(slot: string?)
 		return
 	end
 	local id = (MusicCatalog :: any)[slot]
-	if type(id) ~= "string" or id == "" then
+	if type(id) ~= "string" or id == "" or id == "0" then
+		return
+	end
+	if not id:match("^%d+$") then
 		return
 	end
 	local s = Instance.new("Sound")

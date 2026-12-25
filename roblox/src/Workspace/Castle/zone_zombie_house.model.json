@@ -1,0 +1,25 @@
+{
+  "className": "Part",
+  "properties": {
+    "Position": [
+      -55,
+      4,
+      90
+    ],
+    "Color": [
+      0.27450980392156865,
+      0.35294117647058826,
+      0.23529411764705882
+    ],
+    "Material": "Concrete",
+    "Anchored": true,
+    "Size": [
+      10,
+      8,
+      10
+    ]
+  },
+  "attributes": {
+    "ZoneId": "zone_zombie_house"
+  }
+}

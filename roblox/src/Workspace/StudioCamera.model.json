@@ -1,7 +1,5 @@
 {
-  "className": "Camera",
   "properties": {
-    "Name": "StudioCamera",
     "CFrame": [
       -8,
       12,
@@ -16,5 +14,6 @@
       -0.387,
       0.774
     ]
-  }
+  },
+  "className": "Camera"
 }
