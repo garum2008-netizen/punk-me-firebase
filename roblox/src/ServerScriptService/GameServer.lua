@@ -90,6 +90,7 @@ local RATE_LIMITS: { [string]: { number } } = {
 	house_zone = { 0.35, 8 },
 	angelina_guide_zone = { 0.5, 4 },
 	angelina_guide_help = { 1.2, 8 },
+	ms_ch1_replay = { 2, 4 },
 }
 
 local rateBuckets: { [number]: { [string]: RemoteValidation.Bucket } } = {}
@@ -235,6 +236,16 @@ function GameServer.setupRemotes()
 		elseif action == "angelina_guide_help" then
 			AngelinaC2GuideService.helpForStep(player, profile)
 			ok = true
+		elseif action == "ms_ch1_replay" then
+			if StoryHandlers.replayMissingSignalChapter(profile) then
+				AngelinaC2GuideService.resetRun(player.UserId)
+				local world = workspace:FindFirstChild("World") :: Folder?
+				if world then
+					Ch1SceneTransitions.ensureHouseSpawnForNewCh1(world)
+					Ch1SceneTransitions.applyForStep(player, world, "ms_cold_open")
+				end
+				ok = true
+			end
 		elseif action == "initiation_choice" then
 			local path = RemoteValidation.validateString(payload, 16)
 			if path then

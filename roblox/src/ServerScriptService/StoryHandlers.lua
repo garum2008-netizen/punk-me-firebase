@@ -19,6 +19,14 @@ local StoryHandlers = {}
 
 local MS = QuestTable.MS_CH1
 
+function StoryHandlers.replayMissingSignalChapter(profile: ProfileSchema.Profile): boolean
+	local lang = profile.language
+	local fresh = ProfileSchema.defaultProfile()
+	profile.story = fresh.story
+	profile.language = lang
+	return true
+end
+
 local function applyGrants(profile: ProfileSchema.Profile, grant: QuestEngine.GrantResult)
 	if grant.granted then
 		profile.coins += grant.coinsDelta

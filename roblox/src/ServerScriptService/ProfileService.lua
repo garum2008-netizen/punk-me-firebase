@@ -21,9 +21,29 @@ local RETRY_PAUSE = 1
 
 local SessionRegistry = require(game.ReplicatedStorage.Shared.SessionRegistry)
 
-local function getStore(): GlobalDataStore
+local memoryOnlyStudio = false
+local memoryOnlyAnnounced = false
+
+local function getStore(): GlobalDataStore?
+	if memoryOnlyStudio then
+		return nil
+	end
 	local name = DataStoreScope.profileStoreName(STORE_BASE, RunService:IsStudio(), nil)
-	return DataStoreService:GetDataStore(name)
+	local ok, store = pcall(function()
+		return DataStoreService:GetDataStore(name)
+	end)
+	if ok and store then
+		return store
+	end
+	if RunService:IsStudio() then
+		memoryOnlyStudio = true
+		if not memoryOnlyAnnounced then
+			memoryOnlyAnnounced = true
+			print("[PunkMeServer] Studio profile: in-memory only (DataStore disabled or unavailable).")
+		end
+		return nil
+	end
+	error("DataStore unavailable: " .. tostring(store))
 end
 
 local function keyForUser(userId: number): string
@@ -45,11 +65,17 @@ end
 
 function ProfileService.load(userId: number): (ProfileSchema.Profile?, string?)
 	local store = getStore()
+	if not store then
+		return ProfileSchema.defaultProfile(), nil
+	end
 	local k = keyForUser(userId)
 	local loaded, loadErr = withRetry(function()
 		return store:GetAsync(k)
 	end)
 	if loadErr and loaded == nil then
+		if RunService:IsStudio() then
+			return ProfileSchema.defaultProfile(), nil
+		end
 		return nil, "load_failed"
 	end
 	if ProfileSchema.isEmptyProfile(loaded) then
@@ -88,6 +114,9 @@ end
 
 function ProfileService.saveSession(session: Session): (boolean, string?)
 	local store = getStore()
+	if not store then
+		return true, nil
+	end
 	local k = keyForUser(session.userId)
 	local toSave = session.profile
 	local _, saveErr = withRetry(function()

@@ -50,7 +50,9 @@ cd roblox && pip install edge-tts && python3 scripts/build_angelina_c2_vo.py
 
 ## Studio playtest (1 step)
 
-In Roblox Studio, signed in as **InnaKragh**, open the latest artifact (e.g. **`/opt/cursor/artifacts/punk-me-roblox-v4/punk-me-ch1-angelina-c2-v4.rbxl`**), then press **Play (F5)** — spawn is inside lit House 13 (no street fly-in). Walk Missing Signal: welcome → hall → street (Razor) → cemetery. v4 fixes cold-open spawn/camera/HUD; v3 lighting + beam + prompts remain.
+**Morning acceptance RC:** `/opt/cursor/artifacts/punk-me-roblox-rc/punk-me-ch1-angelina-c2-rc.rbxl`
+
+In Roblox Studio, signed in as **InnaKragh**, open the RC place above, then **Play (F5)** — spawn inside lit House 13 (no street fly-in). Chapter 1 end screen includes **Начать заново / Play Again** (`ms_ch1_replay`). Workspace `PunkMeResetStory=true` in project JSON gives a fresh `ms_cold_open` each Studio session.
 
 Chapter 1 polish (PR #84): C-v2 host stays pinned (neutral portrait after lines/skip), legacy bottom-right Angelina hint is hidden during `MS_CH1`, zone remotes are debounced once-per-run on the client, and the guide card reflows on mobile above touch controls.
 

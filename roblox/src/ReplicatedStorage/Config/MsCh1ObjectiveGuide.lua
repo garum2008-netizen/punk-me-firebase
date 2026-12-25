@@ -203,11 +203,18 @@ function MsCh1ObjectiveGuide.fallbackFromBeacon(beacon: string?): StepGuide?
 		return nil
 	end
 	if string.sub(beacon, 1, 4) == "npc_" then
+		local npcLabels: { [string]: { ru: string, en: string } } = {
+			npc_razor = { ru = "Рейзор", en = "Razor" },
+			npc_spark = { ru = "Искра", en = "Spark" },
+			npc_gravedigger = { ru = "Смотритель", en = "Gravedigger" },
+			npc_mom = { ru = "Мама", en = "Mom" },
+		}
+		local row = npcLabels[beacon]
 		return {
 			beaconName = beacon,
 			beaconKind = "npc",
-			labelRu = beacon,
-			labelEn = beacon,
+			labelRu = if row then row.ru else "Друг",
+			labelEn = if row then row.en else "Friend",
 			helpLineId = nil,
 			autoVoice = false,
 		}

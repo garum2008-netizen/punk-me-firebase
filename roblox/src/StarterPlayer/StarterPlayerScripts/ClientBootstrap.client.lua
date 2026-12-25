@@ -434,6 +434,41 @@ ch1EndHint.Text =
 	"Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
 ch1EndHint.Parent = ch1EndFrame
 
+local ch1ReplayBtn = Instance.new("TextButton")
+ch1ReplayBtn.Size = UDim2.new(0, 220, 0, 44)
+ch1ReplayBtn.Position = UDim2.new(0.5, -110, 1, -56)
+ch1ReplayBtn.Font = Enum.Font.GothamBold
+ch1ReplayBtn.TextSize = 16
+ch1ReplayBtn.TextColor3 = Color3.new(1, 1, 1)
+ch1ReplayBtn.BackgroundColor3 = Color3.fromRGB(120, 50, 140)
+ch1ReplayBtn.Text = "Начать заново"
+ch1ReplayBtn.Parent = ch1EndFrame
+ClientTouch.stylePrimaryButton(ch1ReplayBtn)
+
+ch1ReplayBtn.MouseButton1Click:Connect(function()
+	requestAction:FireServer("ms_ch1_replay")
+	ch1EndFrame.Visible = false
+	coldOpenDone = false
+	onboardTimerStarted = false
+	ClientMsZoneGate.reset(msZoneGate)
+end)
+
+local function refreshCh1EndLocale(langCode: AngelinaLines.Lang)
+	if langCode == "en" then
+		ch1EndTitle.Text = "CHAPTER 1 COMPLETE"
+		ch1EndSub.Text =
+			"CHAPTER 2 — WHO IS THE REAL ANGELINA?\nSignal restored. Angelina waits on the next story floor."
+		ch1EndHint.Text = "Chapter 1 reward granted. Continue in Chapter 2 (M2)."
+		ch1ReplayBtn.Text = "Play Again"
+	else
+		ch1EndTitle.Text = "ГЛАВА 1 ЗАВЕРШЕНА"
+		ch1EndSub.Text =
+			"ГЛАВА 2 — КТО НАСТОЯЩАЯ АНГЕЛИНА?\nСигнал восстановлен. Ангелина ждёт на следующем этаже сюжета."
+		ch1EndHint.Text = "Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
+		ch1ReplayBtn.Text = "Начать заново"
+	end
+end
+
 local endingFrame = Instance.new("Frame")
 endingFrame.Size = UDim2.new(0, 320, 0, 140)
 endingFrame.Position = UDim2.new(0.5, -160, 0.55, 0)
@@ -484,6 +519,7 @@ local function refreshQuest()
 		or (st.chapterComplete and st.chapterComplete[1] == true)
 	ch1EndFrame.Visible = msDone
 	if msDone then
+		refreshCh1EndLocale(langCode)
 		local fin = QuestTable.stepDef(QuestTable.MS_CH1, "ms_finale")
 		if fin then
 			ch1EndSub.Text = fin.objective[langCode] or fin.objective.en or ch1EndSub.Text

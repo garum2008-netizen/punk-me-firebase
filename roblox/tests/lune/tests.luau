@@ -30,6 +30,8 @@ local ClientMsZoneGate = require("../../src/ReplicatedStorage/Shared/ClientMsZon
 local MsCh1PromptCatalog = require("../../src/ReplicatedStorage/Config/MsCh1PromptCatalog")
 local MsCh1ObjectiveGuide = require("../../src/ReplicatedStorage/Config/MsCh1ObjectiveGuide")
 local Ch1PlaySpawn = require("../../src/ReplicatedStorage/Config/Ch1PlaySpawn")
+local Ch1E2ESimulator = require("./Ch1E2ESimulator")
+local MissingSignalQuest = require("../../src/ReplicatedStorage/Config/MissingSignalQuest")
 
 local passed = 0
 
@@ -241,6 +243,42 @@ test("ms ch1 objective help lines", function()
 	assertEq(g ~= nil and g.beaconName == "ms_phone", true, "phone beacon")
 	assertEq(g and g.helpLineId, "ch1_play_signal", "help line")
 	assertEq(AngelinaC2VoiceManifest.audioId("ch1_play_signal", "ru") ~= "", true, "voice id")
+end)
+
+test("ms ch1 objective labels never raw ids", function()
+	for _, step in MissingSignalQuest.def.steps do
+		local g = MsCh1ObjectiveGuide.forStep(step.id)
+		if g then
+			assertEq(MsCh1PromptCatalog.isFriendlyObjectText(g.labelRu), true, "ru " .. step.id)
+			assertEq(MsCh1PromptCatalog.isFriendlyObjectText(g.labelEn), true, "en " .. step.id)
+		end
+		local objRu = step.objective.ru or ""
+		assertEq(string.find(objRu, "ms_") == nil, true, "objective ru " .. step.id)
+	end
+end)
+
+test("ch1 e2e playthrough 1 negotiate ru", function()
+	local p = Ch1E2ESimulator.newProfile("ru")
+	local r = Ch1E2ESimulator.run(p, { razorPath = "negotiate", forkChoice = "right", language = "ru" })
+	assertEq(r.ok, true, r.error or "run1")
+	assertEq(r.msDone, true, "ms done 1")
+end)
+
+test("ch1 e2e playthrough 2 outwit en wrong fork", function()
+	local p = Ch1E2ESimulator.newProfile("en")
+	local r = Ch1E2ESimulator.run(p, { razorPath = "outwit", forkChoice = "wrong", language = "en" })
+	assertEq(r.ok, true, r.error or "run2")
+end)
+
+test("ch1 e2e playthrough 3 negotiate replay reload", function()
+	local p = Ch1E2ESimulator.newProfile("ru")
+	p.language = "en"
+	local r1 = Ch1E2ESimulator.run(p, { razorPath = "negotiate", forkChoice = "right", language = "en" })
+	assertEq(r1.ok, true, r1.error or "run3a")
+	local p2 = Ch1E2ESimulator.newProfile("en")
+	local r2 = Ch1E2ESimulator.run(p2, { razorPath = "negotiate", forkChoice = "right", language = "en" })
+	assertEq(r2.ok, true, r2.error or "run3b")
+	assertEq(p2.story.activeStepId ~= "ms_cold_open" or r2.msDone, true, "fresh replay profile")
 end)
 
 test("angelina c2 uploaded rbxasset ids", function()

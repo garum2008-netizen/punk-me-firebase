@@ -60,6 +60,12 @@ check "release player camera client" 'CameraType.Custom' \
   src/StarterPlayer/StarterPlayerScripts/Ch1PlayerCamera.client.lua
 check "no studio street cam lock in play" 'PunkMeAcceptanceRun' \
   src/StarterPlayer/StarterPlayerScripts/Ch1ClientWorldGate.client.lua
+check "Ch1 E2E lune simulator" 'ms_ch1_complete' \
+  tests/lune/Ch1E2ESimulator.luau
+check "ms ch1 replay action" 'ms_ch1_replay' \
+  src/ServerScriptService/GameServer.lua
+check "studio memory profile fallback" 'memoryOnlyStudio' \
+  src/ServerScriptService/ProfileService.lua
 
 echo "---"
 if [[ "$fail" -eq 0 ]]; then
