@@ -50,7 +50,8 @@ cd roblox && pip install edge-tts && python3 scripts/build_angelina_c2_vo.py
 
 ## Studio playtest (1 step)
 
-**Morning acceptance RC:** `/opt/cursor/artifacts/punk-me-roblox-rc/punk-me-ch1-angelina-c2-rc.rbxl`
+**Full Chapter 1 build:** `/opt/cursor/artifacts/punk-me-roblox-ch1-full/punk-me-ch1-angelina-c2-full.rbxl`  
+**Prior RC:** `/opt/cursor/artifacts/punk-me-roblox-rc/punk-me-ch1-angelina-c2-rc.rbxl`
 
 In Roblox Studio, signed in as **InnaKragh**, open the RC place above, then **Play (F5)** — spawn inside lit House 13 (no street fly-in). Chapter 1 end screen includes **Начать заново / Play Again** (`ms_ch1_replay`). Workspace `PunkMeResetStory=true` in project JSON gives a fresh `ms_cold_open` each Studio session.
 

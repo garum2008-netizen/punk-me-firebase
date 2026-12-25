@@ -50,6 +50,48 @@ local PromptCopyByKey: { [string]: PromptCopy } = {
 		objectRu = "Ход под кладбищем",
 		objectEn = "Cemetery passage",
 	},
+	finale = {
+		actionRu = "Завершить",
+		actionEn = "Finish",
+		objectRu = "Финал главы 1",
+		objectEn = "Chapter 1 finale",
+	},
+	tower = {
+		actionRu = "Смотреть",
+		actionEn = "Watch",
+		objectRu = "Башня",
+		objectEn = "Tower",
+	},
+	generator = {
+		actionRu = "Включить",
+		actionEn = "Power on",
+		objectRu = "Генератор",
+		objectEn = "Generator",
+	},
+	stall_radio = {
+		actionRu = "Радио",
+		actionEn = "Radio",
+		objectRu = "Ларёк",
+		objectEn = "Stall",
+	},
+	symbols = {
+		actionRu = "Знаки",
+		actionEn = "Symbols",
+		objectRu = "Три отметки",
+		objectEn = "Three marks",
+	},
+	cctv = {
+		actionRu = "Смотреть",
+		actionEn = "Watch",
+		objectRu = "Камера",
+		objectEn = "Security cam",
+	},
+	comms = {
+		actionRu = "Слушать",
+		actionEn = "Listen",
+		objectRu = "Наушник",
+		objectEn = "Earpiece",
+	},
 }
 
 local NpcObject: { [string]: PromptCopy } = {

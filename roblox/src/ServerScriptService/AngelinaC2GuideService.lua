@@ -137,9 +137,13 @@ function AngelinaC2GuideService.onProfileReady(player: Player, profile: any)
 end
 
 function AngelinaC2GuideService.onQuestEvent(player: Player, eventId: string, profile: any)
+	local lang = guideLang(profile.language or "ru")
 	if eventId == "ms_enter_street" then
-		local lang = guideLang(profile.language or "ru")
 		AngelinaC2GuideService.tryTrigger(player, "event:ms_enter_street", lang)
+	elseif eventId == "ms_crypt_entered" then
+		AngelinaC2GuideService.tryTrigger(player, "zone:zone_cemetery", lang)
+	elseif eventId == "ms_ch1_complete" then
+		AngelinaC2GuideService.pushLineReplay(player, "ch1_cemetery_shift", lang)
 	end
 end
 

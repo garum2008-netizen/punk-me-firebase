@@ -123,10 +123,10 @@ local guides: { [string]: StepGuide } = {
 		autoVoice = false,
 	},
 	ms_fork = {
-		beaconName = "ms_fork",
+		beaconName = "ms_fork_right",
 		beaconKind = "part",
-		labelRu = "Выбор пути",
-		labelEn = "Choose path",
+		labelRu = "Развилка",
+		labelEn = "Fork",
 		helpLineId = nil,
 		autoVoice = false,
 	},

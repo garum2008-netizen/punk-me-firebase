@@ -128,21 +128,32 @@ msChoiceFrame.BackgroundColor3 = Color3.fromRGB(28, 18, 40)
 msChoiceFrame.Visible = false
 msChoiceFrame.Parent = screen
 
-local function addMsChoice(text: string, path: string)
+local msChoiceButtons: { TextButton } = {}
+local msChoicePaths = { "beat", "outwit", "negotiate" }
+local function refreshMsChoiceLocale(langCode: AngelinaLines.Lang)
+	local labels = if langCode == "en"
+		then { "Fight (duel)", "Outsmart (patch)", "Show lamp recording" }
+		else { "Бить (дуэль)", "Перехитрить (нашивка)", "Показать запись с лампы" }
+	for i, b in msChoiceButtons do
+		b.Text = labels[i] or b.Text
+	end
+end
+local function addMsChoice(path: string)
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, -16, 0, 36)
-	b.Position = UDim2.new(0, 8, 0, 8 + (#msChoiceFrame:GetChildren() - 1) * 40)
-	b.Text = text
+	b.Position = UDim2.new(0, 8, 0, 8 + (#msChoiceButtons) * 40)
 	b.Parent = msChoiceFrame
 	ClientTouch.stylePrimaryButton(b)
+	table.insert(msChoiceButtons, b)
 	b.MouseButton1Click:Connect(function()
 		requestAction:FireServer("ms_razor_choice", path)
 		msChoiceFrame.Visible = false
 	end)
 end
-addMsChoice("Бить (дуэль)", "beat")
-addMsChoice("Перехитрить (нашивка)", "outwit")
-addMsChoice("Показать запись с лампы", "negotiate")
+for _, path in msChoicePaths do
+	addMsChoice(path)
+end
+refreshMsChoiceLocale("ru")
 
 local msForkFrame = Instance.new("Frame")
 msForkFrame.Size = UDim2.new(0, 300, 0, 100)
@@ -150,17 +161,28 @@ msForkFrame.Position = UDim2.new(0.5, -150, 0.6, 0)
 msForkFrame.BackgroundColor3 = Color3.fromRGB(20, 15, 30)
 msForkFrame.Visible = false
 msForkFrame.Parent = screen
-for _, pair in { { "Проверить кухню", "wrong" }, { "К площади / башне", "right" } } do
+local msForkButtons: { TextButton } = {}
+local msForkChoices = { { "wrong" }, { "right" } }
+for _, pair in msForkChoices do
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, -12, 0, 36)
-	b.Text = pair[1]
 	b.Parent = msForkFrame
 	ClientTouch.stylePrimaryButton(b)
+	table.insert(msForkButtons, b)
 	b.MouseButton1Click:Connect(function()
-		requestAction:FireServer("ms_fork", pair[2])
+		requestAction:FireServer("ms_fork", pair[1])
 		msForkFrame.Visible = false
 	end)
 end
+local function refreshMsForkLocale(langCode: AngelinaLines.Lang)
+	local labels = if langCode == "en"
+		then { "Check the kitchen (detour)", "To the plaza / tower" }
+		else { "Проверить кухню", "К площади / башне" }
+	for i, b in msForkButtons do
+		b.Text = labels[i] or b.Text
+	end
+end
+refreshMsForkLocale("ru")
 
 local msSymbolFrame = Instance.new("Frame")
 msSymbolFrame.Size = UDim2.new(0, 280, 0, 120)
@@ -434,6 +456,16 @@ ch1EndHint.Text =
 	"Награда за главу 1 начислена. Продолжение — в главе 2 (M2)."
 ch1EndHint.Parent = ch1EndFrame
 
+local ch1EndReward = Instance.new("TextLabel")
+ch1EndReward.Size = UDim2.new(1, -24, 0, 28)
+ch1EndReward.Position = UDim2.new(0, 12, 0, 152)
+ch1EndReward.BackgroundTransparency = 1
+ch1EndReward.Font = Enum.Font.GothamBold
+ch1EndReward.TextSize = 16
+ch1EndReward.TextColor3 = Color3.fromRGB(255, 220, 120)
+ch1EndReward.Text = ""
+ch1EndReward.Parent = ch1EndFrame
+
 local ch1ReplayBtn = Instance.new("TextButton")
 ch1ReplayBtn.Size = UDim2.new(0, 220, 0, 44)
 ch1ReplayBtn.Position = UDim2.new(0.5, -110, 1, -56)
@@ -518,8 +550,15 @@ local function refreshQuest()
 		or st.flags["ms_ch1_done"] == true
 		or (st.chapterComplete and st.chapterComplete[1] == true)
 	ch1EndFrame.Visible = msDone
+	refreshMsChoiceLocale(langCode)
+	refreshMsForkLocale(langCode)
 	if msDone then
 		refreshCh1EndLocale(langCode)
+		if st.grantedRewards["reward_ms_ch1"] then
+			ch1EndReward.Text = if langCode == "en" then "+50 coins · +120 XP · Chapter 1 reward" else "+50 монет · +120 XP · награда главы 1"
+		else
+			ch1EndReward.Text = if langCode == "en" then "Chapter 1 reward granted" else "Награда главы 1 начислена"
+		end
 		local fin = QuestTable.stepDef(QuestTable.MS_CH1, "ms_finale")
 		if fin then
 			ch1EndSub.Text = fin.objective[langCode] or fin.objective.en or ch1EndSub.Text

@@ -32,6 +32,7 @@ local MsCh1ObjectiveGuide = require("../../src/ReplicatedStorage/Config/MsCh1Obj
 local Ch1PlaySpawn = require("../../src/ReplicatedStorage/Config/Ch1PlaySpawn")
 local Ch1E2ESimulator = require("./Ch1E2ESimulator")
 local MissingSignalQuest = require("../../src/ReplicatedStorage/Config/MissingSignalQuest")
+local Ch1LocationRegistry = require("../../src/ReplicatedStorage/Config/Ch1LocationRegistry")
 
 local passed = 0
 
@@ -268,6 +269,23 @@ test("ch1 e2e playthrough 2 outwit en wrong fork", function()
 	local p = Ch1E2ESimulator.newProfile("en")
 	local r = Ch1E2ESimulator.run(p, { razorPath = "outwit", forkChoice = "wrong", language = "en" })
 	assertEq(r.ok, true, r.error or "run2")
+end)
+
+test("ch1 location registry covers three beats", function()
+	assertEq(#Ch1LocationRegistry.allLocationIds(), 4, "4 zones")
+	local house = Ch1LocationRegistry.locations.house13
+	local street = Ch1LocationRegistry.locations.gang_street
+	local cem = Ch1LocationRegistry.locations.cemetery_crypt
+	assertEq(table.find(house.essentialParts, "ms_phone") ~= nil, true, "phone")
+	assertEq(table.find(street.essentialParts, "StreetFloor") ~= nil, true, "street")
+	assertEq(table.find(cem.essentialParts, "ms_fork_right") ~= nil, true, "fork")
+	assertEq(table.find(cem.essentialParts, "ms_crypt_gate") ~= nil, true, "crypt")
+end)
+
+test("ch1 e2e playthrough beat duel path", function()
+	local p = Ch1E2ESimulator.newProfile("ru")
+	local r = Ch1E2ESimulator.run(p, { razorPath = "beat", forkChoice = "right", language = "ru" })
+	assertEq(r.ok, true, r.error or "beat run")
 end)
 
 test("ch1 e2e playthrough 3 negotiate replay reload", function()

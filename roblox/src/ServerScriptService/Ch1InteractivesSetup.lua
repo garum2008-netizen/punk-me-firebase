@@ -168,13 +168,33 @@ function Ch1InteractivesSetup.apply(world: Folder)
 		accentNpcRim(world, npcId)
 	end
 
+	local partPromptKeys: { [string]: string } = {
+		ms_crypt_gate = "crypt_enter",
+		ms_finale = "finale",
+		ms_tower_screen = "tower",
+		ms_generator = "generator",
+		ms_stall = "stall_radio",
+		ms_symbols = "symbols",
+		ms_cctv = "cctv",
+		ms_earpiece = "comms",
+	}
 	for _, inst in world:GetDescendants() do
 		if inst:IsA("BasePart") and inst:GetAttribute("MsEvent") and not inst:GetAttribute("PromptKey") then
-			local key = "ms_prop"
-			if inst.Name == "ms_crypt_gate" then
-				key = "crypt_enter"
-			end
+			local key = partPromptKeys[inst.Name] or "ms_prop"
 			ensurePrompt(inst, key)
+		end
+	end
+	for _, inst in world:GetDescendants() do
+		if inst:IsA("BasePart") then
+			if inst.Name == "ms_writing_clue" then
+				attachLight(inst, 0.9, 8, Color3.fromRGB(255, 230, 180))
+			elseif inst.Name == "cem_gate" or inst.Name == "ms_fork_left" or inst.Name == "ms_fork_right" then
+				attachLight(inst, 1.1, 16, Color3.fromRGB(160, 120, 255))
+			elseif inst.Name == "neon_alley_sign" or inst.Name == "razor_mark" then
+				attachLight(inst, 1.3, 18, WorldTheme.NeonCyan)
+			elseif inst.Name:match("^punk_poster_") then
+				attachLight(inst, 0.5, 10, inst.Color)
+			end
 		end
 	end
 	for _, model in world:GetDescendants() do

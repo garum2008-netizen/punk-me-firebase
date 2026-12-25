@@ -258,6 +258,30 @@ function WorldBuilder.build(parent: Folder)
 		Color = WorldTheme.NeonYellow,
 		Parent = house,
 	})
+	makePart({
+		Name = "hall_neon_strip",
+		Size = Vector3.new(18, 0.4, 0.4),
+		Position = Vector3.new(6, 9, -4),
+		Color = WorldTheme.NeonCyan,
+		Parent = house,
+	}).Material = Enum.Material.Neon
+	for i, txt in { "PUNK", "ME", "13" } do
+		local poster = makePart({
+			Name = "punk_poster_" .. i,
+			Size = Vector3.new(3, 4, 0.15),
+			Position = Vector3.new(-18 + i * 4, 7, -19.2),
+			Color = if i % 2 == 0 then WorldTheme.NeonPink else WorldTheme.NeonCyan,
+			Parent = house,
+		})
+		poster.Material = Enum.Material.Neon
+	end
+	makePart({
+		Name = "ms_writing_clue",
+		Size = Vector3.new(1.2, 0.05, 0.8),
+		Position = Vector3.new(6, 4.5, -8),
+		Color = Color3.fromRGB(255, 240, 200),
+		Parent = house,
+	}).Material = Enum.Material.Neon
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Size = Vector3.new(6, 1, 6)
 	spawn.Position = Vector3.new(-5, 3, -5)
@@ -310,7 +334,7 @@ function WorldBuilder.build(parent: Folder)
 	street.Parent = parent
 	local streetFloor = makePart({
 		Name = "StreetFloor",
-		Size = Vector3.new(60, 1, 30),
+		Size = Vector3.new(80, 1, 36),
 		Position = Vector3.new(80, 0, 0),
 		Color = WorldTheme.StreetAsphalt,
 		Parent = street,

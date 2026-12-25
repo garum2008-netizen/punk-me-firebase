@@ -275,7 +275,20 @@ function GameServer.setupRemotes()
 				if success and state then
 					duelUpdate:FireClient(player, state, meta)
 					if state.phase == "player_win" then
+						local stepBefore = profile.story.activeStepId
 						ok = StoryHandlers.handleDuelWin(profile)
+						if ok and profile.story.activeQuestId == QuestTable.MS_CH1 then
+							local world = workspace:FindFirstChild("World") :: Folder?
+							if world then
+								if stepBefore == "ms_razor_resolved" then
+									Ch1SceneTransitions.afterQuestEvent(player, world, profile.story, "ms_razor_resolved")
+								elseif stepBefore == "ms_tower_duel" then
+									Ch1SceneTransitions.afterQuestEvent(player, world, profile.story, "ms_tower_duel_done")
+								else
+									Ch1SceneTransitions.applyForStep(player, world, profile.story.activeStepId)
+								end
+							end
+						end
 						sceneOverride = SceneTriggers.onDuelWin()
 					elseif state.phase == "player_lose" then
 						DuelService.cancel(player.UserId)
@@ -359,16 +372,35 @@ function GameServer.setupRemotes()
 			local path = RemoteValidation.validateEnum(payload, { "beat", "outwit", "negotiate" })
 			if path then
 				ok = StoryHandlers.handleMsRazorChoice(profile, path)
+				if ok then
+					local world = workspace:FindFirstChild("World") :: Folder?
+					if world then
+						Ch1SceneTransitions.afterQuestEvent(player, world, profile.story, "ms_razor_path_picked")
+					end
+				end
 			end
 		elseif action == "ms_symbol" then
 			local mark = RemoteValidation.validateEnum(payload, { "house", "chain", "spark" })
 			if mark then
+				local stepBefore = profile.story.activeStepId
 				ok = StoryHandlers.handleMsSymbol(profile, mark)
+				if ok and stepBefore == "ms_symbols" and profile.story.activeStepId ~= stepBefore then
+					local world = workspace:FindFirstChild("World") :: Folder?
+					if world then
+						Ch1SceneTransitions.afterQuestEvent(player, world, profile.story, "ms_symbols_ok")
+					end
+				end
 			end
 		elseif action == "ms_fork" then
 			local fork = RemoteValidation.validateEnum(payload, { "wrong", "right" })
 			if fork then
 				ok = StoryHandlers.handleMsFork(profile, fork)
+				if ok then
+					local world = workspace:FindFirstChild("World") :: Folder?
+					if world then
+						Ch1SceneTransitions.afterQuestEvent(player, world, profile.story, "ms_fork_chosen")
+					end
+				end
 			end
 		end
 

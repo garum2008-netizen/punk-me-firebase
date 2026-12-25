@@ -61,6 +61,15 @@ end
 
 function Ch1SceneEnvironments.buildStreet(street: Folder)
 	local cx, cz = 80, 0
+	part(street, "street_connector", Vector3.new(24, 1, 18), Vector3.new(40, 0, 0), Color3.fromRGB(42, 40, 50), Enum.Material.Asphalt)
+	part(
+		street,
+		"neon_alley_sign",
+		Vector3.new(10, 3, 0.4),
+		Vector3.new(72, 8, 14),
+		WorldTheme.NeonCyan,
+		Enum.Material.Neon
+	)
 	part(
 		street,
 		"wet_lane",
@@ -166,7 +175,45 @@ function Ch1SceneEnvironments.buildCity(city: Folder)
 end
 
 function Ch1SceneEnvironments.buildCemetery(cemetery: Folder)
+	local gate = part(
+		cemetery,
+		"cem_gate",
+		Vector3.new(14, 7, 1.2),
+		Vector3.new(0, 3.5, 108),
+		Color3.fromRGB(45, 40, 55),
+		Enum.Material.Metal
+	)
+	gate:SetAttribute("Ch1Beacon", true)
+	local gateLight = Instance.new("PointLight")
+	gateLight.Brightness = 1.4
+	gateLight.Range = 22
+	gateLight.Color = Color3.fromRGB(180, 100, 255)
+	gateLight.Parent = gate
 	part(cemetery, "cem_path", Vector3.new(8, 0.2, 40), Vector3.new(0, 0.1, 125), Color3.fromRGB(50, 48, 55), Enum.Material.Concrete)
+	for i = 0, 3 do
+		local lantern = part(
+			cemetery,
+			"path_lantern_" .. i,
+			Vector3.new(0.8, 2.2, 0.8),
+			Vector3.new(-4 + i * 2.5, 1.1, 112 + i * 4),
+			Color3.fromRGB(255, 200, 130),
+			Enum.Material.Neon,
+			{ Transparency = 0.1 }
+		)
+		local ll = Instance.new("PointLight")
+		ll.Brightness = 1.2
+		ll.Range = 14
+		ll.Color = Color3.fromRGB(255, 190, 110)
+		ll.Parent = lantern
+	end
+	local forkSign = part(cemetery, "fork_sign", Vector3.new(5, 2, 0.3), Vector3.new(0, 3, 122), WorldTheme.NeonPink, Enum.Material.Neon)
+	forkSign:SetAttribute("Ch1Beacon", true)
+	part(cemetery, "ms_fork_left", Vector3.new(5, 0.2, 5), Vector3.new(-8, 0.15, 124), WorldTheme.NeonCyan, Enum.Material.Neon, {
+		Transparency = 0.15,
+	})
+	part(cemetery, "ms_fork_right", Vector3.new(5, 0.2, 5), Vector3.new(8, 0.15, 124), WorldTheme.NeonPink, Enum.Material.Neon, {
+		Transparency = 0.15,
+	})
 	part(cemetery, "crypt_arch", Vector3.new(10, 8, 1.5), Vector3.new(5, 4, 118), Color3.fromRGB(70, 65, 80), Enum.Material.Brick)
 	part(cemetery, "crypt_tunnel", Vector3.new(6, 5, 14), Vector3.new(5, 2.5, 126), Color3.fromRGB(25, 22, 30), Enum.Material.Concrete)
 	part(cemetery, "crypt_glow", Vector3.new(2, 0.2, 2), Vector3.new(5, 0.15, 116), WorldTheme.NeonCyan, Enum.Material.Neon)

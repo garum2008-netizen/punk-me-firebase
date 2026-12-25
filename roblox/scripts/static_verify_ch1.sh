@@ -66,6 +66,12 @@ check "ms ch1 replay action" 'ms_ch1_replay' \
   src/ServerScriptService/GameServer.lua
 check "studio memory profile fallback" 'memoryOnlyStudio' \
   src/ServerScriptService/ProfileService.lua
+check "Ch1 location registry" 'gang_street' \
+  src/ReplicatedStorage/Config/Ch1LocationRegistry.lua
+check "cemetery fork paths" 'ms_fork_left' \
+  src/ServerScriptService/Ch1SceneEnvironments.lua
+check "razor scene transition hook" 'ms_razor_path_picked' \
+  src/ServerScriptService/GameServer.lua
 
 echo "---"
 if [[ "$fail" -eq 0 ]]; then
